@@ -1,0 +1,32 @@
+import apiClient from './apiClient.ts'
+import type { ApiSuccess } from '../types/api.ts'
+import type { IPlan, IMySubscription } from '../types/plan.ts'
+import type { IPlanLimitsResponse } from '../types/user.ts'
+
+// Planos e assinatura (billing em modo MOCK na Fase 1 — o provider real
+// entra na Fase 8 sem mudar estes contratos).
+export const planApi = {
+  // Limites do plano do usuário autenticado — fonte para locks/badges/cards.
+  // Nunca hardcodar limites no front.
+  async getLimits(): Promise<IPlanLimitsResponse> {
+    const response = await apiClient.get<ApiSuccess<IPlanLimitsResponse>>('/plan-limits')
+    return response.data.data
+  },
+
+  async getPlans(): Promise<IPlan[]> {
+    const response = await apiClient.get<ApiSuccess<IPlan[]>>('/plans')
+    return response.data.data
+  },
+
+  async getMySubscription(): Promise<IMySubscription> {
+    const response = await apiClient.get<ApiSuccess<IMySubscription>>('/subscription/me')
+    return response.data.data
+  },
+
+  async cancel(): Promise<{ subscription: IMySubscription['subscription']; providerCancelRequired?: boolean }> {
+    const response = await apiClient.post<
+      ApiSuccess<{ subscription: IMySubscription['subscription']; providerCancelRequired?: boolean }>
+    >('/subscription/cancel')
+    return response.data.data
+  },
+}

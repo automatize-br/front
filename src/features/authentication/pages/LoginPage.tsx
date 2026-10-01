@@ -1,0 +1,135 @@
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
+import { z } from 'zod'
+import { LockKeyhole, LogIn, Mail } from 'lucide-react'
+import Button from '../../../components/ui/Button.tsx'
+import InputField from '../../../components/ui/Input.tsx'
+import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
+import { toApiError } from '../../../services/apiClient.ts'
+
+const loginSchema = z.object({
+  email: z.string().email('Informe um email válido'),
+  password: z.string().min(6, 'A senha deve ter pelo menos 6 caracteres'),
+})
+
+type LoginFields = { email?: string; password?: string }
+
+export default function LoginPage() {
+  const navigate = useNavigate()
+  const login = useAuthenticationStore((state) => state.login)
+
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<LoginFields>({})
+  const [formError, setFormError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setFormError(null)
+
+    const validation = loginSchema.safeParse({ email, password })
+    if (!validation.success) {
+      const flattened = validation.error.flatten().fieldErrors
+      setFieldErrors({
+        email: flattened.email?.[0],
+        password: flattened.password?.[0],
+      })
+      return
+    }
+    setFieldErrors({})
+
+    setSubmitting(true)
+    try {
+      const user = await login(email, password)
+      toast.success(`Bem-vindo de volta, ${user.name}!`)
+      navigate('/dashboard', { replace: true })
+    } catch (error) {
+      const apiError = toApiError(error)
+      setFormError(apiError.message)
+      toast.error(apiError.message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <div>
+      <h1 className="text-2xl font-bold text-ink">Bem-vindo à Vupia</h1>
+      <p className="mt-1.5 text-sm text-muted">Transforme seus grupos em canais de venda.</p>
+
+      <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
+        <InputField
+          label="Email"
+          type="email"
+          placeholder="voce@exemplo.com"
+          autoComplete="email"
+          icon={<Mail className="size-4" aria-hidden />}
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          error={fieldErrors.email}
+        />
+
+        <InputField
+          label="Senha"
+          showPasswordToggle
+          placeholder="••••••••"
+          autoComplete="current-password"
+          icon={<LockKeyhole className="size-4" aria-hidden />}
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          error={fieldErrors.password}
+        />
+
+        <div className="flex justify-end">
+          <Link
+            to="/forgot-password"
+            className="text-sm font-medium text-primary hover:underline"
+          >
+            Esqueceu a senha?
+          </Link>
+        </div>
+
+        {formError && (
+          <div
+            role="alert"
+            className="rounded-lg border border-danger/30 bg-danger/5 px-3.5 py-2.5 text-sm font-medium text-danger"
+          >
+            {formError}
+          </div>
+        )}
+
+        <Button type="submit" size="lg" fullWidth loading={submitting}>
+          {!submitting && <LogIn className="size-4" aria-hidden />}
+          {submitting ? 'Entrando...' : 'Entrar'}
+        </Button>
+      </form>
+
+      <div className="my-5 flex items-center gap-3 text-xs text-muted">
+        <span className="h-px flex-1 bg-line" aria-hidden />
+        ou
+        <span className="h-px flex-1 bg-line" aria-hidden />
+      </div>
+
+      <Link to="/register" className="block">
+        <Button variant="outline" size="lg" fullWidth>
+          Criar nova conta
+        </Button>
+      </Link>
+
+      <p className="mt-5 text-center text-xs text-muted">
+        Ao entrar, você concorda com os{' '}
+        <Link to="/documentation" className="text-primary hover:underline">
+          Termos de Uso
+        </Link>{' '}
+        e a{' '}
+        <Link to="/documentation" className="text-primary hover:underline">
+          Política de Privacidade
+        </Link>
+        .
+      </p>
+    </div>
+  )
+}

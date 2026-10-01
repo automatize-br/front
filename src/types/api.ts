@@ -1,0 +1,23 @@
+// Contratos de resposta da API (espelham API/src/helpers/apiResponse.ts)
+
+export interface ApiSuccess<T> {
+  success: true
+  data: T
+  message?: string
+}
+
+export interface ApiFailure {
+  success: false
+  message: string
+  code?: string
+  errors?: unknown
+}
+
+export type ApiResponse<T> = ApiSuccess<T> | ApiFailure
+
+/** Erro normalizado pelo apiClient (toApiError) */
+export interface NormalizedApiError {
+  message: string
+  status: number
+  code: string
+}

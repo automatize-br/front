@@ -1,0 +1,384 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import {
+  BookmarkCheck,
+  BookmarkX,
+  Copy,
+  ExternalLink,
+  Package,
+  RefreshCw,
+  Search,
+  Send,
+  Sparkles,
+} from 'lucide-react'
+import AlertDialog from '../../../components/ui/AlertDialog.tsx'
+import Button from '../../../components/ui/Button.tsx'
+import Card from '../../../components/ui/Card.tsx'
+import EmptyState from '../../../components/ui/EmptyState.tsx'
+import InputField from '../../../components/ui/Input.tsx'
+import Select from '../../../components/ui/Select.tsx'
+import Sheet from '../../../components/ui/Sheet.tsx'
+import Skeleton from '../../../components/ui/Skeleton.tsx'
+import MarketplaceLogo from '../../products/components/MarketplaceLogo.tsx'
+import SendProductModal from '../../products/components/SendProductModal.tsx'
+import { productApi } from '../../../services/productApi.ts'
+import { toApiError } from '../../../services/apiClient.ts'
+import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
+import type { IProduct } from '../../../types/product.ts'
+import { formatBRL } from '../../../utils/format.ts'
+
+// ============================================================================
+// Minhas ofertas — biblioteca de ofertas SALVAS (favoritas). Envio, remoção da
+// biblioteca (desfavoritar, idempotente) e detalhes. "Criar automação" entra em
+// O3 (Ofertas automáticas). Preços em CENTAVOS (formatBRL ÷100).
+// ============================================================================
+
+const SORT_OPTIONS = [
+  { value: 'recent', label: 'Mais recentes' },
+  { value: 'commission_desc', label: 'Maior comissão' },
+  { value: 'discount_desc', label: 'Maior desconto' },
+  { value: 'price_asc', label: 'Menor preço' },
+  { value: 'price_desc', label: 'Maior preço' },
+] as const
+
+type SortValue = (typeof SORT_OPTIONS)[number]['value']
+
+function useDebounced<T>(value: T, ms = 350): T {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), ms)
+    return () => clearTimeout(timer)
+  }, [value, ms])
+  return debounced
+}
+
+export default function OffersPage() {
+  const queryClient = useQueryClient()
+  const [searchInput, setSearchInput] = useState('')
+  const [sort, setSort] = useState<SortValue>('recent')
+  const [page, setPage] = useState(1)
+  const [detailId, setDetailId] = useState<string | null>(null)
+  const [sendTarget, setSendTarget] = useState<IProduct | null>(null)
+  const [confirmRemove, setConfirmRemove] = useState<IProduct | null>(null)
+
+  const search = useDebounced(searchInput)
+
+  const { data, isLoading, isError, refetch, isFetching } = useQuery({
+    queryKey: ['products', 'offers', { search, sort, page }],
+    queryFn: () => productApi.getAll({ favorite: true, page, limit: 20, ...(search ? { search } : {}), sort }),
+  })
+
+  // Remover da biblioteca = desfavoritar (idempotente) — NÃO apaga o produto
+  const unsave = useMutation({
+    mutationFn: (productId: string) => productApi.update(productId, { favorite: false }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['products'] })
+      // Recua a página se a remoção esvaziou a última página
+      if (page > 1 && products.length === 1) setPage(page - 1)
+      setConfirmRemove(null)
+      setDetailId(null)
+      toast.success('Oferta removida das salvas.')
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
+  const products = data?.items ?? []
+  const totalPages = data?.totalPages ?? 1
+  const detail = detailId ? products.find((product) => product.productId === detailId) ?? null : null
+
+  function isAvailable(product: IProduct): boolean {
+    return product.status === 'ACTIVE'
+  }
+
+  async function copyAffiliate(product: IProduct) {
+    await navigator.clipboard.writeText(product.affiliateUrl ?? product.originalUrl)
+    toast.success('Link de afiliado copiado!')
+  }
+
+  return (
+    <div className="space-y-5 pb-8">
+      <div>
+        <h1 className="text-2xl font-bold text-ink">Minhas ofertas</h1>
+        <p className="mt-1 text-sm text-muted">
+          Suas ofertas salvas, prontas para enviar aos grupos. {data ? `${data.total} salva(s).` : ''}
+        </p>
+      </div>
+
+      <Card className="p-4">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
+          <InputField
+            aria-label="Buscar nas minhas ofertas"
+            placeholder="Buscar nas minhas ofertas..."
+            value={searchInput}
+            onChange={(event) => {
+              setPage(1)
+              setSearchInput(event.target.value)
+            }}
+            icon={<Search className="size-4" aria-hidden />}
+          />
+          <Select
+            label="Ordenar por"
+            value={sort}
+            onChange={(event) => {
+              setPage(1)
+              setSort(event.target.value as SortValue)
+            }}
+            options={SORT_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
+          />
+        </div>
+      </Card>
+
+      {isLoading ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <Skeleton key={index} className="h-72" />
+          ))}
+        </div>
+      ) : isError ? (
+        <EmptyState
+          icon={RefreshCw}
+          title="Não foi possível carregar suas ofertas"
+          description="A fonte de ofertas falhou temporariamente. Tente novamente."
+          action={
+            <Button onClick={() => void refetch()}>
+              <RefreshCw className="size-4" aria-hidden />
+              Tentar novamente
+            </Button>
+          }
+        />
+      ) : products.length === 0 ? (
+        search ? (
+          <EmptyState
+            icon={Search}
+            title="Nenhuma oferta corresponde à busca"
+            description="Ajuste a busca para ver suas ofertas salvas."
+            action={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSearchInput('')
+                  setPage(1)
+                }}
+              >
+                Limpar busca
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={Package}
+            title="Você ainda não salvou ofertas"
+            description="Explore as ofertas do seu catálogo e salve as melhores para divulgar quando quiser."
+            action={
+              <Link to="/products">
+                <Button variant="outline">Explorar ofertas</Button>
+              </Link>
+            }
+          />
+        )
+      ) : (
+        <div className={`grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 ${isFetching ? 'opacity-60' : ''}`}>
+          {products.map((product) => {
+            const available = isAvailable(product)
+            const hasDiscount =
+              product.discountPercentage !== null && product.discountPercentage > 0 &&
+              product.originalPrice !== null && product.originalPrice > (product.currentPrice ?? 0)
+            return (
+              <Card key={product.productId} className="flex flex-col overflow-hidden">
+                <div className="relative flex aspect-square items-center justify-center bg-canvas">
+                  <button
+                    type="button"
+                    onClick={() => setDetailId(product.productId)}
+                    className="flex h-full w-full items-center justify-center"
+                    aria-label={`Ver detalhes de ${product.title}`}
+                  >
+                    {product.images[0] ? (
+                      <img
+                        src={product.images[0]}
+                        alt={product.title}
+                        className={`h-full w-full object-contain ${available ? '' : 'opacity-50 grayscale'}`}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <Package className="size-10 text-muted/50" aria-hidden />
+                    )}
+                  </button>
+                  {hasDiscount && (
+                    <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-danger px-2 py-0.5 text-xs font-bold text-white">
+                      -{product.discountPercentage}% OFF
+                    </span>
+                  )}
+                  {!available && (
+                    <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-hover px-2 py-0.5 text-[10px] font-bold text-muted">
+                      Indisponível
+                    </span>
+                  )}
+                  <span className="absolute right-2 top-2 flex size-8 items-center justify-center rounded-full bg-surface/90 shadow-sm">
+                    <BookmarkCheck className="size-4 fill-primary text-primary" aria-label="Oferta salva" />
+                  </span>
+                </div>
+
+                <div className="flex flex-1 flex-col p-3">
+                  <span className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                    <MarketplaceLogo marketplace={product.marketplace} />
+                    {MARKETPLACE_LABELS[product.marketplace]}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setDetailId(product.productId)}
+                    className="mt-1.5 line-clamp-2 min-h-10 text-left text-sm font-semibold leading-5 text-ink hover:text-primary"
+                  >
+                    {product.title}
+                  </button>
+                  <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                    {product.currentPrice !== null ? (
+                      <b className="text-base text-ink">{formatBRL(product.currentPrice)}</b>
+                    ) : (
+                      <span className="text-sm text-muted">Preço não informado</span>
+                    )}
+                    {hasDiscount && product.originalPrice !== null && (
+                      <s className="text-[11px] text-muted">{formatBRL(product.originalPrice)}</s>
+                    )}
+                  </div>
+                  {product.commissionPercent !== null && (
+                    <p className="mt-1 text-xs text-muted">
+                      Comissão <b className="text-primary">{product.commissionPercent}%</b>
+                      {product.commissionValue !== null ? ` (${formatBRL(product.commissionValue)})` : ''}
+                    </p>
+                  )}
+
+                  <div className="mt-auto grid grid-cols-[1fr_auto] gap-2 pt-3">
+                    <Button className="min-w-0 px-2" disabled={!available} onClick={() => setSendTarget(product)}>
+                      <Send className="size-4" aria-hidden />
+                      <span className="truncate">Enviar</span>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="border-danger text-danger hover:bg-danger/5"
+                      onClick={() => setConfirmRemove(product)}
+                      aria-label="Remover das salvas"
+                    >
+                      <BookmarkX className="size-4" aria-hidden />
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            )
+          })}
+        </div>
+      )}
+
+      {totalPages > 1 && !isError && (
+        <div className="flex items-center justify-center gap-3">
+          <Button variant="outline" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>
+            Anterior
+          </Button>
+          <span className="text-sm text-muted">
+            Página {page} de {totalPages}
+          </span>
+          <Button variant="outline" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)}>
+            Próxima
+          </Button>
+        </div>
+      )}
+
+      <Sheet
+        open={detail !== null}
+        onClose={() => setDetailId(null)}
+        title={detail?.title ?? 'Detalhes da oferta'}
+        description={detail ? MARKETPLACE_LABELS[detail.marketplace] : undefined}
+      >
+        {detail && (
+          <div className="space-y-4">
+            <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-canvas">
+              {detail.images[0] ? (
+                <img src={detail.images[0]} alt={detail.title} className="h-full w-full object-contain" />
+              ) : (
+                <Package className="size-12 text-muted/50" aria-hidden />
+              )}
+            </div>
+
+            <div className="flex items-baseline gap-2">
+              {detail.currentPrice !== null && <b className="text-2xl text-ink">{formatBRL(detail.currentPrice)}</b>}
+              {detail.originalPrice !== null && detail.originalPrice > (detail.currentPrice ?? 0) && (
+                <s className="text-sm text-muted">{formatBRL(detail.originalPrice)}</s>
+              )}
+              {detail.discountPercentage !== null && detail.discountPercentage > 0 && (
+                <span className="text-sm font-bold text-primary">-{detail.discountPercentage}%</span>
+              )}
+            </div>
+
+            <dl className="divide-y divide-line rounded-xl border border-line text-sm">
+              <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-2 px-3 py-2">
+                <dt className="text-muted">Plataforma</dt>
+                <dd className="font-medium text-ink">{MARKETPLACE_LABELS[detail.marketplace]}</dd>
+              </div>
+              <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-2 px-3 py-2">
+                <dt className="text-muted">Comissão</dt>
+                <dd className="font-medium text-ink">
+                  {detail.commissionPercent !== null
+                    ? `${detail.commissionPercent}%${detail.commissionValue !== null ? ` (${formatBRL(detail.commissionValue)})` : ''}`
+                    : 'Não informada'}
+                </dd>
+              </div>
+              <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-2 px-3 py-2">
+                <dt className="text-muted">Disponibilidade</dt>
+                <dd className="font-medium text-ink">{isAvailable(detail) ? 'Disponível' : 'Indisponível'}</dd>
+              </div>
+            </dl>
+
+            <div className="grid gap-2">
+              <div className="grid grid-cols-2 gap-2">
+                <Button disabled={!isAvailable(detail)} onClick={() => setSendTarget(detail)}>
+                  <Send className="size-4" aria-hidden />
+                  Enviar
+                </Button>
+                <Button variant="outline" onClick={() => void copyAffiliate(detail)}>
+                  <Copy className="size-4" aria-hidden />
+                  Copiar link
+                </Button>
+              </div>
+              <Button variant="outline" disabled title="Disponível em breve (Ofertas automáticas)">
+                <Sparkles className="size-4" aria-hidden />
+                Criar automação
+              </Button>
+              <a href={detail.affiliateUrl ?? detail.originalUrl} target="_blank" rel="noreferrer">
+                <Button variant="ghost" fullWidth>
+                  <ExternalLink className="size-4" aria-hidden />
+                  Ver na plataforma
+                </Button>
+              </a>
+              <Button
+                variant="outline"
+                className="border-danger text-danger hover:bg-danger/5"
+                onClick={() => setConfirmRemove(detail)}
+              >
+                <BookmarkX className="size-4" aria-hidden />
+                Remover das salvas
+              </Button>
+            </div>
+          </div>
+        )}
+      </Sheet>
+
+      <AlertDialog
+        open={confirmRemove !== null}
+        title="Remover das minhas ofertas?"
+        description={
+          confirmRemove
+            ? `"${confirmRemove.title}" sairá da sua biblioteca. Ela continua no catálogo — você pode salvá-la novamente em Explorar ofertas.`
+            : undefined
+        }
+        confirmLabel="Remover"
+        variant="danger"
+        loading={unsave.isPending}
+        onConfirm={() => confirmRemove && unsave.mutate(confirmRemove.productId)}
+        onClose={() => setConfirmRemove(null)}
+      />
+
+      {sendTarget && <SendProductModal product={sendTarget} onClose={() => setSendTarget(null)} />}
+    </div>
+  )
+}

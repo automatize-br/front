@@ -1,0 +1,88 @@
+import apiClient from './apiClient.ts'
+import type { ApiSuccess } from '../types/api.ts'
+import type { IPaginated } from '../types/marketplace.ts'
+import type {
+  IMessageTemplate,
+  IMessageView,
+  ISendMessageInput,
+  IScheduleMessageInput,
+  ITemplateCreate,
+  MessageStatus,
+} from '../types/message.ts'
+
+export const templateApi = {
+  async getAll(): Promise<IMessageTemplate[]> {
+    const response = await apiClient.get<ApiSuccess<IMessageTemplate[]>>('/templates')
+    return response.data.data
+  },
+
+  async create(data: ITemplateCreate): Promise<IMessageTemplate> {
+    const response = await apiClient.post<ApiSuccess<IMessageTemplate>>('/templates', data)
+    return response.data.data
+  },
+
+  async update(templateId: string, data: Partial<ITemplateCreate>): Promise<IMessageTemplate> {
+    const response = await apiClient.patch<ApiSuccess<IMessageTemplate>>(`/templates/${templateId}`, data)
+    return response.data.data
+  },
+
+  async duplicate(templateId: string): Promise<IMessageTemplate> {
+    const response = await apiClient.post<ApiSuccess<IMessageTemplate>>(`/templates/${templateId}/duplicate`)
+    return response.data.data
+  },
+
+  async remove(templateId: string): Promise<{ message: string }> {
+    const response = await apiClient.delete<ApiSuccess<{ message: string }>>(`/templates/${templateId}`)
+    return response.data.data
+  },
+
+  // Só o dono: libera/oculta o template para a comunidade
+  async setVisibility(templateId: string, isPublic: boolean): Promise<IMessageTemplate> {
+    const response = await apiClient.patch<ApiSuccess<IMessageTemplate>>(`/templates/${templateId}/visibility`, { isPublic })
+    return response.data.data
+  },
+}
+
+export const messageApi = {
+  async preview(input: {
+    templateId?: string
+    productId?: string
+    content?: string
+    customValues?: Record<string, string>
+  }): Promise<{ content: string }> {
+    const response = await apiClient.post<ApiSuccess<{ content: string }>>('/messages/preview', input)
+    return response.data.data
+  },
+
+  async send(input: ISendMessageInput): Promise<IMessageView> {
+    const response = await apiClient.post<ApiSuccess<IMessageView>>('/messages/send', input)
+    return response.data.data
+  },
+
+  async schedule(input: IScheduleMessageInput): Promise<IMessageView> {
+    const response = await apiClient.post<ApiSuccess<IMessageView>>('/messages/schedule', input)
+    return response.data.data
+  },
+
+  async list(options?: { status?: MessageStatus; page?: number; limit?: number }): Promise<IPaginated<IMessageView>> {
+    const response = await apiClient.get<ApiSuccess<IPaginated<IMessageView>>>('/messages', { params: { ...options } })
+    return response.data.data
+  },
+}
+
+export const scheduleApi = {
+  async list(): Promise<IPaginated<IMessageView>> {
+    const response = await apiClient.get<ApiSuccess<IPaginated<IMessageView>>>('/schedules')
+    return response.data.data
+  },
+
+  async cancel(messageId: string): Promise<IMessageView> {
+    const response = await apiClient.post<ApiSuccess<IMessageView>>(`/schedules/${messageId}/cancel`)
+    return response.data.data
+  },
+
+  async retry(messageId: string): Promise<IMessageView> {
+    const response = await apiClient.post<ApiSuccess<IMessageView>>(`/schedules/${messageId}/retry`)
+    return response.data.data
+  },
+}

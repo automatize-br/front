@@ -1,0 +1,90 @@
+// Espelha API/src/types/user.ts (resposta pública — sem password/_id/campos de reset)
+
+// 'none' = sem plano (estado do cadastro até a assinatura ser aprovada)
+export type UserLevel = 'none' | 'basic' | 'lite' | 'pro' | 'admin' | 'gift'
+export type UserStatus = 'A' | 'D'
+export type SyncStatus = 'synced' | 'pending' | 'conflict'
+
+// Espelha API/src/types/user.ts — subdocumentos do perfil (Fase 1)
+export interface IUserCompany {
+  name: string | null
+  cnpj: string | null
+}
+
+export interface IUserAddress {
+  cep: string | null
+  street: string | null
+  number: string | null
+  district: string | null
+  city: string | null
+  state: string | null
+}
+
+export interface IUser {
+  userId: string
+  name: string
+  lastName: string
+  email: string
+  emailVerified?: boolean
+  phone: string | null
+  cpfCnpj: string | null
+  company: IUserCompany | null
+  address: IUserAddress | null
+  level: UserLevel
+  occupation: string | null
+  idStripeClient: string | null
+  idStripePlan: string | null
+  currentPeriodEnd: string | null
+  organizationId: string | null
+  status: UserStatus
+  paymentStatus: string | null
+  giftExpiresAt: string | null
+  version: number
+  deletedAt: string | null
+  syncStatus: SyncStatus | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ILoginPayload {
+  email: string
+  password: string
+}
+
+export interface IRegisterPayload {
+  name: string
+  lastName: string
+  email: string
+  password: string
+  phone?: string
+}
+
+export interface ILoginResponse {
+  user: IUser
+  accessToken: string
+  refreshToken: string
+}
+
+export interface ITokenPair {
+  accessToken: string
+  refreshToken: string
+}
+
+// Espelha API/src/constants/planLimits.ts
+export interface IPlanLimits {
+  segments: number
+  whatsappConnections: number
+  telegramConnections: number
+  sendingGroups: number
+  monitoringGroups: number
+  aiMessagesPerDay: number
+}
+
+export interface IPlanLimitsResponse {
+  level: UserLevel | null
+  limits: IPlanLimits
+  /** Números adicionais comprados (serviços desbloqueados) */
+  extraWhatsappConnections?: number
+  /** Limite EFETIVO de números = plano + extras (0 sem assinatura ativa) */
+  effectiveWhatsappConnections?: number
+}

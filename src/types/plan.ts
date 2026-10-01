@@ -1,0 +1,85 @@
+// Espelha API/src/types/plan.ts (planos provider-agnostic — billing mockado)
+
+import type { UserLevel } from './user.ts'
+
+export interface IPlanLimits {
+  segments: number
+  whatsappConnections: number
+  telegramConnections: number
+  sendingGroups: number
+  monitoringGroups: number
+  aiMessagesPerDay: number
+}
+
+export type PlanInterval = 'month' | 'year'
+
+export interface IPlan {
+  planId: string
+  name: string
+  nickname: UserLevel
+  description: string | null
+  active: boolean
+  priceCents: number
+  currency: string
+  interval: PlanInterval
+  limits: IPlanLimits
+  features: string[]
+  highlight: boolean
+  order: number
+  externalProductId: string | null
+  externalPriceId: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ISubscriptionView {
+  subscriptionId: string | null
+  provider: string
+  planName: string | null
+  planNickname: UserLevel | null
+  planDescription: string | null
+  planFeatures: string[]
+  limits: IPlanLimits | null
+  status: string | null
+  priceCents: number | null
+  currency: string
+  interval: PlanInterval
+  currentPeriodStart: string | null
+  currentPeriodEnd: string | null
+  cancelAtPeriodEnd: boolean
+  canceledAt: string | null
+  daysRemaining: number | null
+  paymentMethod: string | null
+}
+
+export interface IPaymentHistoryItem {
+  date: string | null
+  planName: string | null
+  priceCents: number | null
+  status: string | null
+  invoiceUrl: string | null
+}
+
+export interface IMySubscription {
+  subscription: ISubscriptionView
+  history: IPaymentHistoryItem[]
+  /** Números adicionais comprados (serviços desbloqueados) */
+  extraWhatsappConnections?: number
+  /** Limite EFETIVO de números = plano + extras (0 sem assinatura ativa) */
+  effectiveWhatsappConnections?: number
+}
+
+// Rótulos dos níveis/planos (planos vendidos: Básico · Lite · Pro)
+export const PLAN_LABELS: Record<UserLevel, string> = {
+  none: 'Sem plano',
+  basic: 'Básico',
+  lite: 'Lite',
+  pro: 'Pro',
+  admin: 'Admin',
+  gift: 'Gift',
+}
+
+/** Usuário sem plano ativo? (recebeu 'none' no cadastro ou após cancelamento) */
+export function isPlanLess(level: UserLevel | null | undefined): boolean {
+  return !level || level === 'none'
+}

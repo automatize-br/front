@@ -1,0 +1,244 @@
+import { useEffect, useState } from 'react'
+import { Outlet } from 'react-router-dom'
+import { NavLink } from 'react-router-dom'
+import {
+  BarChart3,
+  BookmarkCheck,
+  BookOpen,
+  Bot,
+  CalendarClock,
+  Gift,
+  LayoutDashboard,
+  Layers,
+  Link2,
+  Menu,
+  Package,
+  Radio,
+  Moon,
+  Search,
+  Send,
+  Settings,
+  ShoppingBag,
+  Sparkles,
+  Sun,
+  Store,
+  Users,
+  X,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { useAuthenticationStore } from '../stores/authenticationStore.ts'
+import Logo from '../components/Logo.tsx'
+import { PLAN_LABELS } from '../types/plan.ts'
+import UserMenu from '../components/UserMenu.tsx'
+import VerifyEmailBanner from '../features/authentication/components/VerifyEmailBanner.tsx'
+import { useTheme } from '../hooks/useTheme.ts'
+
+interface NavItem {
+  label: string
+  icon: LucideIcon
+  to: string
+}
+
+// Navegação reorganizada no padrão do mock (Vupia). Rotas preservadas.
+const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
+  {
+    label: 'Visão geral',
+    items: [
+      { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
+      { label: 'Loja', icon: ShoppingBag, to: '/store' },
+    ],
+  },
+  {
+    label: 'Conexões',
+    items: [
+      { label: 'WhatsApp', icon: Send, to: '/whatsapp' },
+      { label: 'Plataformas', icon: Link2, to: '/settings/platforms' },
+    ],
+  },
+  {
+    label: 'Ofertas',
+    items: [
+      { label: 'Explorar ofertas', icon: Package, to: '/products' },
+      { label: 'Minhas ofertas', icon: BookmarkCheck, to: '/offers' },
+      { label: 'Ofertas automáticas', icon: Sparkles, to: '/offers/automatic' },
+      { label: 'Conversão de Link', icon: Link2, to: '/link-conversion' },
+      { label: 'Vitrines', icon: Store, to: '/showcases' },
+    ],
+  },
+  {
+    label: 'Envios',
+    items: [
+      { label: 'Meus grupos', icon: Users, to: '/sending-groups' },
+      { label: 'Monitoramento', icon: Radio, to: '/monitoring-groups' },
+      { label: 'Envio manual', icon: Send, to: '/messages' },
+      { label: 'Próximos envios', icon: CalendarClock, to: '/schedules' },
+      { label: 'Automações', icon: Bot, to: '/automations' },
+    ],
+  },
+  {
+    label: 'Resultados',
+    items: [{ label: 'Métricas', icon: BarChart3, to: '/metrics' }],
+  },
+  {
+    label: 'Suporte',
+    items: [
+      { label: 'Documentação', icon: BookOpen, to: '/documentation' },
+      { label: 'Indique e Ganhe', icon: Gift, to: '/referral' },
+    ],
+  },
+  {
+    label: 'Configurações',
+    items: [
+      { label: 'Configurações', icon: Settings, to: '/settings' },
+      { label: 'Segmentos', icon: Layers, to: '/segments' },
+    ],
+  },
+]
+
+/** Navegação compartilhada entre a sidebar (rail/desktop) e a gaveta mobile. */
+function NavList({ variant, onNavigate }: { variant: 'rail' | 'drawer'; onNavigate?: () => void }) {
+  const isRail = variant === 'rail'
+  return (
+    <nav className="flex-1 overflow-y-auto px-2 py-3">
+      {NAV_SECTIONS.map((section) => (
+        <div key={section.label} className="mb-4">
+          <p className={`px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-white/40 ${isRail ? 'lg:block' : ''}`}>
+            <span className={isRail ? 'hidden lg:inline' : ''}>{section.label}</span>
+          </p>
+          <ul className="space-y-0.5">
+            {section.items.map((item) => {
+              const Icon = item.icon
+              const rowBase = `flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm ${isRail ? 'justify-center lg:justify-start' : ''}`
+              const label = <span className={`flex-1 truncate ${isRail ? 'hidden lg:block' : ''}`}>{item.label}</span>
+
+              return (
+                <li key={item.label}>
+                  <NavLink
+                    to={item.to}
+                    end={item.to === '/offers'}
+                    onClick={onNavigate}
+                    title={isRail ? item.label : undefined}
+                    className={({ isActive }) =>
+                      `${rowBase} transition-colors ${
+                        isActive
+                          ? 'bg-primary font-semibold text-white shadow-sm'
+                          : 'font-medium text-white/75 hover:bg-white/10 hover:text-white'
+                      }`
+                    }
+                  >
+                    <Icon className="size-4 shrink-0" aria-hidden />
+                    {label}
+                  </NavLink>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  )
+}
+
+export default function DashboardLayout() {
+  const user = useAuthenticationStore((state) => state.user)
+  const { theme, toggle } = useTheme()
+  const [drawerOpen, setDrawerOpen] = useState(false)
+
+  useEffect(() => {
+    if (!drawerOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDrawerOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [drawerOpen])
+
+  return (
+    <div className="flex h-screen overflow-hidden">
+      {/* Sidebar: completa no desktop (lg+), rail compacto no tablet (md), oculta no mobile */}
+      <aside className="hidden w-[72px] shrink-0 flex-col bg-plum md:flex lg:w-64">
+        <div className="flex h-14 items-center justify-center border-b border-white/10 px-2 lg:justify-start lg:px-4">
+          <Logo variant="white" showWordmark={false} className="lg:hidden" />
+          <Logo variant="white" className="hidden lg:flex" />
+        </div>
+        <NavList variant="rail" />
+      </aside>
+
+      {/* Gaveta mobile */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 md:hidden">
+          <button
+            type="button"
+            aria-label="Fechar menu"
+            className="absolute inset-0 bg-black/50"
+            onClick={() => setDrawerOpen(false)}
+          />
+          <div role="dialog" aria-modal="true" aria-label="Menu" className="absolute inset-y-0 left-0 flex w-[min(86vw,300px)] flex-col bg-plum">
+            <div className="flex h-14 items-center justify-between border-b border-white/10 px-4">
+              <Logo variant="white" />
+              <button type="button" aria-label="Fechar menu" onClick={() => setDrawerOpen(false)}>
+                <X className="size-5 text-white/70" aria-hidden />
+              </button>
+            </div>
+            <NavList variant="drawer" onNavigate={() => setDrawerOpen(false)} />
+          </div>
+        </div>
+      )}
+
+      {/* Coluna principal */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Topbar (ameixa) */}
+        <header className="flex h-14 shrink-0 items-center gap-3 bg-plum px-4">
+          <button
+            type="button"
+            aria-label="Abrir menu"
+            className="md:hidden"
+            onClick={() => setDrawerOpen(true)}
+          >
+            <Menu className="size-5 text-white/80" aria-hidden />
+          </button>
+
+          <div className="relative max-w-md flex-1">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/50"
+              aria-hidden
+            />
+            <input
+              type="search"
+              disabled
+              placeholder="Buscar na Vupia..."
+              className="h-9 w-full cursor-not-allowed rounded-full border border-white/10 bg-white/10 pl-9 pr-14 text-sm text-white placeholder:text-white/50"
+            />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 rounded border border-white/15 bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-white/70">
+              Ctrl K
+            </span>
+          </div>
+
+          <div className="ml-auto flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="Alternar tema"
+              title={theme === 'dark' ? 'Tema claro' : 'Tema escuro'}
+              className="rounded-full bg-white/10 p-2 text-white/80 hover:bg-white/15"
+              onClick={toggle}
+            >
+              {theme === 'dark' ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}
+            </button>
+            <span className="hidden rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white capitalize sm:inline">
+              {PLAN_LABELS[user?.level ?? 'none']}
+            </span>
+            <UserMenu />
+          </div>
+        </header>
+
+        {/* Conteúdo — ocupa a largura toda até 1000px (alinhado à esquerda) */}
+        <main className="flex-1 overflow-y-auto bg-canvas p-4 sm:p-6">
+          <div className="w-full max-w-[1000px]">
+            <VerifyEmailBanner />
+            <Outlet />
+          </div>
+        </main>
+      </div>
+    </div>
+  )
+}
