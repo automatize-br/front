@@ -16,9 +16,10 @@ export default function VerifyEmailBanner() {
   const user = useAuthenticationStore((state) => state.user)
   const setUser = useAuthenticationStore((state) => state.setUser)
   const [code, setCode] = useState('')
+  const [resendCooldown, setResendCooldown] = useState(false)
 
   const verify = useMutation({
-    mutationFn: (value: string) => authenticationApi.verifyEmail(value),
+    mutationFn: (value: string) => authenticationApi.verifyEmail(user?.email ?? '', value),
     onSuccess: (updated) => {
       setUser(updated)
       toast.success('E-mail confirmado!')
@@ -27,8 +28,12 @@ export default function VerifyEmailBanner() {
   })
 
   const resend = useMutation({
-    mutationFn: () => authenticationApi.resendVerification(),
-    onSuccess: (result) => toast.success(result.message),
+    mutationFn: () => authenticationApi.resendVerification(user?.email ?? ''),
+    onSuccess: (result) => {
+      toast.success(result.message)
+      setResendCooldown(true)
+      window.setTimeout(() => setResendCooldown(false), 60_000)
+    },
     onError: (error) => toast.error(toApiError(error).message),
   })
 
@@ -57,8 +62,8 @@ export default function VerifyEmailBanner() {
       >
         Confirmar
       </Button>
-      <Button variant="ghost" loading={resend.isPending} onClick={() => resend.mutate()}>
-        Reenviar
+      <Button variant="ghost" loading={resend.isPending} disabled={resendCooldown} onClick={() => resend.mutate()}>
+        {resendCooldown ? 'Aguarde…' : 'Reenviar'}
       </Button>
     </div>
   )

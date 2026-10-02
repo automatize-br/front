@@ -109,7 +109,7 @@ export default function ReferralPage() {
           <a
             href={whatsappUrl('Olá! Quero conhecer o programa de indicação da Vupia.')}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="inline-block"
           >
             <Button variant="outline">Falar com o suporte</Button>
@@ -137,7 +137,7 @@ export default function ReferralPage() {
           <a
             href={whatsappUrl('Olá! Quero participar do programa de embaixadores da Vupia.')}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="inline-block"
           >
             <Button>Quero ser embaixador</Button>

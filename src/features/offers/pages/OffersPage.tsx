@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { safeExternalUrl, safeImageUrl } from '../../../utils/urlSafety.ts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
@@ -196,7 +197,7 @@ export default function OffersPage() {
                   >
                     {product.images[0] ? (
                       <img
-                        src={product.images[0]}
+                        src={safeImageUrl(product.images[0])}
                         alt={product.title}
                         className={`h-full w-full object-contain ${available ? '' : 'opacity-50 grayscale'}`}
                         loading="lazy"
@@ -294,7 +295,7 @@ export default function OffersPage() {
           <div className="space-y-4">
             <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-canvas">
               {detail.images[0] ? (
-                <img src={detail.images[0]} alt={detail.title} className="h-full w-full object-contain" />
+                <img src={safeImageUrl(detail.images[0])} alt={detail.title} className="h-full w-full object-contain" />
               ) : (
                 <Package className="size-12 text-muted/50" aria-hidden />
               )}
@@ -344,7 +345,7 @@ export default function OffersPage() {
                 <Sparkles className="size-4" aria-hidden />
                 Criar automação
               </Button>
-              <a href={detail.affiliateUrl ?? detail.originalUrl} target="_blank" rel="noreferrer">
+              <a href={safeExternalUrl(detail.affiliateUrl ?? detail.originalUrl)} target="_blank" rel="noopener noreferrer">
                 <Button variant="ghost" fullWidth>
                   <ExternalLink className="size-4" aria-hidden />
                   Ver na plataforma

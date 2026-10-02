@@ -11,6 +11,8 @@ export interface ApiFailure {
   message: string
   code?: string
   errors?: unknown
+  // Presente no 403 PAYMENT_REQUIRED: indica se o e-mail de ativação foi enviado
+  emailSent?: boolean
 }
 
 export type ApiResponse<T> = ApiSuccess<T> | ApiFailure
@@ -20,4 +22,5 @@ export interface NormalizedApiError {
   message: string
   status: number
   code: string
+  emailSent?: boolean
 }

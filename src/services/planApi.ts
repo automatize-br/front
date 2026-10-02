@@ -1,6 +1,6 @@
 import apiClient from './apiClient.ts'
 import type { ApiSuccess } from '../types/api.ts'
-import type { IPlan, IMySubscription } from '../types/plan.ts'
+import type { IPlan, IMySubscription, IPlanCheckout, IPlanUpdatePayload } from '../types/plan.ts'
 import type { IPlanLimitsResponse } from '../types/user.ts'
 
 // Planos e assinatura (billing em modo MOCK na Fase 1 — o provider real
@@ -15,6 +15,31 @@ export const planApi = {
 
   async getPlans(): Promise<IPlan[]> {
     const response = await apiClient.get<ApiSuccess<IPlan[]>>('/plans')
+    return response.data.data
+  },
+
+  // PÚBLICO: link de checkout da assinatura da plataforma (produto marcado no
+  // catálogo). Sem hardcode — cada ambiente tem o seu produto.
+  async getCheckout(): Promise<IPlanCheckout> {
+    const response = await apiClient.get<ApiSuccess<IPlanCheckout>>('/plans/checkout')
+    return response.data.data
+  },
+
+  // ADMIN: lista TODOS os planos (ativos e inativos) para gestão.
+  async getAllPlans(): Promise<IPlan[]> {
+    const response = await apiClient.get<ApiSuccess<IPlan[]>>('/plans?active=false')
+    return response.data.data
+  },
+
+  // ADMIN: edita um plano (inclusive `active`, `limits` e `features`).
+  async updatePlan(planId: string, patch: IPlanUpdatePayload): Promise<IPlan> {
+    const response = await apiClient.put<ApiSuccess<IPlan>>(`/plans/${encodeURIComponent(planId)}`, patch)
+    return response.data.data
+  },
+
+  // ADMIN: marca o plano como ASSINATURA da plataforma (desativa os demais).
+  async setPlanSubscription(planId: string): Promise<IPlan> {
+    const response = await apiClient.post<ApiSuccess<IPlan>>(`/plans/${encodeURIComponent(planId)}/subscription`)
     return response.data.data
   },
 

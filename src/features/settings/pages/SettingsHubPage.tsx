@@ -6,7 +6,6 @@ import {
   Layers,
   Settings2,
   FileText,
-  Sparkles,
   Store,
   Users,
 } from 'lucide-react'
@@ -45,14 +44,6 @@ const SETTINGS_CARDS: SettingsCard[] = [
     iconClass: 'bg-primary/10 text-primary',
     available: true,
     to: '/settings/automation-group',
-  },
-  {
-    title: 'Inteligência Artificial',
-    description: 'Configure seu provedor de IA',
-    icon: Sparkles,
-    iconClass: 'bg-primary/10 text-primary',
-    available: true,
-    to: '/settings/ai',
   },
   {
     title: 'Site',

@@ -1,0 +1,58 @@
+import { NavLink, Outlet } from 'react-router-dom'
+import { BarChart3, Layers, Package, ScrollText, Users } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+
+// ============================================================================
+// Layout do Painel Administrativo — abas como ROTAS aninhadas (deep-link,
+// back/forward e lazy por aba). Registre novas features AQUI para não divergir.
+// ============================================================================
+
+interface AdminTab {
+  to: string
+  label: string
+  icon: LucideIcon
+}
+
+const ADMIN_TABS: AdminTab[] = [
+  { to: '/admin/usuarios', label: 'Usuários', icon: Users },
+  { to: '/admin/planos', label: 'Planos', icon: Layers },
+  { to: '/admin/catalogo', label: 'Catálogo', icon: Package },
+  { to: '/admin/assinaturas', label: 'Assinaturas', icon: BarChart3 },
+  { to: '/admin/auditoria', label: 'Auditoria', icon: ScrollText },
+]
+
+export default function AdminLayout() {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-ink">Administração</h1>
+        <p className="mt-1 text-sm text-muted">
+          Gerencie usuários, assinaturas e auditoria da plataforma.
+        </p>
+      </div>
+
+      <nav className="flex flex-wrap gap-1 border-b border-line" role="tablist" aria-label="Seções da administração">
+        {ADMIN_TABS.map((tab) => {
+          const Icon = tab.icon
+          return (
+            <NavLink
+              key={tab.to}
+              to={tab.to}
+              role="tab"
+              className={({ isActive }) =>
+                `-mb-px flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+                  isActive ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
+                }`
+              }
+            >
+              <Icon className="size-4" aria-hidden />
+              {tab.label}
+            </NavLink>
+          )
+        })}
+      </nav>
+
+      <Outlet />
+    </div>
+  )
+}

@@ -75,6 +75,7 @@ export interface IPlanLimits {
   segments: number
   whatsappConnections: number
   telegramConnections: number
+  automations: number
   sendingGroups: number
   monitoringGroups: number
   aiMessagesPerDay: number

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { safeImageUrl } from '../../../utils/urlSafety.ts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
@@ -129,7 +130,7 @@ function AccountCard({ account }: { account: IWhatsappAccountView }) {
       {/* QR enquanto conectando */}
       {account.status === 'CONNECTING' && account.qrImageUrl && (
         <div className="mt-4 flex flex-col items-center rounded-lg border border-line bg-canvas p-4">
-          <img src={account.qrImageUrl} alt="QR Code para conectar o WhatsApp" className="size-72 rounded" />
+          <img src={safeImageUrl(account.qrImageUrl)} alt="QR Code para conectar o WhatsApp" className="size-72 rounded" />
           <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
             <QrCode className="size-3.5" aria-hidden />
             Escaneie com o WhatsApp — no modo mock a conexão é aprovada automaticamente em ~10s.

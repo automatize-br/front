@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
+import { safeExternalUrl } from '../../../utils/urlSafety.ts'
 import { Lock, Receipt } from 'lucide-react'
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
@@ -61,7 +62,7 @@ function ProductCard({ product, locked, owned }: { product: IStoreProduct; locke
               Acessar material
             </Button>
           ) : product.checkoutUrl ? (
-            <a href={product.checkoutUrl} target="_blank" rel="noreferrer">
+            <a href={safeExternalUrl(product.checkoutUrl)} target="_blank" rel="noopener noreferrer">
               <Button fullWidth>Comprar agora</Button>
             </a>
           ) : (
