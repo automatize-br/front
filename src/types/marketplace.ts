@@ -1,6 +1,26 @@
 // Espelha API/src/types/marketplace.ts e API/src/enums/marketplaces.ts
 
-export const MARKETPLACES = ['shopee', 'amazon', 'mercadolivre', 'netshoes', 'magalu'] as const
+export const MARKETPLACES = [
+  'shopee',
+  'amazon',
+  'mercadolivre',
+  'netshoes',
+  'magalu',
+  'aliexpress',
+  'tiktokshop',
+  'shein',
+  'temu',
+  'casasbahia',
+  'pontofrio',
+  'americanas',
+  'kabum',
+  'centauro',
+  'renner',
+  'riachuelo',
+  'dafiti',
+  'zattini',
+  'boticario',
+] as const
 export type Marketplace = (typeof MARKETPLACES)[number]
 
 export const MARKETPLACE_LABELS: Record<Marketplace, string> = {
@@ -9,7 +29,43 @@ export const MARKETPLACE_LABELS: Record<Marketplace, string> = {
   mercadolivre: 'Mercado Livre',
   netshoes: 'Netshoes (Rakuten)',
   magalu: 'Magalu',
+  aliexpress: 'AliExpress',
+  tiktokshop: 'TikTok Shop',
+  shein: 'Shein',
+  temu: 'Temu',
+  casasbahia: 'Casas Bahia',
+  pontofrio: 'Ponto Frio',
+  americanas: 'Americanas',
+  kabum: 'KaBuM!',
+  centauro: 'Centauro',
+  renner: 'Renner',
+  riachuelo: 'Riachuelo',
+  dafiti: 'Dafiti',
+  zattini: 'Zattini',
+  boticario: 'O Boticário',
 }
+
+// Redes de afiliados (credencial compartilhada por várias lojas).
+export const AFFILIATE_NETWORKS = ['awin'] as const
+export type AffiliateNetwork = (typeof AFFILIATE_NETWORKS)[number]
+
+export const NETWORK_LABELS: Record<AffiliateNetwork, string> = {
+  awin: 'Awin',
+}
+
+// Lojas cuja conversão usa a credencial da REDE (deeplink da rede).
+export const AWIN_MARKETPLACES: Marketplace[] = [
+  'casasbahia',
+  'pontofrio',
+  'americanas',
+  'kabum',
+  'centauro',
+  'renner',
+  'riachuelo',
+  'dafiti',
+  'zattini',
+  'boticario',
+]
 
 // Convenção com a API: segredos voltam mascarados; reenviar a máscara preserva
 // o valor armazenado.
@@ -44,11 +100,40 @@ export interface IMagaluCredentials {
   partnerStore: string
 }
 
+export interface IAliExpressCredentials {
+  // Identificador ESTÁVEL do afiliado (aff_short_key).
+  affShortKey: string
+}
+
+// TikTok Shop / Shein / Temu
+export interface IAffIdCredentials {
+  affId: string
+}
+
+// Loja da rede Awin — guarda só o merchantId (awinmid).
+export interface IAwinStoreCredentials {
+  merchantId: string
+}
+
+// Rede Awin — 1 publisherId por usuário, compartilhado pelas lojas Awin.
+export interface IAwinNetworkCredentials {
+  publisherId: string
+  clickref: string | null
+}
+
 export type MarketplaceAccountStatus = 'CONNECTED' | 'DISCONNECTED' | 'ERROR' | 'EXPIRED'
 
 export interface IMarketplaceAccountView {
   marketplaceAccountId: string
   marketplace: Marketplace
+  status: MarketplaceAccountStatus
+  lastTestAt: string | null
+  credentials: Record<string, unknown>
+}
+
+export interface IMarketplaceNetworkView {
+  networkAccountId: string
+  network: AffiliateNetwork
   status: MarketplaceAccountStatus
   lastTestAt: string | null
   credentials: Record<string, unknown>
