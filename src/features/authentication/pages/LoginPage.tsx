@@ -29,6 +29,7 @@ export default function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState<LoginFields>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [needsSubscription, setNeedsSubscription] = useState(false)
+  const [needsEmailVerification, setNeedsEmailVerification] = useState(false)
   const [emailSent, setEmailSent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
@@ -36,6 +37,7 @@ export default function LoginPage() {
     event.preventDefault()
     setFormError(null)
     setNeedsSubscription(false)
+    setNeedsEmailVerification(false)
 
     const validation = loginSchema.safeParse({ email, password })
     if (!validation.success) {
@@ -60,6 +62,10 @@ export default function LoginPage() {
         setNeedsSubscription(true)
         setEmailSent(apiError.emailSent === true)
         toast.error('Assinatura necessária')
+      } else if (apiError.code === 'EMAIL_NOT_VERIFIED') {
+        setFormError(apiError.message)
+        setNeedsEmailVerification(true)
+        toast.error('Confirme seu e-mail')
       } else {
         setFormError(apiError.message)
         toast.error(apiError.message)
@@ -112,6 +118,18 @@ export default function LoginPage() {
             className="rounded-lg border border-danger/30 bg-danger/5 px-3.5 py-2.5 text-sm font-medium text-danger"
           >
             {formError}
+          </div>
+        )}
+
+        {needsEmailVerification && (
+          <div className="space-y-1.5 rounded-lg bg-info/40 px-3.5 py-2.5 text-xs text-ink">
+            <p>Confirme seu e-mail para acessar. Enviamos um novo código de verificação.</p>
+            <Link
+              to={`/confirmar-email?email=${encodeURIComponent(email)}`}
+              className="font-semibold text-primary hover:underline"
+            >
+              Tenho o código — confirmar e-mail
+            </Link>
           </div>
         )}
 

@@ -11,6 +11,7 @@ const LoginPage = lazy(() => import('../features/authentication/pages/LoginPage.
 const RegisterPage = lazy(() => import('../features/authentication/pages/RegisterPage.tsx'))
 const ForgotPasswordPage = lazy(() => import('../features/authentication/pages/ForgotPasswordPage.tsx'))
 const ResetPasswordPage = lazy(() => import('../features/authentication/pages/ResetPasswordPage.tsx'))
+const ConfirmEmailPage = lazy(() => import('../features/authentication/pages/ConfirmEmailPage.tsx'))
 const DashboardPage = lazy(() => import('../features/dashboard/pages/DashboardPage.tsx'))
 const AccountPage = lazy(() => import('../features/account/pages/AccountPage.tsx'))
 const SettingsHubPage = lazy(() => import('../features/settings/pages/SettingsHubPage.tsx'))
@@ -64,6 +65,7 @@ export default function AppRoutes() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/confirmar-email" element={<ConfirmEmailPage />} />
           </Route>
         </Route>
 

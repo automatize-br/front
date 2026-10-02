@@ -59,9 +59,14 @@ export default function RegisterPage() {
     onError: (error) => toast.error(toApiError(error).message),
   })
 
+  const [resendCooldown, setResendCooldown] = useState(false)
   const resend = useMutation({
     mutationFn: () => authenticationApi.resendVerification(createdEmail ?? ''),
-    onSuccess: (result) => toast.success(result.message),
+    onSuccess: (result) => {
+      toast.success(result.message)
+      setResendCooldown(true)
+      window.setTimeout(() => setResendCooldown(false), 60_000)
+    },
     onError: (error) => toast.error(toApiError(error).message),
   })
 
@@ -164,10 +169,10 @@ export default function RegisterPage() {
             <button
               type="button"
               className="mt-4 text-sm font-medium text-primary hover:underline disabled:opacity-60"
-              disabled={resend.isPending}
+              disabled={resend.isPending || resendCooldown}
               onClick={() => resend.mutate()}
             >
-              Reenviar código
+              {resendCooldown ? 'Aguarde para reenviar…' : 'Reenviar código'}
             </button>
           </>
         )}
