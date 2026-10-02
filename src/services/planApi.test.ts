@@ -35,4 +35,11 @@ describe('planApi', () => {
     await planApi.updatePlan('p1', { active: false, priceCents: 9900 })
     expect(mocked.put).toHaveBeenCalledWith('/plans/p1', { active: false, priceCents: 9900 })
   })
+
+  it('setPlanSubscription chama POST /plans/:planId/subscription', async () => {
+    mocked.post.mockResolvedValue(ok({ planId: 'p1', isSubscription: true }))
+    const result = await planApi.setPlanSubscription('p1')
+    expect(mocked.post).toHaveBeenCalledWith('/plans/p1/subscription')
+    expect(result.isSubscription).toBe(true)
+  })
 })

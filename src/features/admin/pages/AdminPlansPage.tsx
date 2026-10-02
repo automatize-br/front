@@ -87,6 +87,15 @@ export default function AdminPlansPage() {
     onError,
   })
 
+  const setSubscription = useMutation({
+    mutationFn: (planId: string) => planApi.setPlanSubscription(planId),
+    onSuccess: () => {
+      invalidate()
+      toast.success('Plano definido como assinatura da plataforma (os demais foram desativados).')
+    },
+    onError,
+  })
+
   function openEdit(plan: IPlan) {
     setEditing(plan)
     setForm({
@@ -163,6 +172,7 @@ export default function AdminPlansPage() {
                 <th className="py-2 pr-4 text-left">Intervalo</th>
                 <th className="py-2 pr-4 text-left">Recursos</th>
                 <th className="py-2 pr-4 text-left">Estado</th>
+                <th className="py-2 pr-4 text-left">Assinatura</th>
                 <th className="py-2 pr-4 text-right">Ações</th>
               </tr>
             </thead>
@@ -188,6 +198,22 @@ export default function AdminPlansPage() {
                   <td className={tableCellClass}>
                     <Badge variant={plan.active ? 'success' : 'danger'}>{plan.active ? 'Ativo' : 'Inativo'}</Badge>
                   </td>
+                  <td className={tableCellClass}>
+                    {plan.isSubscription ? (
+                      <Badge variant="success">
+                        <Star className="size-3" aria-hidden /> assinatura
+                      </Badge>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="md"
+                        loading={setSubscription.isPending}
+                        onClick={() => setSubscription.mutate(plan.planId)}
+                      >
+                        Tornar assinatura
+                      </Button>
+                    )}
+                  </td>
                   <td className={`${tableCellClass} text-right`}>
                     <div className="flex items-center justify-end gap-1">
                       <button
@@ -199,14 +225,6 @@ export default function AdminPlansPage() {
                       >
                         <Pencil className="size-4" aria-hidden />
                       </button>
-                      <Button
-                        variant="outline"
-                        size="md"
-                        loading={update.isPending}
-                        onClick={() => update.mutate({ planId: plan.planId, patch: { active: !plan.active } })}
-                      >
-                        {plan.active ? 'Desativar' : 'Ativar'}
-                      </Button>
                     </div>
                   </td>
                 </tr>

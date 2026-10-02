@@ -20,6 +20,7 @@ export interface IPlan {
   nickname: UserLevel
   description: string | null
   active: boolean
+  isSubscription: boolean
   priceCents: number
   currency: string
   interval: PlanInterval
@@ -89,6 +90,7 @@ export interface IPlanCheckout {
   productCode: string | null
   name: string | null
   active: boolean
+  planNickname: string | null
 }
 
 export const PLAN_LABELS: Record<UserLevel, string> = {

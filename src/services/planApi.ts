@@ -37,6 +37,12 @@ export const planApi = {
     return response.data.data
   },
 
+  // ADMIN: marca o plano como ASSINATURA da plataforma (desativa os demais).
+  async setPlanSubscription(planId: string): Promise<IPlan> {
+    const response = await apiClient.post<ApiSuccess<IPlan>>(`/plans/${encodeURIComponent(planId)}/subscription`)
+    return response.data.data
+  },
+
   async getMySubscription(): Promise<IMySubscription> {
     const response = await apiClient.get<ApiSuccess<IMySubscription>>('/subscription/me')
     return response.data.data
