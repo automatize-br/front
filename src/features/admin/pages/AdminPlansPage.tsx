@@ -1,0 +1,296 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { Pencil, Star } from 'lucide-react'
+
+import Badge from '../../../components/ui/Badge.tsx'
+import Button from '../../../components/ui/Button.tsx'
+import Card from '../../../components/ui/Card.tsx'
+import EmptyState from '../../../components/ui/EmptyState.tsx'
+import InputField from '../../../components/ui/Input.tsx'
+import Modal from '../../../components/ui/Modal.tsx'
+import Skeleton from '../../../components/ui/Skeleton.tsx'
+import Toggle from '../../../components/ui/Toggle.tsx'
+import Table, { tableCellClass, tableHeadClass, tableRowClass } from '../../../components/ui/Table.tsx'
+import { planApi } from '../../../services/planApi.ts'
+import { toApiError } from '../../../services/apiClient.ts'
+import { formatBRL } from '../../../utils/format.ts'
+import { PLAN_LABELS } from '../../../types/plan.ts'
+import type { IPlan, IPlanLimits, IPlanUpdatePayload } from '../../../types/plan.ts'
+
+// Recursos (limites) que o PLANO concede ao usuário.
+const LIMIT_FIELDS: { key: keyof IPlanLimits; label: string }[] = [
+  { key: 'segments', label: 'Segmentos' },
+  { key: 'whatsappConnections', label: 'Conexões WhatsApp' },
+  { key: 'telegramConnections', label: 'Conexões Telegram' },
+  { key: 'automations', label: 'Automações' },
+  { key: 'sendingGroups', label: 'Grupos de envio' },
+  { key: 'monitoringGroups', label: 'Grupos monitorados' },
+  { key: 'aiMessagesPerDay', label: 'Mensagens aprimoradas/dia' },
+]
+
+interface EditForm {
+  name: string
+  description: string
+  priceReais: string
+  interval: 'month' | 'year'
+  highlight: boolean
+  limits: Record<keyof IPlanLimits, string>
+  featuresText: string
+}
+
+const EMPTY_LIMITS: Record<keyof IPlanLimits, string> = {
+  segments: '0',
+  whatsappConnections: '0',
+  telegramConnections: '0',
+  automations: '0',
+  sendingGroups: '0',
+  monitoringGroups: '0',
+  aiMessagesPerDay: '0',
+}
+
+const EMPTY_FORM: EditForm = {
+  name: '',
+  description: '',
+  priceReais: '0.00',
+  interval: 'month',
+  highlight: false,
+  limits: { ...EMPTY_LIMITS },
+  featuresText: '',
+}
+
+export default function AdminPlansPage() {
+  const queryClient = useQueryClient()
+  const [editing, setEditing] = useState<IPlan | null>(null)
+  const [form, setForm] = useState<EditForm>(EMPTY_FORM)
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['admin', 'plans'],
+    queryFn: planApi.getAllPlans,
+  })
+
+  function invalidate() {
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'plans'] })
+    void queryClient.invalidateQueries({ queryKey: ['plans'] })
+  }
+  function onError(error: unknown) {
+    toast.error(toApiError(error).message)
+  }
+
+  const update = useMutation({
+    mutationFn: ({ planId, patch }: { planId: string; patch: IPlanUpdatePayload }) => planApi.updatePlan(planId, patch),
+    onSuccess: () => {
+      invalidate()
+      setEditing(null)
+      toast.success('Plano atualizado.')
+    },
+    onError,
+  })
+
+  function openEdit(plan: IPlan) {
+    setEditing(plan)
+    setForm({
+      name: plan.name,
+      description: plan.description ?? '',
+      priceReais: (plan.priceCents / 100).toFixed(2),
+      interval: plan.interval,
+      highlight: plan.highlight,
+      limits: {
+        segments: String(plan.limits.segments),
+        whatsappConnections: String(plan.limits.whatsappConnections),
+        telegramConnections: String(plan.limits.telegramConnections),
+        automations: String(plan.limits.automations),
+        sendingGroups: String(plan.limits.sendingGroups),
+        monitoringGroups: String(plan.limits.monitoringGroups),
+        aiMessagesPerDay: String(plan.limits.aiMessagesPerDay),
+      },
+      featuresText: plan.features.join('\n'),
+    })
+  }
+
+  function saveEdit() {
+    if (!editing) return
+    const price = Number(form.priceReais.replace(',', '.'))
+    const limits = Object.fromEntries(
+      LIMIT_FIELDS.map(({ key }) => [key, Math.max(0, Math.round(Number(form.limits[key]) || 0))]),
+    ) as unknown as IPlanLimits
+    const features = form.featuresText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+
+    const patch: IPlanUpdatePayload = {
+      name: form.name.trim(),
+      description: form.description.trim() || null,
+      priceCents: Number.isFinite(price) ? Math.round(price * 100) : 0,
+      interval: form.interval,
+      highlight: form.highlight,
+      limits,
+      features,
+    }
+    update.mutate({ planId: editing.planId, patch })
+  }
+
+  const plans = data ?? []
+
+  return (
+    <div className="space-y-4">
+      <Card className="p-4">
+        <h2 className="text-sm font-bold text-ink">Planos</h2>
+        <p className="mt-0.5 text-xs text-muted">
+          O plano define os RECURSOS do usuário. Desativar um plano o remove de qualquer exibição (não afeta quem já o possui).
+        </p>
+      </Card>
+
+      <Card className="p-4">
+        {isLoading ? (
+          <div className="space-y-2">
+            {[0, 1, 2].map((index) => (
+              <Skeleton key={index} className="h-12" />
+            ))}
+          </div>
+        ) : isError ? (
+          <EmptyState icon={Star} title="Não foi possível carregar os planos" description="Tente novamente em instantes." />
+        ) : plans.length === 0 ? (
+          <EmptyState icon={Star} title="Nenhum plano cadastrado" />
+        ) : (
+          <Table>
+            <thead className={tableHeadClass}>
+              <tr>
+                <th className="py-2 pr-4 text-left">Plano</th>
+                <th className="py-2 pr-4 text-left">Apelido</th>
+                <th className="py-2 pr-4 text-left">Valor</th>
+                <th className="py-2 pr-4 text-left">Intervalo</th>
+                <th className="py-2 pr-4 text-left">Recursos</th>
+                <th className="py-2 pr-4 text-left">Estado</th>
+                <th className="py-2 pr-4 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {plans.map((plan) => (
+                <tr key={plan.planId} className={tableRowClass}>
+                  <td className={tableCellClass}>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-ink">{plan.name}</span>
+                      {plan.highlight && <Badge variant="info">destaque</Badge>}
+                    </div>
+                  </td>
+                  <td className={`${tableCellClass} text-xs text-muted`}>{PLAN_LABELS[plan.nickname] ?? plan.nickname}</td>
+                  <td className={tableCellClass}>{formatBRL(plan.priceCents)}</td>
+                  <td className={tableCellClass}>
+                    <span className="text-xs text-muted">{plan.interval === 'year' ? 'Anual' : 'Mensal'}</span>
+                  </td>
+                  <td className={tableCellClass}>
+                    <span className="text-xs text-muted">
+                      {plan.limits.whatsappConnections} zap · {plan.limits.sendingGroups} envios · {plan.limits.monitoringGroups} monit.
+                    </span>
+                  </td>
+                  <td className={tableCellClass}>
+                    <Badge variant={plan.active ? 'success' : 'danger'}>{plan.active ? 'Ativo' : 'Inativo'}</Badge>
+                  </td>
+                  <td className={`${tableCellClass} text-right`}>
+                    <div className="flex items-center justify-end gap-1">
+                      <button
+                        type="button"
+                        title="Editar"
+                        aria-label={`Editar ${plan.name}`}
+                        className="rounded-lg p-2 text-primary hover:bg-info"
+                        onClick={() => openEdit(plan)}
+                      >
+                        <Pencil className="size-4" aria-hidden />
+                      </button>
+                      <Button
+                        variant="outline"
+                        size="md"
+                        loading={update.isPending}
+                        onClick={() => update.mutate({ planId: plan.planId, patch: { active: !plan.active } })}
+                      >
+                        {plan.active ? 'Desativar' : 'Ativar'}
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </Card>
+
+      <Modal
+        open={editing !== null}
+        title="Editar plano"
+        description={editing ? PLAN_LABELS[editing.nickname] ?? editing.nickname : undefined}
+        onClose={() => setEditing(null)}
+        className="max-h-[85vh] overflow-y-auto"
+      >
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <InputField label="Nome" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+            <InputField
+              label="Valor (R$)"
+              type="number"
+              step="0.01"
+              min={0}
+              value={form.priceReais}
+              onChange={(event) => setForm({ ...form, priceReais: event.target.value })}
+            />
+            <div>
+              <label htmlFor="plan-interval" className="mb-1.5 block text-sm font-medium text-ink">Intervalo</label>
+              <select
+                id="plan-interval"
+                className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+                value={form.interval}
+                onChange={(event) => setForm({ ...form, interval: event.target.value as 'month' | 'year' })}
+              >
+                <option value="month">Mensal</option>
+                <option value="year">Anual</option>
+              </select>
+            </div>
+            <div className="flex items-end pb-2">
+              <label className="flex items-center gap-2 text-sm font-medium text-ink">
+                <Toggle checked={form.highlight} onChange={(checked) => setForm({ ...form, highlight: checked })} label="Destacar plano" />
+                Destacar
+              </label>
+            </div>
+          </div>
+
+          <InputField label="Descrição" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
+
+          <div>
+            <p className="mb-2 text-sm font-semibold text-ink">Recursos (limites do plano)</p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {LIMIT_FIELDS.map(({ key, label }) => (
+                <InputField
+                  key={key}
+                  label={label}
+                  type="number"
+                  min={0}
+                  value={form.limits[key]}
+                  onChange={(event) => setForm({ ...form, limits: { ...form.limits, [key]: event.target.value } })}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="plan-features" className="mb-1.5 block text-sm font-medium text-ink">
+              Diferenciais (um por linha)
+            </label>
+            <textarea
+              id="plan-features"
+              rows={5}
+              className="w-full rounded-lg border border-line-strong bg-surface p-3 text-sm text-ink focus:border-primary focus:outline-none"
+              value={form.featuresText}
+              onChange={(event) => setForm({ ...form, featuresText: event.target.value })}
+            />
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
+            <Button loading={update.isPending} onClick={saveEdit}>Salvar</Button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  )
+}

@@ -81,4 +81,11 @@ describe('adminApi', () => {
     await adminApi.removeCatalogProduct('PPP1')
     expect(mocked.delete).toHaveBeenCalledWith('/admin/catalog/products/PPP1')
   })
+
+  it('setCatalogSubscription chama POST /admin/catalog/products/:code/subscription', async () => {
+    mocked.post.mockResolvedValue(ok({ productCode: 'PPP1', isSubscription: true }))
+    const result = await adminApi.setCatalogSubscription('PPP1')
+    expect(mocked.post).toHaveBeenCalledWith('/admin/catalog/products/PPP1/subscription')
+    expect(result.isSubscription).toBe(true)
+  })
 })

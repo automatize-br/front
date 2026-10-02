@@ -20,7 +20,7 @@ import { planApi } from '../../../services/planApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { formatBRL, formatDate } from '../../../utils/format.ts'
 import { isPlanLess } from '../../../types/plan.ts'
-import { PLAN_CHECKOUT_URL } from '../planCheckout.ts'
+import { useSubscriptionCheckout } from '../../../hooks/useSubscriptionCheckout.ts'
 
 // ============================================================================
 // Minha Assinatura — referência FRONT/docs/002.png.
@@ -57,6 +57,8 @@ export default function SubscriptionPage() {
     queryKey: ['subscription'],
     queryFn: planApi.getMySubscription,
   })
+  const { data: checkout } = useSubscriptionCheckout()
+  const checkoutUrl = safeExternalUrl(checkout?.checkoutUrl)
   const cancel = useMutation({
     mutationFn: () => planApi.cancel(),
     onSuccess: (result) => {
@@ -239,12 +241,14 @@ export default function SubscriptionPage() {
             )}
 
             <div className="mt-5 flex flex-wrap gap-3">
-              <a href={PLAN_CHECKOUT_URL} target="_blank" rel="noopener noreferrer">
-                <Button variant="primary">
-                  <CreditCard className="size-4" aria-hidden />
-                  {subscription?.planNickname ? 'Alterar assinatura' : 'Assinar agora'}
-                </Button>
-              </a>
+              {checkoutUrl && (
+                <a href={checkoutUrl} target="_blank" rel="noopener noreferrer">
+                  <Button variant="primary">
+                    <CreditCard className="size-4" aria-hidden />
+                    {subscription?.planNickname ? 'Alterar assinatura' : 'Assinar agora'}
+                  </Button>
+                </a>
+              )}
               {subscription?.subscriptionId && !subscription.cancelAtPeriodEnd && (
                 <Button
                   variant="outline"

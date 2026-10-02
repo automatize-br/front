@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Package, Pencil, RefreshCw, Trash2 } from 'lucide-react'
+import { Package, Pencil, RefreshCw, Star, Trash2 } from 'lucide-react'
 
 import AlertDialog from '../../../components/ui/AlertDialog.tsx'
 import Badge from '../../../components/ui/Badge.tsx'
@@ -83,6 +83,15 @@ export default function AdminCatalogPage() {
       invalidate()
       setEditing(null)
       toast.success('Produto atualizado.')
+    },
+    onError,
+  })
+
+  const setSubscription = useMutation({
+    mutationFn: (code: string) => adminApi.setCatalogSubscription(code),
+    onSuccess: () => {
+      invalidate()
+      toast.success('Produto marcado como assinatura da plataforma.')
     },
     onError,
   })
@@ -173,6 +182,7 @@ export default function AdminCatalogPage() {
                 <th className="py-2 pr-4 text-left">Plano</th>
                 <th className="py-2 pr-4 text-left">Valor</th>
                 <th className="py-2 pr-4 text-left">Estado</th>
+                <th className="py-2 pr-4 text-left">Assinatura</th>
                 <th className="py-2 pr-4 text-right">Ações</th>
               </tr>
             </thead>
@@ -183,7 +193,9 @@ export default function AdminCatalogPage() {
                   <td className={tableCellClass}>
                     <div className="flex flex-col">
                       <span className="font-medium text-ink">{product.name ?? '—'}</span>
-                      {product.manualOverride && <span className="text-[10px] font-semibold uppercase text-warning">manual</span>}
+                      <span className="truncate text-[11px] text-muted" title={product.checkoutUrl ?? undefined}>
+                        {product.checkoutUrl ?? 'sem link de checkout'}
+                      </span>
                     </div>
                   </td>
                   <td className={tableCellClass}>
@@ -193,6 +205,22 @@ export default function AdminCatalogPage() {
                   <td className={tableCellClass}><span className="text-sm text-ink">{formatBRL(product.amountCents)}</span></td>
                   <td className={tableCellClass}>
                     <Badge variant={product.active ? 'success' : 'danger'}>{product.active ? 'Ativo' : 'Inativo'}</Badge>
+                  </td>
+                  <td className={tableCellClass}>
+                    {product.isSubscription ? (
+                      <Badge variant="success">
+                        <Star className="size-3" aria-hidden /> assinatura
+                      </Badge>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="md"
+                        loading={setSubscription.isPending}
+                        onClick={() => setSubscription.mutate(product.productCode)}
+                      >
+                        Marcar
+                      </Button>
+                    )}
                   </td>
                   <td className={`${tableCellClass} text-right`}>
                     <div className="flex items-center justify-end gap-1">

@@ -37,6 +37,7 @@ const MessagesPage = lazy(() => import('../features/messages/pages/MessagesPage.
 const SchedulesPage = lazy(() => import('../features/schedules/pages/SchedulesPage.tsx'))
 const AdminUsersPage = lazy(() => import('../features/admin/pages/AdminUsersPage.tsx'))
 const AdminCatalogPage = lazy(() => import('../features/admin/pages/AdminCatalogPage.tsx'))
+const AdminPlansPage = lazy(() => import('../features/admin/pages/AdminPlansPage.tsx'))
 const AdminPlaceholderPage = lazy(() => import('../features/admin/pages/AdminPlaceholderPage.tsx'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage.tsx'))
 
@@ -99,6 +100,7 @@ export default function AppRoutes() {
               <Route element={<AdminLayout />}>
                 <Route index element={<Navigate to="/admin/usuarios" replace />} />
                 <Route path="usuarios" element={<AdminUsersPage />} />
+                <Route path="planos" element={<AdminPlansPage />} />
                 <Route path="catalogo" element={<AdminCatalogPage />} />
                 <Route path="assinaturas" element={<AdminPlaceholderPage title="Assinaturas" />} />
                 <Route path="auditoria" element={<AdminPlaceholderPage title="Auditoria" />} />

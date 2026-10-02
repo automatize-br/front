@@ -8,7 +8,8 @@ import Button from '../../../components/ui/Button.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
 import { toApiError } from '../../../services/apiClient.ts'
-import { PLAN_CHECKOUT_URL } from '../../subscription/planCheckout.ts'
+import { useSubscriptionCheckout } from '../../../hooks/useSubscriptionCheckout.ts'
+import { safeExternalUrl } from '../../../utils/urlSafety.ts'
 
 const loginSchema = z.object({
   email: z.string().email('Informe um e-mail válido'),
@@ -20,6 +21,8 @@ type LoginFields = { email?: string; password?: string }
 export default function LoginPage() {
   const navigate = useNavigate()
   const login = useAuthenticationStore((state) => state.login)
+  const { data: checkout } = useSubscriptionCheckout()
+  const checkoutUrl = safeExternalUrl(checkout?.checkoutUrl)
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -110,8 +113,8 @@ export default function LoginPage() {
           </div>
         )}
 
-        {needsSubscription && (
-          <a href={PLAN_CHECKOUT_URL} target="_blank" rel="noopener noreferrer" className="block">
+        {needsSubscription && checkoutUrl && (
+          <a href={checkoutUrl} target="_blank" rel="noopener noreferrer" className="block">
             <Button type="button" size="lg" fullWidth>
               Ativar assinatura
             </Button>

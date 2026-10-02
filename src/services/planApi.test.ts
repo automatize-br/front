@@ -1,0 +1,38 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+
+import { planApi } from './planApi.ts'
+import apiClient from './apiClient.ts'
+
+vi.mock('./apiClient.ts', () => ({
+  default: { get: vi.fn(), put: vi.fn(), post: vi.fn() },
+}))
+
+const mocked = vi.mocked(apiClient)
+
+function ok(data: unknown): never {
+  return { data: { success: true, data } } as never
+}
+
+describe('planApi', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('getCheckout chama GET /plans/checkout (público)', async () => {
+    mocked.get.mockResolvedValue(ok({ checkoutUrl: null, productCode: null, name: null, active: false }))
+    await planApi.getCheckout()
+    expect(mocked.get).toHaveBeenCalledWith('/plans/checkout')
+  })
+
+  it('getAllPlans lista TODOS os planos (active=false)', async () => {
+    mocked.get.mockResolvedValue(ok([]))
+    await planApi.getAllPlans()
+    expect(mocked.get).toHaveBeenCalledWith('/plans?active=false')
+  })
+
+  it('updatePlan chama PUT /plans/:planId com o patch', async () => {
+    mocked.put.mockResolvedValue(ok({ planId: 'p1' }))
+    await planApi.updatePlan('p1', { active: false, priceCents: 9900 })
+    expect(mocked.put).toHaveBeenCalledWith('/plans/p1', { active: false, priceCents: 9900 })
+  })
+})

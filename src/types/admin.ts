@@ -48,6 +48,7 @@ export interface IAdminCatalogProduct {
   extraWhatsappNumbers: number
   active: boolean
   manualOverride: boolean
+  isSubscription: boolean
   short: string | null
   description: string | null
   resource: string | null

@@ -9,7 +9,8 @@ import Card from '../../../components/ui/Card.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
 import { toApiError } from '../../../services/apiClient.ts'
-import { PLAN_CHECKOUT_URL } from '../../subscription/planCheckout.ts'
+import { useSubscriptionCheckout } from '../../../hooks/useSubscriptionCheckout.ts'
+import { safeExternalUrl } from '../../../utils/urlSafety.ts'
 
 const registerSchema = z
   .object({
@@ -28,6 +29,8 @@ type RegisterFields = Partial<Record<'name' | 'lastName' | 'email' | 'password' 
 
 export default function RegisterPage() {
   const register = useAuthenticationStore((state) => state.register)
+  const { data: checkout } = useSubscriptionCheckout()
+  const checkoutUrl = safeExternalUrl(checkout?.checkoutUrl)
 
   const [form, setForm] = useState({
     name: '',
@@ -99,12 +102,16 @@ export default function RegisterPage() {
         </p>
 
         <div className="mt-6 space-y-3">
-          <a href={PLAN_CHECKOUT_URL} target="_blank" rel="noopener noreferrer" className="block">
-            <Button size="lg" fullWidth>
-              <CreditCard className="size-4" aria-hidden />
-              Ir para o pagamento
-            </Button>
-          </a>
+          {checkoutUrl ? (
+            <a href={checkoutUrl} target="_blank" rel="noopener noreferrer" className="block">
+              <Button size="lg" fullWidth>
+                <CreditCard className="size-4" aria-hidden />
+                Ir para o pagamento
+              </Button>
+            </a>
+          ) : (
+            <p className="text-xs text-muted">Checkout indisponível no momento. Tente novamente mais tarde.</p>
+          )}
           <Link to="/login" className="block text-sm font-semibold text-primary hover:underline">
             Já ativei — entrar
           </Link>

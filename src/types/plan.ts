@@ -6,6 +6,7 @@ export interface IPlanLimits {
   segments: number
   whatsappConnections: number
   telegramConnections: number
+  automations: number
   sendingGroups: number
   monitoringGroups: number
   aiMessagesPerDay: number
@@ -70,6 +71,26 @@ export interface IMySubscription {
 }
 
 // Rótulos dos níveis/planos (planos vendidos: Básico · Lite · Pro)
+// Payload de edição de plano (admin). Espelha API IPlanUpdate.
+export interface IPlanUpdatePayload {
+  name?: string
+  description?: string | null
+  active?: boolean
+  priceCents?: number
+  interval?: 'month' | 'year'
+  limits?: IPlanLimits
+  features?: string[]
+  highlight?: boolean
+}
+
+// Link de checkout da ASSINATURA da plataforma (produto marcado no catálogo).
+export interface IPlanCheckout {
+  checkoutUrl: string | null
+  productCode: string | null
+  name: string | null
+  active: boolean
+}
+
 export const PLAN_LABELS: Record<UserLevel, string> = {
   none: 'Sem plano',
   basic: 'Básico',

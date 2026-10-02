@@ -109,6 +109,13 @@ export const adminApi = {
     return response.data.data
   },
 
+  async setCatalogSubscription(productCode: string): Promise<IAdminCatalogProduct> {
+    const response = await apiClient.post<ApiSuccess<IAdminCatalogProduct>>(
+      `/admin/catalog/products/${encodeURIComponent(productCode)}/subscription`,
+    )
+    return response.data.data
+  },
+
   async removeCatalogProduct(productCode: string): Promise<{ message: string }> {
     const response = await apiClient.delete<ApiSuccess<{ message: string }>>(
       `/admin/catalog/products/${encodeURIComponent(productCode)}`,

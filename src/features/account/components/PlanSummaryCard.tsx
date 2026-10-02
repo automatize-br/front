@@ -34,6 +34,7 @@ const LIMIT_LABELS: Record<keyof IPlanLimits, string> = {
   segments: 'Segmentos',
   whatsappConnections: 'Conexões de WhatsApp',
   telegramConnections: 'Conexões de Telegram',
+  automations: 'Automações',
   sendingGroups: 'Grupos de envio',
   monitoringGroups: 'Grupos monitorados',
   aiMessagesPerDay: 'Mensagens aprimoradas/dia',
