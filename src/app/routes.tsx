@@ -12,7 +12,6 @@ import SettingsHubPage from '../features/settings/pages/SettingsHubPage.tsx'
 import PlatformsPage from '../features/settings/pages/PlatformsPage.tsx'
 import AutomaticDispatchPage from '../features/settings/pages/AutomaticDispatchPage.tsx'
 import AutomationGroupPage from '../features/settings/pages/AutomationGroupPage.tsx'
-import AiSettingsPage from '../features/settings/pages/AiSettingsPage.tsx'
 import SubscriptionPage from '../features/subscription/pages/SubscriptionPage.tsx'
 import StorePage from '../features/store/pages/StorePage.tsx'
 import ShowcasesPage from '../features/showcases/pages/ShowcasesPage.tsx'
@@ -57,7 +56,6 @@ export default function AppRoutes() {
           <Route path="/settings/templates" element={<TemplatesPage />} />
           <Route path="/settings/automatic-dispatch" element={<AutomaticDispatchPage />} />
           <Route path="/settings/automation-group" element={<AutomationGroupPage />} />
-          <Route path="/settings/ai" element={<AiSettingsPage />} />
           <Route path="/subscription" element={<SubscriptionPage />} />
           <Route path="/store" element={<StorePage />} />
           <Route path="/showcases" element={<ShowcasesPage />} />

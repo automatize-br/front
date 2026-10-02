@@ -337,9 +337,9 @@ export default function AutomaticDispatchPage() {
                   <Toggle
                     checked={form.useAi}
                     onChange={(checked) => setForm({ ...form, useAi: checked })}
-                    label="Utilizar IA"
+                    label="Aprimorar a mensagem automaticamente"
                   />
-                  Utilizar IA para melhorar a mensagem
+                  Aprimorar a mensagem automaticamente
                 </label>
               </div>
             </div>

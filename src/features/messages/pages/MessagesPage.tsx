@@ -44,7 +44,7 @@ function sampleRender(content: string): string {
     'product.discountPercentage': '25%',
     'product.affiliateUrl': 'https://seu-link-de-afiliado',
     'product.coupon': 'CUPOM10',
-    cta_ia: '[texto da IA]',
+    cta_ia: 'Corra e aproveite!',
   }
   const out = content
     .replace(/\{\{#if\s+[\w.]+\s*\}\}([\s\S]*?)(?:\{\{else\}\}[\s\S]*?)?\{\{\/if\}\}/g, '$1')
@@ -346,7 +346,6 @@ export default function MessagesPage() {
                         ) : (
                           <Badge variant="neutral">privado</Badge>
                         )}
-                        {selectedTemplate.useAi && <Badge variant="warning">IA</Badge>}
                       </div>
                       <pre className="max-h-44 overflow-y-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-ink">
                         {sampleRender(selectedTemplate.content)}

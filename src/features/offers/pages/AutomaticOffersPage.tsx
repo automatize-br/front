@@ -466,8 +466,8 @@ export default function AutomaticOffersPage() {
         </div>
 
         <div className="mt-4 flex items-center gap-3">
-          <Toggle checked={useAi} onChange={setUseAi} label="Usar IA na mensagem" />
-          <span className="text-sm text-ink" aria-hidden="true">Usar IA na mensagem</span>
+          <Toggle checked={useAi} onChange={setUseAi} label="Aprimorar a mensagem automaticamente" />
+          <span className="text-sm text-ink" aria-hidden="true">Aprimorar a mensagem automaticamente</span>
         </div>
       </Card>
 

@@ -35,7 +35,7 @@ export default function DashboardPage() {
         { label: 'Conexões WhatsApp', value: plan.effectiveWhatsappConnections ?? plan.limits.whatsappConnections },
         { label: 'Grupos de Envio', value: plan.limits.sendingGroups },
         { label: 'Grupos de Monitoramento', value: plan.limits.monitoringGroups },
-        { label: 'Mensagens IA / dia', value: plan.limits.aiMessagesPerDay },
+        { label: 'Mensagens aprimoradas / dia', value: plan.limits.aiMessagesPerDay },
       ]
     : []
 

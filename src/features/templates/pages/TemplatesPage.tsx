@@ -106,14 +106,14 @@ export default function TemplatesPage() {
 
   const improve = useMutation({
     mutationFn: () => {
-      if (!editingId) throw new Error('Salve o template antes de usar a IA')
+      if (!editingId) throw new Error('Salve o template antes de pedir uma sugestão')
       // Envia o texto ATUAL do editor (pode ter edições não salvas) — a
       // sugestão parte do que o usuário está vendo, não do salvo antigo
       return aiApi.improveTemplate(editingId, form.content)
     },
     onSuccess: (result) => {
       setSuggestion(result)
-      toast.success(`Sugestão pronta (${result.provider}/${result.model}) — revise e aplique.`)
+      toast.success('Sugestão pronta — revise e aplique.')
     },
     onError: (error) => toast.error(toApiError(error).message),
   })
@@ -161,14 +161,6 @@ export default function TemplatesPage() {
         {/* Editor */}
         <Card className="p-6">
           <h2 className="text-sm font-bold text-ink">{editingId ? 'Editar Template' : 'Novo Template'}</h2>
-
-          <div className="mt-3 flex items-start gap-2 rounded-lg bg-info px-3.5 py-2.5 text-xs text-ink">
-            <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-            <p>
-              <strong>Utilizar IA para melhorar a mensagem</strong> — quando ativa, a IA reescreve este conteúdo no
-              disparo automático. Você também pode pedir uma sugestão com o botão “Melhorar com IA” abaixo.
-            </p>
-          </div>
 
           <div className="mt-4 space-y-4">
             <InputField
@@ -233,12 +225,12 @@ export default function TemplatesPage() {
                 title={
                   editingId
                     ? 'Pedir uma sugestão de melhoria para o conteúdo salvo'
-                    : 'Salve o template antes de usar a IA'
+                    : 'Salve o template antes de pedir uma sugestão'
                 }
                 onClick={() => improve.mutate()}
               >
                 <Sparkles className="mr-1.5 size-4" aria-hidden />
-                Melhorar com IA
+                Sugerir melhoria
               </Button>
             </div>
             <textarea
@@ -258,9 +250,7 @@ export default function TemplatesPage() {
             {suggestion && (
               <div className="rounded-lg border border-primary/40 bg-info/10 p-3">
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-ink">
-                    Sugestão da IA <span className="font-normal text-muted">({suggestion.provider} · {suggestion.model})</span>
-                  </p>
+                  <p className="text-xs font-bold text-ink">Sugestão de texto</p>
                   <div className="flex gap-2">
                     <Button
                       size="md"
@@ -291,9 +281,9 @@ export default function TemplatesPage() {
                 <Toggle
                   checked={form.useAi}
                   onChange={(checked) => setForm((current) => ({ ...current, useAi: checked }))}
-                  label="Utilizar IA para melhorar a mensagem"
+                  label="Aprimorar a mensagem automaticamente"
                 />
-                Utilizar IA
+                Aprimorar automaticamente
               </label>
               <label className="flex items-center gap-2 text-sm font-medium text-ink">
                 <Toggle
@@ -360,7 +350,6 @@ export default function TemplatesPage() {
                       ) : (
                         <Badge variant="neutral">privado</Badge>
                       )}
-                      {template.useAi && <Badge variant="warning">IA</Badge>}
                     </p>
                     <p className="mt-0.5 truncate font-mono text-xs text-muted" title={template.content}>
                       {template.content.replace(/\n/g, ' ⏎ ')}

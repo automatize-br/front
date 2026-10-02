@@ -95,7 +95,7 @@ export default function SubscriptionPage() {
           <div>
             <p className="text-sm font-semibold text-ink">Você ainda não tem um plano ativo</p>
             <p className="mt-0.5 text-sm text-muted">
-              Assine para liberar os recursos: conexões de WhatsApp, grupos de envio, automações e IA. O plano
+              Assine para liberar os recursos: conexões de WhatsApp, grupos de envio e automações. O plano
               inclui <strong>1 número</strong> de WhatsApp; números extras podem ser adicionados à parte.
             </p>
           </div>

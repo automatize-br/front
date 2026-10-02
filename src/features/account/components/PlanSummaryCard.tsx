@@ -36,7 +36,7 @@ const LIMIT_LABELS: Record<keyof IPlanLimits, string> = {
   telegramConnections: 'Conexões de Telegram',
   sendingGroups: 'Grupos de envio',
   monitoringGroups: 'Grupos monitorados',
-  aiMessagesPerDay: 'Mensagens de IA/dia',
+  aiMessagesPerDay: 'Mensagens aprimoradas/dia',
 }
 
 export default function PlanSummaryCard() {
