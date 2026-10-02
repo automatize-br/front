@@ -45,6 +45,17 @@ export function ProtectedRoute() {
   return <Navigate to="/login" replace />
 }
 
+// Rotas ADMIN: exige sessão validada + nível 'admin'. É só UX — a fronteira
+// real de autorização é o middleware da API (requireAdmin).
+export function AdminRoute() {
+  const sessionStatus = useAuthenticationStore((state) => state.sessionStatus)
+  const user = useAuthenticationStore((state) => state.user)
+
+  if (sessionStatus !== 'authenticated') return <SessionGate />
+  if (user?.level !== 'admin') return <Navigate to="/dashboard" replace />
+  return <Outlet />
+}
+
 // Rotas públicas (auth): autenticado e validado → /dashboard
 export function GuestRoute() {
   const accessToken = useAuthenticationStore((state) => state.accessToken)

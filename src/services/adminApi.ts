@@ -1,0 +1,89 @@
+import apiClient from './apiClient.ts'
+import type { ApiSuccess } from '../types/api.ts'
+import type { IUser, UserLevel, UserStatus } from '../types/user.ts'
+import type {
+  IAdminDeactivateResult,
+  IAdminSubscriptionInfo,
+  IAdminUserList,
+  IAdminUserListParams,
+} from '../types/admin.ts'
+
+// ============================================================================
+// Admin — rotas /admin/users (exigem ADMIN ativo; validado no servidor).
+// O FRONT é só UX: a autorização real é do middleware da API.
+// ============================================================================
+
+function buildQuery(params: IAdminUserListParams): string {
+  const query = new URLSearchParams()
+  if (params.page) query.set('page', String(params.page))
+  if (params.limit) query.set('limit', String(params.limit))
+  if (params.status) query.set('status', params.status)
+  if (params.paymentStatus) query.set('paymentStatus', params.paymentStatus)
+  if (params.level) query.set('level', params.level)
+  if (params.search) query.set('search', params.search)
+  const serialized = query.toString()
+  return serialized ? `?${serialized}` : ''
+}
+
+function byEmail(email: string): string {
+  return encodeURIComponent(email)
+}
+
+export const adminApi = {
+  async listUsers(params: IAdminUserListParams = {}): Promise<IAdminUserList> {
+    const response = await apiClient.get<ApiSuccess<IAdminUserList>>(`/admin/users${buildQuery(params)}`)
+    return response.data.data
+  },
+
+  async getUser(email: string): Promise<IUser> {
+    const response = await apiClient.get<ApiSuccess<IUser>>(`/admin/users/${byEmail(email)}`)
+    return response.data.data
+  },
+
+  async updateLevel(email: string, level: UserLevel, giftDays?: number): Promise<IUser> {
+    const response = await apiClient.put<ApiSuccess<IUser>>(`/admin/users/${byEmail(email)}/level`, {
+      level,
+      ...(giftDays !== undefined ? { giftDays } : {}),
+    })
+    return response.data.data
+  },
+
+  async updateStatus(email: string, status: UserStatus): Promise<IUser> {
+    const response = await apiClient.put<ApiSuccess<IUser>>(`/admin/users/${byEmail(email)}/status`, { status })
+    return response.data.data
+  },
+
+  async updatePaymentStatus(email: string, paymentStatus: string): Promise<IUser> {
+    const response = await apiClient.put<ApiSuccess<IUser>>(`/admin/users/${byEmail(email)}/payment-status`, {
+      paymentStatus,
+    })
+    return response.data.data
+  },
+
+  async deactivate(email: string): Promise<IAdminDeactivateResult> {
+    const response = await apiClient.post<ApiSuccess<IAdminDeactivateResult>>(
+      `/admin/users/${byEmail(email)}/deactivate`,
+    )
+    return response.data.data
+  },
+
+  async activate(email: string): Promise<IUser> {
+    const response = await apiClient.post<ApiSuccess<IUser>>(`/admin/users/${byEmail(email)}/activate`)
+    return response.data.data
+  },
+
+  async cancelSubscription(email: string): Promise<IUser> {
+    const response = await apiClient.post<ApiSuccess<IUser>>(`/admin/users/${byEmail(email)}/cancel-subscription`)
+    return response.data.data
+  },
+
+  async resetToFreePlan(email: string): Promise<IUser> {
+    const response = await apiClient.post<ApiSuccess<IUser>>(`/admin/users/${byEmail(email)}/reset-free`)
+    return response.data.data
+  },
+
+  async getSubscription(email: string): Promise<IAdminSubscriptionInfo> {
+    const response = await apiClient.get<ApiSuccess<IAdminSubscriptionInfo>>(`/admin/users/${byEmail(email)}/subscription`)
+    return response.data.data
+  },
+}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { ChevronDown, Lock, LogOut, Users } from 'lucide-react'
+import { ChevronDown, Lock, LogOut, ShieldCheck, Users } from 'lucide-react'
 import { useAuthenticationStore } from '../stores/authenticationStore.ts'
 
 // ============================================================================
@@ -103,6 +103,16 @@ export default function UserMenu() {
             Comunidade
             <Lock className="ml-auto size-3.5" aria-hidden />
           </button>
+
+          {user?.level === 'admin' && (
+            <>
+              <div className="my-1.5 h-px bg-line" role="separator" />
+              <button type="button" className={itemClass} role="menuitem" onClick={() => goTo('/admin')}>
+                <ShieldCheck className="size-4" aria-hidden />
+                Administração
+              </button>
+            </>
+          )}
 
           <div className="my-1.5 h-px bg-line" role="separator" />
 

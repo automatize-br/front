@@ -1,0 +1,466 @@
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { Ban, ChevronLeft, ChevronRight, Eye, RotateCcw, Search, UserCog, UserX } from 'lucide-react'
+
+import AlertDialog from '../../../components/ui/AlertDialog.tsx'
+import Badge from '../../../components/ui/Badge.tsx'
+import Button from '../../../components/ui/Button.tsx'
+import Card from '../../../components/ui/Card.tsx'
+import EmptyState from '../../../components/ui/EmptyState.tsx'
+import InputField from '../../../components/ui/Input.tsx'
+import Modal from '../../../components/ui/Modal.tsx'
+import Skeleton from '../../../components/ui/Skeleton.tsx'
+import Table, { tableCellClass, tableHeadClass, tableRowClass } from '../../../components/ui/Table.tsx'
+import { adminApi } from '../../../services/adminApi.ts'
+import { toApiError } from '../../../services/apiClient.ts'
+import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
+import { PLAN_LABELS } from '../../../types/plan.ts'
+import type { IUser, UserLevel, UserStatus } from '../../../types/user.ts'
+
+const LEVEL_OPTIONS = Object.keys(PLAN_LABELS) as UserLevel[]
+
+const LEVEL_BADGE: Record<UserLevel, 'success' | 'info' | 'warning' | 'neutral' | 'danger'> = {
+  none: 'neutral',
+  basic: 'info',
+  lite: 'info',
+  pro: 'success',
+  admin: 'danger',
+  gift: 'warning',
+}
+
+type ConfirmKind = 'deactivate' | 'resetFree' | 'cancelSub'
+
+export default function AdminUsersPage() {
+  const me = useAuthenticationStore((state) => state.user)
+  const queryClient = useQueryClient()
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1)
+  const level = searchParams.get('level') ?? ''
+  const status = searchParams.get('status') ?? ''
+  const search = searchParams.get('search') ?? ''
+
+  const [searchInput, setSearchInput] = useState(search)
+  const [levelTarget, setLevelTarget] = useState<IUser | null>(null)
+  const [levelValue, setLevelValue] = useState<UserLevel>('none')
+  const [giftDays, setGiftDays] = useState('30')
+  const [detailTarget, setDetailTarget] = useState<IUser | null>(null)
+  const [confirm, setConfirm] = useState<{ kind: ConfirmKind; user: IUser } | null>(null)
+
+  // Debounce da busca → URL (fonte única da query). Sem setState no efeito.
+  useEffect(() => {
+    const trimmed = searchInput.trim()
+    if (trimmed === search) return
+    const timer = setTimeout(() => {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev)
+        if (trimmed) next.set('search', trimmed)
+        else next.delete('search')
+        next.set('page', '1')
+        return next
+      }, { replace: true })
+    }, 350)
+    return () => clearTimeout(timer)
+  }, [searchInput, search, setSearchParams])
+
+  const params = {
+    page,
+    limit: 20,
+    ...(level ? { level } : {}),
+    ...(status ? { status: status as UserStatus } : {}),
+    ...(search ? { search } : {}),
+  }
+
+  const { data, isLoading, isError, isFetching } = useQuery({
+    queryKey: ['admin', 'users', { page, level, status, search }],
+    queryFn: () => adminApi.listUsers(params),
+    placeholderData: keepPreviousData,
+  })
+
+  const { data: subscription } = useQuery({
+    queryKey: ['admin', 'subscription', detailTarget?.email ?? ''],
+    queryFn: () => adminApi.getSubscription(detailTarget?.email ?? ''),
+    enabled: Boolean(detailTarget),
+  })
+
+  function invalidate() {
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
+  }
+  function onError(error: unknown) {
+    toast.error(toApiError(error).message)
+  }
+
+  const setLevel = useMutation({
+    mutationFn: ({ email, value, days }: { email: string; value: UserLevel; days?: number }) =>
+      adminApi.updateLevel(email, value, days),
+    onSuccess: () => {
+      invalidate()
+      setLevelTarget(null)
+      toast.success('Nível atualizado.')
+    },
+    onError,
+  })
+
+  const deactivate = useMutation({
+    mutationFn: (email: string) => adminApi.deactivate(email),
+    onSuccess: () => {
+      invalidate()
+      setConfirm(null)
+      toast.success('Usuário desativado e sessões revogadas.')
+    },
+    onError,
+  })
+
+  const activate = useMutation({
+    mutationFn: (email: string) => adminApi.activate(email),
+    onSuccess: () => {
+      invalidate()
+      toast.success('Usuário reativado.')
+    },
+    onError,
+  })
+
+  const resetFree = useMutation({
+    mutationFn: (email: string) => adminApi.resetToFreePlan(email),
+    onSuccess: () => {
+      invalidate()
+      setConfirm(null)
+      toast.success('Usuário resetado para sem plano.')
+    },
+    onError,
+  })
+
+  const cancelSub = useMutation({
+    mutationFn: (email: string) => adminApi.cancelSubscription(email),
+    onSuccess: () => {
+      invalidate()
+      setConfirm(null)
+      toast.success('Assinatura cancelada.')
+    },
+    onError,
+  })
+
+  function openLevel(user: IUser) {
+    setLevelTarget(user)
+    setLevelValue(user.level)
+    setGiftDays('30')
+  }
+
+  function changeParam(key: string, value: string) {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (value) next.set(key, value)
+      else next.delete(key)
+      next.set('page', '1')
+      return next
+    }, { replace: true })
+  }
+
+  function goToPage(next: number) {
+    setSearchParams((prev) => {
+      const params = new URLSearchParams(prev)
+      params.set('page', String(next))
+      return params
+    })
+  }
+
+  const items = data?.items ?? []
+  const totalPages = data?.totalPages ?? 0
+  const confirmLoading = deactivate.isPending || resetFree.isPending || cancelSub.isPending
+
+  const confirmTitle =
+    confirm?.kind === 'deactivate'
+      ? 'Desativar usuário?'
+      : confirm?.kind === 'resetFree'
+        ? 'Resetar para sem plano?'
+        : 'Cancelar assinatura?'
+
+  return (
+    <div className="space-y-4">
+      <Card className="p-4">
+        <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto]">
+          <InputField
+            type="search"
+            label="Buscar"
+            placeholder="Nome ou e-mail"
+            icon={<Search className="size-4" aria-hidden />}
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+          />
+          <div>
+            <label htmlFor="admin-level" className="mb-1.5 block text-sm font-medium text-ink">Nível</label>
+            <select
+              id="admin-level"
+              className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+              value={level}
+              onChange={(event) => changeParam('level', event.target.value)}
+            >
+              <option value="">Todos</option>
+              {LEVEL_OPTIONS.map((option) => (
+                <option key={option} value={option}>{PLAN_LABELS[option]}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="admin-status" className="mb-1.5 block text-sm font-medium text-ink">Status</label>
+            <select
+              id="admin-status"
+              className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+              value={status}
+              onChange={(event) => changeParam('status', event.target.value)}
+            >
+              <option value="">Todos</option>
+              <option value="A">Ativo</option>
+              <option value="D">Desativado</option>
+            </select>
+          </div>
+        </div>
+      </Card>
+
+      <Card className="p-4">
+        {isLoading ? (
+          <div className="space-y-2">
+            {[0, 1, 2, 3, 4].map((index) => (
+              <Skeleton key={index} className="h-12" />
+            ))}
+          </div>
+        ) : isError ? (
+          <EmptyState
+            icon={UserX}
+            title="Não foi possível carregar os usuários"
+            description="Tente novamente em instantes."
+          />
+        ) : items.length === 0 ? (
+          <EmptyState icon={UserX} title="Nenhum usuário encontrado" description="Ajuste a busca ou os filtros." />
+        ) : (
+          <>
+            <Table>
+              <thead className={tableHeadClass}>
+                <tr>
+                  <th className="py-2 pr-4 text-left">Usuário</th>
+                  <th className="py-2 pr-4 text-left">Nível</th>
+                  <th className="py-2 pr-4 text-left">Status</th>
+                  <th className="py-2 pr-4 text-left">Pagamento</th>
+                  <th className="py-2 pr-4 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((user) => {
+                  const isSelf = me?.userId === user.userId
+                  return (
+                    <tr key={user.userId} className={tableRowClass}>
+                      <td className={tableCellClass}>
+                        <div className="flex flex-col">
+                          <span className="font-medium text-ink">{user.name} {user.lastName}</span>
+                          <span className="text-xs text-muted">{user.email}</span>
+                        </div>
+                      </td>
+                      <td className={tableCellClass}>
+                        <Badge variant={LEVEL_BADGE[user.level]}>{PLAN_LABELS[user.level]}</Badge>
+                      </td>
+                      <td className={tableCellClass}>
+                        <Badge variant={user.status === 'A' ? 'success' : 'danger'}>
+                          {user.status === 'A' ? 'Ativo' : 'Desativado'}
+                        </Badge>
+                      </td>
+                      <td className={tableCellClass}>
+                        <span className="text-xs text-muted">{user.paymentStatus ?? '—'}</span>
+                      </td>
+                      <td className={`${tableCellClass} text-right`}>
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            title="Detalhes"
+                            aria-label={`Detalhes de ${user.email}`}
+                            className="rounded-lg p-2 text-muted hover:bg-hover"
+                            onClick={() => setDetailTarget(user)}
+                          >
+                            <Eye className="size-4" aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            title={isSelf ? 'Você não pode alterar o próprio nível' : 'Alterar nível'}
+                            aria-label={`Alterar nível de ${user.email}`}
+                            disabled={isSelf}
+                            className="rounded-lg p-2 text-primary hover:bg-info disabled:cursor-not-allowed disabled:opacity-40"
+                            onClick={() => openLevel(user)}
+                          >
+                            <UserCog className="size-4" aria-hidden />
+                          </button>
+                          {user.status === 'A' ? (
+                            <button
+                              type="button"
+                              title={isSelf ? 'Você não pode desativar a própria conta' : 'Desativar'}
+                              aria-label={`Desativar ${user.email}`}
+                              disabled={isSelf}
+                              className="rounded-lg p-2 text-danger hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-40"
+                              onClick={() => setConfirm({ kind: 'deactivate', user })}
+                            >
+                              <UserX className="size-4" aria-hidden />
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              title="Reativar"
+                              aria-label={`Reativar ${user.email}`}
+                              className="rounded-lg p-2 text-success hover:bg-success/10"
+                              onClick={() => activate.mutate(user.email)}
+                            >
+                              <UserCog className="size-4" aria-hidden />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            title={isSelf ? 'Você não pode resetar a própria conta' : 'Resetar para sem plano'}
+                            aria-label={`Resetar ${user.email}`}
+                            disabled={isSelf}
+                            className="rounded-lg p-2 text-warning hover:bg-warning/10 disabled:cursor-not-allowed disabled:opacity-40"
+                            onClick={() => setConfirm({ kind: 'resetFree', user })}
+                          >
+                            <RotateCcw className="size-4" aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            title={isSelf ? 'Você não pode cancelar a própria assinatura' : 'Cancelar assinatura'}
+                            aria-label={`Cancelar assinatura de ${user.email}`}
+                            disabled={isSelf}
+                            className="rounded-lg p-2 text-muted hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40"
+                            onClick={() => setConfirm({ kind: 'cancelSub', user })}
+                          >
+                            <Ban className="size-4" aria-hidden />
+                          </button>
+                          {isSelf && <span className="ml-1 text-[10px] font-semibold uppercase text-muted">você</span>}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </Table>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-muted" aria-live="polite">
+                {data?.total ?? 0} usuário(s){isFetching ? ' · atualizando…' : ''}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="md" disabled={page <= 1} onClick={() => goToPage(page - 1)}>
+                  <ChevronLeft className="size-4" aria-hidden /> Anterior
+                </Button>
+                <span className="text-sm text-muted">Página {page} de {Math.max(totalPages, 1)}</span>
+                <Button variant="outline" size="md" disabled={page >= totalPages} onClick={() => goToPage(page + 1)}>
+                  Próxima <ChevronRight className="size-4" aria-hidden />
+                </Button>
+              </div>
+            </div>
+          </>
+        )}
+      </Card>
+
+      <Modal
+        open={levelTarget !== null}
+        title="Alterar nível"
+        description={levelTarget ? `${levelTarget.name} ${levelTarget.lastName} · ${levelTarget.email}` : undefined}
+        onClose={() => setLevelTarget(null)}
+      >
+        <div className="space-y-4">
+          <div>
+            <label htmlFor="level-select" className="mb-1.5 block text-sm font-medium text-ink">Nível</label>
+            <select
+              id="level-select"
+              className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+              value={levelValue}
+              onChange={(event) => setLevelValue(event.target.value as UserLevel)}
+            >
+              {LEVEL_OPTIONS.map((option) => (
+                <option key={option} value={option}>{PLAN_LABELS[option]}</option>
+              ))}
+            </select>
+          </div>
+
+          {levelValue === 'gift' && (
+            <InputField
+              label="Dias de acesso (gift)"
+              type="number"
+              min={1}
+              max={365}
+              value={giftDays}
+              onChange={(event) => setGiftDays(event.target.value)}
+              hint="Entre 1 e 365 dias."
+            />
+          )}
+
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setLevelTarget(null)}>Cancelar</Button>
+            <Button
+              loading={setLevel.isPending}
+              onClick={() => {
+                if (!levelTarget) return
+                const days = levelValue === 'gift' ? Number(giftDays) : undefined
+                setLevel.mutate({ email: levelTarget.email, value: levelValue, ...(days !== undefined ? { days } : {}) })
+              }}
+            >
+              Salvar
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal open={detailTarget !== null} title="Detalhes do usuário" onClose={() => setDetailTarget(null)}>
+        {detailTarget && (
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+            <dt className="text-muted">Nome</dt>
+            <dd className="text-ink">{detailTarget.name} {detailTarget.lastName}</dd>
+            <dt className="text-muted">E-mail</dt>
+            <dd className="truncate text-ink">{detailTarget.email}</dd>
+            <dt className="text-muted">Nível</dt>
+            <dd className="text-ink">{PLAN_LABELS[detailTarget.level]}</dd>
+            <dt className="text-muted">Status</dt>
+            <dd className="text-ink">{detailTarget.status === 'A' ? 'Ativo' : 'Desativado'}</dd>
+            <dt className="text-muted">Pagamento</dt>
+            <dd className="text-ink">{detailTarget.paymentStatus ?? '—'}</dd>
+            <dt className="text-muted">Gift expira</dt>
+            <dd className="text-ink">
+              {detailTarget.giftExpiresAt ? new Date(detailTarget.giftExpiresAt).toLocaleDateString('pt-BR') : '—'}
+            </dd>
+            <dt className="text-muted">Assinatura</dt>
+            <dd className="text-ink">
+              {subscription
+                ? subscription.hasSubscription
+                  ? `${subscription.plan ?? '—'} (${subscription.status ?? '—'})`
+                  : 'Sem assinatura ativa'
+                : 'Carregando…'}
+            </dd>
+            <dt className="text-muted">Criado em</dt>
+            <dd className="text-ink">{new Date(detailTarget.createdAt).toLocaleDateString('pt-BR')}</dd>
+          </dl>
+        )}
+      </Modal>
+
+      <AlertDialog
+        open={confirm !== null}
+        variant="danger"
+        loading={confirmLoading}
+        title={confirmTitle}
+        description={confirm ? `${confirm.user.name} ${confirm.user.lastName} · ${confirm.user.email}` : undefined}
+        confirmLabel={confirm?.kind === 'deactivate' ? 'Desativar' : confirm?.kind === 'resetFree' ? 'Resetar' : 'Cancelar assinatura'}
+        onClose={() => setConfirm(null)}
+        onConfirm={() => {
+          if (!confirm) return
+          if (confirm.kind === 'deactivate') deactivate.mutate(confirm.user.email)
+          else if (confirm.kind === 'resetFree') resetFree.mutate(confirm.user.email)
+          else cancelSub.mutate(confirm.user.email)
+        }}
+      >
+        <p className="text-sm text-muted">
+          {confirm?.kind === 'deactivate'
+            ? 'A conta será desativada e TODAS as sessões serão revogadas imediatamente.'
+            : confirm?.kind === 'resetFree'
+              ? 'O nível volta para "sem plano", a assinatura é cancelada e o pagamento marcado como cancelado.'
+              : 'A assinatura será cancelada (cancelamento ao fim do período).'}
+        </p>
+      </AlertDialog>
+    </div>
+  )
+}

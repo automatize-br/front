@@ -1,8 +1,9 @@
 import { Suspense, lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { GuestRoute, ProtectedRoute } from '../components/RouteGuards.tsx'
+import { AdminRoute, GuestRoute, ProtectedRoute } from '../components/RouteGuards.tsx'
 import AuthLayout from '../layouts/AuthLayout.tsx'
 import DashboardLayout from '../layouts/DashboardLayout.tsx'
+import AdminLayout from '../features/admin/AdminLayout.tsx'
 
 // Code-splitting por rota: cada página vira um chunk sob demanda, reduzindo o
 // bundle inicial (antes: um único chunk de ~740 kB).
@@ -35,6 +36,8 @@ const MonitoringGroupsPage = lazy(() => import('../features/groups/pages/Monitor
 const TemplatesPage = lazy(() => import('../features/templates/pages/TemplatesPage.tsx'))
 const MessagesPage = lazy(() => import('../features/messages/pages/MessagesPage.tsx'))
 const SchedulesPage = lazy(() => import('../features/schedules/pages/SchedulesPage.tsx'))
+const AdminUsersPage = lazy(() => import('../features/admin/pages/AdminUsersPage.tsx'))
+const AdminPlaceholderPage = lazy(() => import('../features/admin/pages/AdminPlaceholderPage.tsx'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage.tsx'))
 
 function PageFallback() {
@@ -91,6 +94,16 @@ export default function AppRoutes() {
             <Route path="/monitoring-groups" element={<MonitoringGroupsPage />} />
             <Route path="/messages" element={<MessagesPage />} />
             <Route path="/schedules" element={<SchedulesPage />} />
+
+            {/* Administração (só admin) — abas como rotas aninhadas */}
+            <Route path="/admin" element={<AdminRoute />}>
+              <Route element={<AdminLayout />}>
+                <Route index element={<Navigate to="/admin/usuarios" replace />} />
+                <Route path="usuarios" element={<AdminUsersPage />} />
+                <Route path="assinaturas" element={<AdminPlaceholderPage title="Assinaturas" />} />
+                <Route path="auditoria" element={<AdminPlaceholderPage title="Auditoria" />} />
+              </Route>
+            </Route>
           </Route>
         </Route>
 

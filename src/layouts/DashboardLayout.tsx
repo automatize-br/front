@@ -18,6 +18,7 @@ import {
   Search,
   Send,
   Settings,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Sun,
@@ -95,12 +96,20 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
   },
 ]
 
+// Seção extra visível apenas para ADMIN
+const ADMIN_SECTION: { label: string; items: NavItem[] } = {
+  label: 'Administração',
+  items: [{ label: 'Painel Admin', icon: ShieldCheck, to: '/admin' }],
+}
+
 /** Navegação compartilhada entre a sidebar (rail/desktop) e a gaveta mobile. */
 function NavList({ variant, onNavigate }: { variant: 'rail' | 'drawer'; onNavigate?: () => void }) {
   const isRail = variant === 'rail'
+  const user = useAuthenticationStore((state) => state.user)
+  const sections = user?.level === 'admin' ? [...NAV_SECTIONS, ADMIN_SECTION] : NAV_SECTIONS
   return (
     <nav className="flex-1 overflow-y-auto px-2 py-3">
-      {NAV_SECTIONS.map((section) => (
+      {sections.map((section) => (
         <div key={section.label} className="mb-4">
           <p className={`px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-white/40 ${isRail ? 'lg:block' : ''}`}>
             <span className={isRail ? 'hidden lg:inline' : ''}>{section.label}</span>
