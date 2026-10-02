@@ -34,6 +34,7 @@ interface EditForm {
   description: string
   priceReais: string
   interval: 'month' | 'year'
+  checkoutUrl: string
   highlight: boolean
   limits: Record<keyof IPlanLimits, string>
   featuresText: string
@@ -54,6 +55,7 @@ const EMPTY_FORM: EditForm = {
   description: '',
   priceReais: '0.00',
   interval: 'month',
+  checkoutUrl: '',
   highlight: false,
   limits: { ...EMPTY_LIMITS },
   featuresText: '',
@@ -103,6 +105,7 @@ export default function AdminPlansPage() {
       description: plan.description ?? '',
       priceReais: (plan.priceCents / 100).toFixed(2),
       interval: plan.interval,
+      checkoutUrl: plan.checkoutUrl ?? '',
       highlight: plan.highlight,
       limits: {
         segments: String(plan.limits.segments),
@@ -133,6 +136,7 @@ export default function AdminPlansPage() {
       description: form.description.trim() || null,
       priceCents: Number.isFinite(price) ? Math.round(price * 100) : 0,
       interval: form.interval,
+      checkoutUrl: form.checkoutUrl.trim() || null,
       highlight: form.highlight,
       limits,
       features,
@@ -273,6 +277,14 @@ export default function AdminPlansPage() {
           </div>
 
           <InputField label="Descrição" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
+
+          <InputField
+            label="Link de checkout (plano de assinatura)"
+            placeholder="https://go.perfectpay.com.br/..."
+            value={form.checkoutUrl}
+            onChange={(event) => setForm({ ...form, checkoutUrl: event.target.value })}
+            hint="Usado no cadastro/login quando este é o plano de assinatura."
+          />
 
           <div>
             <p className="mb-2 text-sm font-semibold text-ink">Recursos (limites do plano)</p>

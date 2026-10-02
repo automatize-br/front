@@ -24,6 +24,7 @@ export interface IPlan {
   priceCents: number
   currency: string
   interval: PlanInterval
+  checkoutUrl: string | null
   limits: IPlanLimits
   features: string[]
   highlight: boolean
@@ -79,6 +80,7 @@ export interface IPlanUpdatePayload {
   active?: boolean
   priceCents?: number
   interval?: 'month' | 'year'
+  checkoutUrl?: string | null
   limits?: IPlanLimits
   features?: string[]
   highlight?: boolean

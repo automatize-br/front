@@ -29,6 +29,7 @@ export default function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState<LoginFields>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [needsSubscription, setNeedsSubscription] = useState(false)
+  const [emailSent, setEmailSent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -57,6 +58,7 @@ export default function LoginPage() {
       if (apiError.code === 'PAYMENT_REQUIRED') {
         setFormError('Sua assinatura não está ativa. Ative para acessar a plataforma.')
         setNeedsSubscription(true)
+        setEmailSent(apiError.emailSent === true)
         toast.error('Assinatura necessária')
       } else {
         setFormError(apiError.message)
@@ -111,6 +113,12 @@ export default function LoginPage() {
           >
             {formError}
           </div>
+        )}
+
+        {needsSubscription && emailSent && (
+          <p className="rounded-lg bg-info/40 px-3.5 py-2.5 text-xs text-ink">
+            Enviamos um e-mail com as instruções para ativar sua conta (verifique também a caixa de spam).
+          </p>
         )}
 
         {needsSubscription && checkoutUrl && (
