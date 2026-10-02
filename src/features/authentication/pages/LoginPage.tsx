@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { z } from 'zod'
-import { LockKeyhole, LogIn, Mail } from 'lucide-react'
+import { CreditCard, LockKeyhole, LogIn, Mail } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
@@ -115,8 +115,9 @@ export default function LoginPage() {
 
         {needsSubscription && checkoutUrl && (
           <a href={checkoutUrl} target="_blank" rel="noopener noreferrer" className="block">
-            <Button type="button" size="lg" fullWidth>
-              Ativar assinatura
+            <Button type="button" variant="outline" size="lg" fullWidth>
+              <CreditCard className="size-4" aria-hidden />
+              Ative sua assinatura
             </Button>
           </a>
         )}
