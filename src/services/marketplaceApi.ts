@@ -1,8 +1,10 @@
 import apiClient from './apiClient.ts'
 import type { ApiSuccess } from '../types/api.ts'
 import type {
+  AffiliateNetwork,
   IAffiliateLink,
   IMarketplaceAccountView,
+  IMarketplaceNetworkView,
   IPaginated,
   Marketplace,
 } from '../types/marketplace.ts'
@@ -35,6 +37,22 @@ export const marketplaceApi = {
 
   async deleteAccount(marketplace: Marketplace): Promise<{ message: string }> {
     const response = await apiClient.delete<ApiSuccess<{ message: string }>>(`/platforms/${marketplace}`)
+    return response.data.data
+  },
+
+  // Redes de afiliados (ex.: Awin) — 1 credencial por rede, herdada pelas lojas.
+  async listNetworks(): Promise<IMarketplaceNetworkView[]> {
+    const response = await apiClient.get<ApiSuccess<IMarketplaceNetworkView[]>>('/platforms/networks')
+    return response.data.data
+  },
+
+  async saveNetwork(network: AffiliateNetwork, credentials: Record<string, unknown>): Promise<IMarketplaceNetworkView> {
+    const response = await apiClient.put<ApiSuccess<IMarketplaceNetworkView>>(`/platforms/networks/${network}`, credentials)
+    return response.data.data
+  },
+
+  async deleteNetwork(network: AffiliateNetwork): Promise<{ message: string }> {
+    const response = await apiClient.delete<ApiSuccess<{ message: string }>>(`/platforms/networks/${network}`)
     return response.data.data
   },
 }

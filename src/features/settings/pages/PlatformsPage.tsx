@@ -5,16 +5,23 @@ import {
   BadgePercent,
   CalendarClock,
   CheckCircle2,
+  Cpu,
+  Footprints,
+  Gift,
   Info,
+  Music2,
+  Package,
   PlugZap,
   Plus,
   Settings,
   ShoppingBag,
   ShoppingCart,
   Shirt,
+  Sparkles,
   Store,
   Tag,
   Trash2,
+  Tv,
   X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -24,11 +31,16 @@ import Card from '../../../components/ui/Card.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
 import Tooltip from '../../../components/ui/Tooltip.tsx'
+import NetworkCard from '../components/NetworkCard.tsx'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { formatDate } from '../../../utils/format.ts'
 import { PLATFORM_LOGOS } from '../platformLogos.ts'
-import type { IMarketplaceAccountView, Marketplace, MarketplaceAccountStatus } from '../../../types/marketplace.ts'
+import type {
+  IMarketplaceAccountView,
+  Marketplace,
+  MarketplaceAccountStatus,
+} from '../../../types/marketplace.ts'
 
 // ============================================================================
 // Plataformas — grade de cards (referência: FRONTEND-MOCK
@@ -48,6 +60,9 @@ interface FieldConfig {
   list?: boolean
   maxItems?: number
   section?: string
+  // Extraído do link e enviado no save, mas não renderizado como campo
+  // (ex.: publisherId da Awin, que pertence à REDE).
+  hidden?: boolean
 }
 
 interface PlatformConfig {
@@ -59,7 +74,50 @@ interface PlatformConfig {
   info?: string
   // Plataforma que consegue extrair credenciais de um link de afiliado
   linkExtract?: boolean
+  // Texto do bloco de extração por link (sobrescreve o padrão)
+  linkExtractHint?: string
   fields: FieldConfig[]
+}
+
+// Campos das lojas da rede Awin: a loja guarda o merchantId; o publisherId
+// (opcional) configura a REDE — preenchido automaticamente pelo link.
+const AWIN_STORE_FIELDS: FieldConfig[] = [
+  {
+    name: 'merchantId',
+    label: 'ID da loja na Awin (awinmid)',
+    placeholder: 'Ex: 17629',
+    tip: 'Identificador da loja dentro da Awin — vem no seu link de afiliado (awinmid=...).',
+  },
+  {
+    // Não renderizado: configura a REDE Awin a partir do link (ou fica vazio e
+    // herda o que já estiver na rede). Editável no card "Rede Awin".
+    name: 'publisherId',
+    label: 'Publisher ID (Awin)',
+    optional: true,
+    hidden: true,
+  },
+]
+
+const AWIN_LINK_HINT =
+  'Cole o SEU link de afiliado da Awin (começa com awin1.com/cread.php) — extraímos o ID da loja e configuramos a Rede Awin automaticamente.'
+
+function awinStore(
+  marketplace: Marketplace,
+  name: string,
+  description: string,
+  icon: LucideIcon,
+  iconClass: string,
+): PlatformConfig {
+  return {
+    marketplace,
+    name,
+    description,
+    icon,
+    iconClass,
+    linkExtract: true,
+    linkExtractHint: AWIN_LINK_HINT,
+    fields: AWIN_STORE_FIELDS,
+  }
 }
 
 const PLATFORM_CONFIGS: PlatformConfig[] = [
@@ -133,6 +191,52 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
     iconClass: 'bg-info text-primary',
     fields: [{ name: 'partnerStore', label: 'Loja Parceiro Magalu', placeholder: 'Ex: achadinhosofertas', tip: 'Nome da sua loja parceira no Magalu.' }],
   },
+  {
+    marketplace: 'aliexpress',
+    name: 'AliExpress',
+    description: 'Gere links de afiliado do AliExpress com a sua chave (aff_short_key).',
+    icon: Package,
+    iconClass: 'bg-danger/10 text-danger',
+    linkExtract: true,
+    linkExtractHint: 'Cole um link de produto do AliExpress que JÁ tenha a sua afiliação (contém aff_short_key=...).',
+    fields: [
+      { name: 'affShortKey', label: 'Chave de afiliado (aff_short_key)', placeholder: 'Ex: abc123', tip: 'Identificador estável do afiliado no AliExpress. Vem no seu link de afiliado.' },
+    ],
+  },
+  {
+    marketplace: 'tiktokshop',
+    name: 'TikTok Shop',
+    description: 'Gere links de afiliado do TikTok Shop com o seu ID de afiliado.',
+    icon: Music2,
+    iconClass: 'bg-ink/10 text-ink',
+    fields: [{ name: 'affId', label: 'ID de afiliado (aff_id)', placeholder: 'Insira o seu aff_id', tip: 'Identificador de afiliado do TikTok Shop.' }],
+  },
+  {
+    marketplace: 'shein',
+    name: 'Shein',
+    description: 'Gere links de afiliado da Shein com o seu ID de afiliado.',
+    icon: Shirt,
+    iconClass: 'bg-ink/10 text-ink',
+    fields: [{ name: 'affId', label: 'ID de afiliado (aff_id)', placeholder: 'Insira o seu aff_id', tip: 'Identificador de afiliado da Shein.' }],
+  },
+  {
+    marketplace: 'temu',
+    name: 'Temu',
+    description: 'Gere links de afiliado da Temu com o seu ID de afiliado.',
+    icon: Gift,
+    iconClass: 'bg-warning/15 text-warning',
+    fields: [{ name: 'affId', label: 'ID de afiliado (aff_id)', placeholder: 'Insira o seu aff_id', tip: 'Identificador de afiliado da Temu.' }],
+  },
+  awinStore('casasbahia', 'Casas Bahia', 'Gere links de afiliado da Casas Bahia (rede Awin).', Store, 'bg-danger/10 text-danger'),
+  awinStore('pontofrio', 'Ponto Frio', 'Gere links de afiliado do Ponto Frio (rede Awin).', Tv, 'bg-info text-primary'),
+  awinStore('americanas', 'Americanas', 'Gere links de afiliado das Americanas (rede Awin).', ShoppingBag, 'bg-danger/10 text-danger'),
+  awinStore('kabum', 'KaBuM!', 'Gere links de afiliado da KaBuM! (rede Awin).', Cpu, 'bg-info text-primary'),
+  awinStore('centauro', 'Centauro', 'Gere links de afiliado da Centauro (rede Awin).', Footprints, 'bg-success/10 text-success'),
+  awinStore('renner', 'Renner', 'Gere links de afiliado da Renner (rede Awin).', Shirt, 'bg-ink/10 text-ink'),
+  awinStore('riachuelo', 'Riachuelo', 'Gere links de afiliado da Riachuelo (rede Awin).', Shirt, 'bg-ink/10 text-ink'),
+  awinStore('dafiti', 'Dafiti', 'Gere links de afiliado da Dafiti (rede Awin).', Footprints, 'bg-success/10 text-success'),
+  awinStore('zattini', 'Zattini', 'Gere links de afiliado da Zattini (rede Awin).', Footprints, 'bg-success/10 text-success'),
+  awinStore('boticario', 'O Boticário', 'Gere links de afiliado do O Boticário (rede Awin).', Sparkles, 'bg-success/10 text-success'),
 ]
 
 const STATUS_BADGES: Record<MarketplaceAccountStatus, { label: string; variant: 'success' | 'danger' | 'warning' | 'neutral' }> = {
@@ -429,9 +533,13 @@ function PlatformCard({ config, account }: PlatformCardProps) {
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-muted">
-                Cole um link de produto <strong>que já tenha a sua afiliação</strong> nesta plataforma e clique em{' '}
-                <strong>Extrair</strong> — preenchemos os dados sozinhos. <strong>Só o link já basta</strong> para gerar
-                seus links de afiliado; as chaves de API abaixo são <strong>opcionais</strong> (importar produtos/feed).
+                {config.linkExtractHint ?? (
+                  <>
+                    Cole um link de produto <strong>que já tenha a sua afiliação</strong> nesta plataforma e clique em{' '}
+                    <strong>Extrair</strong> — preenchemos os dados sozinhos. <strong>Só o link já basta</strong> para gerar
+                    seus links de afiliado; as chaves de API abaixo são <strong>opcionais</strong> (importar produtos/feed).
+                  </>
+                )}
               </p>
               <div className="mt-2 flex gap-2">
                 <input
@@ -464,6 +572,7 @@ function PlatformCard({ config, account }: PlatformCardProps) {
           )}
 
           {config.fields.map((field) => {
+            if (field.hidden) return null
             const sectionDivider = field.section ? (
               <div key={`${field.name}-divider`} className="flex items-center gap-3 pt-2 text-[10px] font-semibold uppercase tracking-wide text-muted">
                 <span className="h-px flex-1 bg-line" aria-hidden />
@@ -554,7 +663,13 @@ function PlatformCard({ config, account }: PlatformCardProps) {
                         : 'Cole um link acima para preencher'
                       : field.helper
                   }
-                  error={attempted && missingRequired.has(field.name) ? 'Cole um link acima para preencher' : null}
+                  error={
+                    attempted && missingRequired.has(field.name)
+                      ? locked
+                        ? 'Cole um link acima para preencher'
+                        : 'Preencha este campo'
+                      : null
+                  }
                   type={field.secret ? 'password' : 'text'}
                   showPasswordToggle={field.secret}
                   autoComplete="off"
@@ -616,6 +731,12 @@ export default function PlatformsPage() {
     queryKey: ['platforms'],
     queryFn: marketplaceApi.listAccounts,
   })
+  const { data: networks, isLoading: loadingNetworks } = useQuery({
+    queryKey: ['platforms', 'networks'],
+    queryFn: marketplaceApi.listNetworks,
+  })
+
+  const awinNetwork = (networks ?? []).find((network) => network.network === 'awin')
 
   return (
     <div className="space-y-6">
@@ -633,14 +754,21 @@ export default function PlatformsPage() {
           ))}
         </div>
       ) : (
-        <div className="grid gap-4 pb-8 sm:grid-cols-2 xl:grid-cols-3">
-          {PLATFORM_CONFIGS.map((config) => (
-            <PlatformCard
-              key={config.marketplace}
-              config={config}
-              account={(accounts ?? []).find((account) => account.marketplace === config.marketplace)}
-            />
-          ))}
+        <div className="space-y-5 pb-8">
+          <NetworkCard
+            network="awin"
+            description="Conecte uma única vez o seu Publisher ID da Awin e habilite todas as lojas da rede (Casas Bahia, Americanas, KaBuM!, Centauro, Renner e outras) sem repetir a credencial."
+            account={loadingNetworks ? undefined : awinNetwork}
+          />
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {PLATFORM_CONFIGS.map((config) => (
+              <PlatformCard
+                key={config.marketplace}
+                config={config}
+                account={(accounts ?? []).find((account) => account.marketplace === config.marketplace)}
+              />
+            ))}
+          </div>
         </div>
       )}
     </div>
