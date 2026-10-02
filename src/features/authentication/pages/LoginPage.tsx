@@ -137,15 +137,7 @@ export default function LoginPage() {
       </Link>
 
       <p className="mt-5 text-center text-xs text-muted">
-        Ao entrar, você concorda com os{' '}
-        <Link to="/documentation" className="text-primary hover:underline">
-          Termos de Uso
-        </Link>{' '}
-        e a{' '}
-        <Link to="/documentation" className="text-primary hover:underline">
-          Política de Privacidade
-        </Link>
-        .
+        Ao entrar, você concorda com os Termos de Uso e a Política de Privacidade.
       </p>
     </div>
   )

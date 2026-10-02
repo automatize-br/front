@@ -35,3 +35,45 @@ export interface IAdminDeactivateResult {
   user: IUser
   tokensRevoked: boolean
 }
+
+// --- Catálogo (planos/produtos da PerfectPay) -------------------------------
+
+export interface IAdminCatalogProduct {
+  productCode: string
+  name: string | null
+  planCode: string | null
+  kind: string
+  planNickname: string | null
+  amountCents: number
+  extraWhatsappNumbers: number
+  active: boolean
+  manualOverride: boolean
+  short: string | null
+  description: string | null
+  resource: string | null
+  platform: string | null
+  originalPriceCents: number | null
+  discountPercent: number | null
+  billing: string | null
+  coverUrl: string | null
+  included: string[]
+  checkoutUrl: string | null
+}
+
+export interface IAdminCatalogPatch {
+  name?: string | null
+  planCode?: string | null
+  planNickname?: string | null
+  kind?: string
+  amountCents?: number
+  extraWhatsappNumbers?: number
+  active?: boolean
+  billing?: string | null
+  short?: string | null
+  description?: string | null
+  resource?: string | null
+  platform?: string | null
+  coverUrl?: string | null
+  checkoutUrl?: string | null
+  included?: string[]
+}

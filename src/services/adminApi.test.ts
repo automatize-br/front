@@ -4,7 +4,7 @@ import { adminApi } from './adminApi.ts'
 import apiClient from './apiClient.ts'
 
 vi.mock('./apiClient.ts', () => ({
-  default: { get: vi.fn(), put: vi.fn(), post: vi.fn() },
+  default: { get: vi.fn(), put: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }))
 
 const mocked = vi.mocked(apiClient)
@@ -55,5 +55,30 @@ describe('adminApi', () => {
     await adminApi.getSubscription('ana@example.com')
 
     expect(mocked.get).toHaveBeenCalledWith('/admin/users/ana%40example.com/subscription')
+  })
+
+  it('listCatalogProducts chama GET /admin/catalog/products', async () => {
+    mocked.get.mockResolvedValue(ok([]))
+    await adminApi.listCatalogProducts()
+    expect(mocked.get).toHaveBeenCalledWith('/admin/catalog/products')
+  })
+
+  it('syncCatalog chama POST /admin/catalog/products/sync', async () => {
+    mocked.post.mockResolvedValue(ok({ synced: 2 }))
+    const result = await adminApi.syncCatalog()
+    expect(mocked.post).toHaveBeenCalledWith('/admin/catalog/products/sync')
+    expect(result.synced).toBe(2)
+  })
+
+  it('updateCatalogProduct chama PATCH /admin/catalog/products/:code', async () => {
+    mocked.patch.mockResolvedValue(ok({ productCode: 'PPP1' }))
+    await adminApi.updateCatalogProduct('PPP1', { active: false })
+    expect(mocked.patch).toHaveBeenCalledWith('/admin/catalog/products/PPP1', { active: false })
+  })
+
+  it('removeCatalogProduct chama DELETE /admin/catalog/products/:code', async () => {
+    mocked.delete.mockResolvedValue(ok({ message: 'ok' }))
+    await adminApi.removeCatalogProduct('PPP1')
+    expect(mocked.delete).toHaveBeenCalledWith('/admin/catalog/products/PPP1')
   })
 })

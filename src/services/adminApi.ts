@@ -2,6 +2,8 @@ import apiClient from './apiClient.ts'
 import type { ApiSuccess } from '../types/api.ts'
 import type { IUser, UserLevel, UserStatus } from '../types/user.ts'
 import type {
+  IAdminCatalogPatch,
+  IAdminCatalogProduct,
   IAdminDeactivateResult,
   IAdminSubscriptionInfo,
   IAdminUserList,
@@ -84,6 +86,33 @@ export const adminApi = {
 
   async getSubscription(email: string): Promise<IAdminSubscriptionInfo> {
     const response = await apiClient.get<ApiSuccess<IAdminSubscriptionInfo>>(`/admin/users/${byEmail(email)}/subscription`)
+    return response.data.data
+  },
+
+  // --- Catálogo (planos/produtos) --------------------------------------------
+
+  async listCatalogProducts(): Promise<IAdminCatalogProduct[]> {
+    const response = await apiClient.get<ApiSuccess<IAdminCatalogProduct[]>>('/admin/catalog/products')
+    return response.data.data
+  },
+
+  async syncCatalog(): Promise<{ synced: number }> {
+    const response = await apiClient.post<ApiSuccess<{ synced: number }>>('/admin/catalog/products/sync')
+    return response.data.data
+  },
+
+  async updateCatalogProduct(productCode: string, patch: IAdminCatalogPatch): Promise<IAdminCatalogProduct> {
+    const response = await apiClient.patch<ApiSuccess<IAdminCatalogProduct>>(
+      `/admin/catalog/products/${encodeURIComponent(productCode)}`,
+      patch,
+    )
+    return response.data.data
+  },
+
+  async removeCatalogProduct(productCode: string): Promise<{ message: string }> {
+    const response = await apiClient.delete<ApiSuccess<{ message: string }>>(
+      `/admin/catalog/products/${encodeURIComponent(productCode)}`,
+    )
     return response.data.data
   },
 }

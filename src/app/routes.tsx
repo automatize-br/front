@@ -22,7 +22,6 @@ const StorePage = lazy(() => import('../features/store/pages/StorePage.tsx'))
 const ShowcasesPage = lazy(() => import('../features/showcases/pages/ShowcasesPage.tsx'))
 const MetricsPage = lazy(() => import('../features/metrics/pages/MetricsPage.tsx'))
 const AutomationsPage = lazy(() => import('../features/automations/pages/AutomationsPage.tsx'))
-const DocumentationPage = lazy(() => import('../features/documentation/pages/DocumentationPage.tsx'))
 const ReferralPage = lazy(() => import('../features/referral/pages/ReferralPage.tsx'))
 const PurchasesPage = lazy(() => import('../features/store/pages/PurchasesPage.tsx'))
 const LinkConversionPage = lazy(() => import('../features/link-conversion/pages/LinkConversionPage.tsx'))
@@ -37,6 +36,7 @@ const TemplatesPage = lazy(() => import('../features/templates/pages/TemplatesPa
 const MessagesPage = lazy(() => import('../features/messages/pages/MessagesPage.tsx'))
 const SchedulesPage = lazy(() => import('../features/schedules/pages/SchedulesPage.tsx'))
 const AdminUsersPage = lazy(() => import('../features/admin/pages/AdminUsersPage.tsx'))
+const AdminCatalogPage = lazy(() => import('../features/admin/pages/AdminCatalogPage.tsx'))
 const AdminPlaceholderPage = lazy(() => import('../features/admin/pages/AdminPlaceholderPage.tsx'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage.tsx'))
 
@@ -81,7 +81,6 @@ export default function AppRoutes() {
             <Route path="/showcases" element={<ShowcasesPage />} />
             <Route path="/metrics" element={<MetricsPage />} />
             <Route path="/automations" element={<AutomationsPage />} />
-            <Route path="/documentation" element={<DocumentationPage />} />
             <Route path="/referral" element={<ReferralPage />} />
             <Route path="/minhas-compras" element={<PurchasesPage />} />
             <Route path="/link-conversion" element={<LinkConversionPage />} />
@@ -100,6 +99,7 @@ export default function AppRoutes() {
               <Route element={<AdminLayout />}>
                 <Route index element={<Navigate to="/admin/usuarios" replace />} />
                 <Route path="usuarios" element={<AdminUsersPage />} />
+                <Route path="catalogo" element={<AdminCatalogPage />} />
                 <Route path="assinaturas" element={<AdminPlaceholderPage title="Assinaturas" />} />
                 <Route path="auditoria" element={<AdminPlaceholderPage title="Auditoria" />} />
               </Route>

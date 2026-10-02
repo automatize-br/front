@@ -4,7 +4,6 @@ import { NavLink } from 'react-router-dom'
 import {
   BarChart3,
   BookmarkCheck,
-  BookOpen,
   Bot,
   CalendarClock,
   Gift,
@@ -83,7 +82,6 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Suporte',
     items: [
-      { label: 'Documentação', icon: BookOpen, to: '/documentation' },
       { label: 'Indique e Ganhe', icon: Gift, to: '/referral' },
     ],
   },
