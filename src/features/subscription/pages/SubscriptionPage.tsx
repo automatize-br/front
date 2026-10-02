@@ -19,6 +19,7 @@ import { planApi } from '../../../services/planApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { formatBRL, formatDate } from '../../../utils/format.ts'
 import { isPlanLess } from '../../../types/plan.ts'
+import { PLAN_CHECKOUT_URL } from '../planCheckout.ts'
 
 // ============================================================================
 // Minha Assinatura — referência FRONT/docs/002.png.
@@ -29,9 +30,6 @@ import { isPlanLess } from '../../../types/plan.ts'
 
 // Suporte — placeholder até definir o número oficial do produto
 const SUPPORT_WHATSAPP = '5500000000000'
-
-// Checkout HOSPEDADO do PLANO (link fixo — sem env; compras via checkout da PerfectPay).
-const PLAN_CHECKOUT_URL = 'https://checkout.perfectpay.com.br/pay/PPU38CQGJPS'
 
 type StatusVariant = 'success' | 'danger' | 'warning' | 'info' | 'neutral'
 

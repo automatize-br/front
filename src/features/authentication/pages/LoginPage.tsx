@@ -8,6 +8,7 @@ import Button from '../../../components/ui/Button.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
 import { toApiError } from '../../../services/apiClient.ts'
+import { PLAN_CHECKOUT_URL } from '../../subscription/planCheckout.ts'
 
 const loginSchema = z.object({
   email: z.string().email('Informe um email válido'),
@@ -24,11 +25,13 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [fieldErrors, setFieldErrors] = useState<LoginFields>({})
   const [formError, setFormError] = useState<string | null>(null)
+  const [needsSubscription, setNeedsSubscription] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError(null)
+    setNeedsSubscription(false)
 
     const validation = loginSchema.safeParse({ email, password })
     if (!validation.success) {
@@ -48,8 +51,14 @@ export default function LoginPage() {
       navigate('/dashboard', { replace: true })
     } catch (error) {
       const apiError = toApiError(error)
-      setFormError(apiError.message)
-      toast.error(apiError.message)
+      if (apiError.code === 'PAYMENT_REQUIRED' || apiError.status === 403) {
+        setFormError('Sua assinatura não está ativa. Ative para acessar a plataforma.')
+        setNeedsSubscription(true)
+        toast.error('Assinatura necessária')
+      } else {
+        setFormError(apiError.message)
+        toast.error(apiError.message)
+      }
     } finally {
       setSubmitting(false)
     }
@@ -99,6 +108,14 @@ export default function LoginPage() {
           >
             {formError}
           </div>
+        )}
+
+        {needsSubscription && (
+          <a href={PLAN_CHECKOUT_URL} target="_blank" rel="noreferrer" className="block">
+            <Button type="button" size="lg" fullWidth>
+              Ativar assinatura
+            </Button>
+          </a>
         )}
 
         <Button type="submit" size="lg" fullWidth loading={submitting}>

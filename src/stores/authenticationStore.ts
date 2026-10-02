@@ -51,9 +51,9 @@ export const useAuthenticationStore = create<AuthenticationState>()(
       },
 
       async register(payload) {
-        await authenticationApi.register(payload)
-        // Auto-login após cadastro bem-sucedido
-        return get().login(payload.email, payload.password)
+        // NÃO faz auto-login: o usuário precisa ASSINAR (checkout) antes de
+        // entrar — o login só é liberado com assinatura ativa.
+        return authenticationApi.register(payload)
       },
 
       async logout() {

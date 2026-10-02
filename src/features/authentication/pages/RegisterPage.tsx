@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { LockKeyhole, Mail, User, UserPlus } from 'lucide-react'
@@ -9,6 +9,7 @@ import Card from '../../../components/ui/Card.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
 import { toApiError } from '../../../services/apiClient.ts'
+import { PLAN_CHECKOUT_URL } from '../../subscription/planCheckout.ts'
 
 const registerSchema = z
   .object({
@@ -26,7 +27,6 @@ const registerSchema = z
 type RegisterFields = Partial<Record<'name' | 'lastName' | 'email' | 'password' | 'confirmPassword', string>>
 
 export default function RegisterPage() {
-  const navigate = useNavigate()
   const register = useAuthenticationStore((state) => state.register)
 
   const [form, setForm] = useState({
@@ -64,15 +64,16 @@ export default function RegisterPage() {
 
     setSubmitting(true)
     try {
-      // register já faz o auto-login na store
+      // Sem auto-login: cria a conta e leva direto pro CHECKOUT (pagamento).
+      // Após pagar, o usuário é redirecionado para o login (assinatura ativa).
       const user = await register({
         name: form.name,
         lastName: form.lastName,
         email: form.email,
         password: form.password,
       })
-      toast.success(`Conta criada, ${user.name}! Enviamos um email de boas-vindas.`)
-      navigate('/dashboard', { replace: true })
+      toast.success(`Conta criada, ${user.name}! Agora ative sua assinatura para acessar.`)
+      window.location.href = PLAN_CHECKOUT_URL
     } catch (error) {
       const apiError = toApiError(error)
       setFormError(apiError.message)
@@ -86,7 +87,7 @@ export default function RegisterPage() {
     <Card className="p-6 sm:p-8">
       <h2 className="text-xl font-bold text-ink">Criar nova conta</h2>
       <p className="mt-1 text-sm text-muted">
-        Comece grátis — conecte seus grupos e automatize suas ofertas.
+        Crie sua conta e ative o plano para liberar o acesso à plataforma.
       </p>
 
       <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
