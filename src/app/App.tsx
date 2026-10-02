@@ -1,20 +1,11 @@
 import { useEffect } from 'react'
 import { BrowserRouter } from 'react-router-dom'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from 'sonner'
 import AppRoutes from './routes.tsx'
+import { queryClient } from './queryClient.ts'
 import { SessionGate } from '../components/RouteGuards.tsx'
 import { useAuthenticationStore } from '../stores/authenticationStore.ts'
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      refetchOnWindowFocus: false,
-      staleTime: 30_000,
-    },
-  },
-})
 
 export default function App() {
   const accessToken = useAuthenticationStore((state) => state.accessToken)

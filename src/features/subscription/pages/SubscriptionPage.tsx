@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { safeExternalUrl } from '../../../utils/urlSafety.ts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
@@ -19,6 +20,7 @@ import { planApi } from '../../../services/planApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { formatBRL, formatDate } from '../../../utils/format.ts'
 import { isPlanLess } from '../../../types/plan.ts'
+import { useSubscriptionCheckout } from '../../../hooks/useSubscriptionCheckout.ts'
 
 // ============================================================================
 // Minha Assinatura — referência FRONT/docs/002.png.
@@ -29,9 +31,6 @@ import { isPlanLess } from '../../../types/plan.ts'
 
 // Suporte — placeholder até definir o número oficial do produto
 const SUPPORT_WHATSAPP = '5500000000000'
-
-// Checkout HOSPEDADO do PLANO (link fixo — sem env; compras via checkout da PerfectPay).
-const PLAN_CHECKOUT_URL = 'https://checkout.perfectpay.com.br/pay/PPU38CQGJPS'
 
 type StatusVariant = 'success' | 'danger' | 'warning' | 'info' | 'neutral'
 
@@ -58,6 +57,8 @@ export default function SubscriptionPage() {
     queryKey: ['subscription'],
     queryFn: planApi.getMySubscription,
   })
+  const { data: checkout } = useSubscriptionCheckout()
+  const checkoutUrl = safeExternalUrl(checkout?.checkoutUrl)
   const cancel = useMutation({
     mutationFn: () => planApi.cancel(),
     onSuccess: (result) => {
@@ -97,7 +98,7 @@ export default function SubscriptionPage() {
           <div>
             <p className="text-sm font-semibold text-ink">Você ainda não tem um plano ativo</p>
             <p className="mt-0.5 text-sm text-muted">
-              Assine para liberar os recursos: conexões de WhatsApp, grupos de envio, automações e IA. O plano
+              Assine para liberar os recursos: conexões de WhatsApp, grupos de envio e automações. O plano
               inclui <strong>1 número</strong> de WhatsApp; números extras podem ser adicionados à parte.
             </p>
           </div>
@@ -221,9 +222,9 @@ export default function SubscriptionPage() {
                         <td className="py-3">
                           {item.invoiceUrl ? (
                             <a
-                              href={item.invoiceUrl}
+                              href={safeExternalUrl(item.invoiceUrl)}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               className="font-semibold text-primary hover:underline"
                             >
                               Ver Fatura
@@ -240,12 +241,14 @@ export default function SubscriptionPage() {
             )}
 
             <div className="mt-5 flex flex-wrap gap-3">
-              <a href={PLAN_CHECKOUT_URL} target="_blank" rel="noreferrer">
-                <Button variant="primary">
-                  <CreditCard className="size-4" aria-hidden />
-                  {subscription?.planNickname ? 'Alterar assinatura' : 'Assinar agora'}
-                </Button>
-              </a>
+              {checkoutUrl && (
+                <a href={checkoutUrl} target="_blank" rel="noopener noreferrer">
+                  <Button variant="primary">
+                    <CreditCard className="size-4" aria-hidden />
+                    {subscription?.planNickname ? 'Alterar assinatura' : 'Assinar agora'}
+                  </Button>
+                </a>
+              )}
               {subscription?.subscriptionId && !subscription.cancelAtPeriodEnd && (
                 <Button
                   variant="outline"
@@ -281,7 +284,7 @@ export default function SubscriptionPage() {
           <a
             href={`https://wa.me/${SUPPORT_WHATSAPP}`}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="mt-5 block"
           >
             <Button variant="success" fullWidth>

@@ -24,13 +24,14 @@ export const authenticationApi = {
     return response.data.data
   },
 
-  async verifyEmail(code: string): Promise<IUser> {
-    const response = await apiClient.post<ApiSuccess<IUser>>('/user/verify-email', { code })
+  // Público: verificação de e-mail no cadastro (antes do checkout).
+  async verifyEmail(email: string, code: string): Promise<IUser> {
+    const response = await apiClient.post<ApiSuccess<IUser>>('/user/verify-email', { email, code })
     return response.data.data
   },
 
-  async resendVerification(): Promise<{ message: string }> {
-    const response = await apiClient.post<ApiSuccess<{ message: string }>>('/user/resend-verification')
+  async resendVerification(email: string): Promise<{ message: string }> {
+    const response = await apiClient.post<ApiSuccess<{ message: string }>>('/user/resend-verification', { email })
     return response.data.data
   },
 

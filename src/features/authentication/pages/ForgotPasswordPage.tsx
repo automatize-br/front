@@ -11,7 +11,7 @@ import { authenticationApi } from '../../../services/authenticationApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 
 const forgotSchema = z.object({
-  email: z.string().email('Informe um email válido'),
+  email: z.string().email('Informe um e-mail válido'),
 })
 
 export default function ForgotPasswordPage() {
@@ -35,7 +35,7 @@ export default function ForgotPasswordPage() {
       await authenticationApi.forgotPassword(email)
       // A API responde igual exista ou não a conta (anti enumeração)
       setSent(true)
-      toast.success('Se o email estiver cadastrado, o código foi enviado.')
+      toast.success('Se o e-mail estiver cadastrado, o código foi enviado.')
     } catch (error) {
       toast.error(toApiError(error).message)
     } finally {
@@ -49,7 +49,7 @@ export default function ForgotPasswordPage() {
         <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-success/10 text-success">
           <MailCheck className="size-7" aria-hidden />
         </span>
-        <h2 className="mt-4 text-xl font-bold text-ink">Verifique seu email</h2>
+        <h2 className="mt-4 text-xl font-bold text-ink">Verifique seu e-mail</h2>
         <p className="mt-2 text-sm text-muted">
           Se <span className="font-semibold text-ink">{email}</span> estiver
           cadastrado, enviamos um código de verificação de 6 caracteres. Ele
@@ -79,12 +79,12 @@ export default function ForgotPasswordPage() {
     <Card className="p-6 sm:p-8">
       <h2 className="text-xl font-bold text-ink">Recuperar senha</h2>
       <p className="mt-1 text-sm text-muted">
-        Informe seu email e enviaremos um código de verificação.
+        Informe seu e-mail e enviaremos um código de verificação.
       </p>
 
       <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
         <InputField
-          label="Email"
+          label="E-mail"
           type="email"
           placeholder="voce@exemplo.com"
           autoComplete="email"

@@ -7,7 +7,8 @@ import type { ApiFailure, NormalizedApiError } from '../types/api.ts'
 // Base: VITE_API_URL (produção) ou proxy do Vite '/api' → localhost:2222 (dev)
 export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1'
 
-const apiClient = axios.create({ baseURL: API_BASE_URL })
+// timeout evita requisições penduradas (rede lenta/instável) travando a UI
+const apiClient = axios.create({ baseURL: API_BASE_URL, timeout: 15_000 })
 
 // Attach do Bearer token em toda requisição
 apiClient.interceptors.request.use((config) => {
@@ -26,6 +27,7 @@ export function toApiError(error: unknown): NormalizedApiError {
     message: data?.message || axiosError?.message || 'Unexpected error',
     status: axiosError?.response?.status ?? 0,
     code: data?.code ?? 'UNKNOWN',
+    ...(data?.emailSent !== undefined ? { emailSent: data.emailSent } : {}),
   }
 }
 
@@ -39,7 +41,7 @@ async function refreshSession(): Promise<string | null> {
       const { refreshToken, setTokens, clearSession } = useAuthenticationStore.getState()
       if (!refreshToken) return null
       try {
-        const response = await axios.post(`${API_BASE_URL}/user/refresh`, { refreshToken })
+        const response = await axios.post(`${API_BASE_URL}/user/refresh`, { refreshToken }, { timeout: 15_000 })
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const tokens = (response.data as any)?.data as { accessToken?: string; refreshToken?: string } | undefined
         if (!tokens?.accessToken || !tokens?.refreshToken) return null

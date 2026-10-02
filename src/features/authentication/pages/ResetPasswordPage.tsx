@@ -12,7 +12,7 @@ import { toApiError } from '../../../services/apiClient.ts'
 
 const resetSchema = z
   .object({
-    email: z.string().email('Informe um email válido'),
+    email: z.string().email('Informe um e-mail válido'),
     token: z.string().length(6, 'O código tem 6 caracteres'),
     newPassword: z.string().min(6, 'A senha deve ter pelo menos 6 caracteres'),
     confirmPassword: z.string().min(1, 'Confirme a nova senha'),
@@ -47,13 +47,13 @@ export default function ResetPasswordPage() {
   async function handleResendCode() {
     const validation = z.string().email().safeParse(form.email)
     if (!validation.success) {
-      toast.error('Informe o email para reenviar o código')
+      toast.error('Informe o e-mail para reenviar o código')
       return
     }
     setResending(true)
     try {
       await authenticationApi.forgotPassword(form.email)
-      toast.success('Se o email estiver cadastrado, um novo código foi enviado.')
+      toast.success('Se o e-mail estiver cadastrado, um novo código foi enviado.')
     } catch (error) {
       toast.error(toApiError(error).message)
     } finally {
@@ -97,13 +97,13 @@ export default function ResetPasswordPage() {
     <Card className="p-6 sm:p-8">
       <h2 className="text-xl font-bold text-ink">Redefinir senha</h2>
       <p className="mt-1 text-sm text-muted">
-        Informe o código de 6 caracteres enviado para o seu email e defina a
+        Informe o código de 6 caracteres enviado para o seu e-mail e defina a
         nova senha.
       </p>
 
       <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
         <InputField
-          label="Email"
+          label="E-mail"
           type="email"
           placeholder="voce@exemplo.com"
           autoComplete="email"

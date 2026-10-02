@@ -1,20 +1,24 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { z } from 'zod'
-import { LockKeyhole, Mail, User, UserPlus } from 'lucide-react'
+import { CheckCircle2, CreditCard, LockKeyhole, Mail, ShieldCheck, User, UserPlus } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import InputField from '../../../components/ui/Input.tsx'
+import { authenticationApi } from '../../../services/authenticationApi.ts'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
 import { toApiError } from '../../../services/apiClient.ts'
+import { useSubscriptionCheckout } from '../../../hooks/useSubscriptionCheckout.ts'
+import { safeExternalUrl } from '../../../utils/urlSafety.ts'
 
 const registerSchema = z
   .object({
     name: z.string().min(2, 'Informe seu nome'),
     lastName: z.string().min(2, 'Informe seu sobrenome'),
-    email: z.string().email('Informe um email válido'),
+    email: z.string().email('Informe um e-mail válido'),
     password: z.string().min(6, 'A senha deve ter pelo menos 6 caracteres'),
     confirmPassword: z.string().min(1, 'Confirme a senha'),
   })
@@ -26,8 +30,9 @@ const registerSchema = z
 type RegisterFields = Partial<Record<'name' | 'lastName' | 'email' | 'password' | 'confirmPassword', string>>
 
 export default function RegisterPage() {
-  const navigate = useNavigate()
   const register = useAuthenticationStore((state) => state.register)
+  const { data: checkout } = useSubscriptionCheckout()
+  const checkoutUrl = safeExternalUrl(checkout?.checkoutUrl)
 
   const [form, setForm] = useState({
     name: '',
@@ -39,6 +44,31 @@ export default function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState<RegisterFields>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  // Após criar a conta, mostramos a tela de "ativação" (intersticial): primeiro
+  // CONFIRMAR O E-MAIL (obrigatório p/ liberar a concessão) e depois o checkout.
+  const [createdEmail, setCreatedEmail] = useState<string | null>(null)
+  const [emailConfirmed, setEmailConfirmed] = useState(false)
+  const [verifyCode, setVerifyCode] = useState('')
+
+  const verify = useMutation({
+    mutationFn: () => authenticationApi.verifyEmail(createdEmail ?? '', verifyCode.trim()),
+    onSuccess: () => {
+      setEmailConfirmed(true)
+      toast.success('E-mail confirmado!')
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
+  const [resendCooldown, setResendCooldown] = useState(false)
+  const resend = useMutation({
+    mutationFn: () => authenticationApi.resendVerification(createdEmail ?? ''),
+    onSuccess: (result) => {
+      toast.success(result.message)
+      setResendCooldown(true)
+      window.setTimeout(() => setResendCooldown(false), 60_000)
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
 
   function update(field: keyof typeof form, value: string) {
     setForm((current) => ({ ...current, [field]: value }))
@@ -64,15 +94,15 @@ export default function RegisterPage() {
 
     setSubmitting(true)
     try {
-      // register já faz o auto-login na store
-      const user = await register({
+      // Sem auto-login: cria a conta e mostra a tela de ativação (intersticial),
+      // que leva ao CHECKOUT. Só entra após a assinatura ficar ativa.
+      await register({
         name: form.name,
         lastName: form.lastName,
         email: form.email,
         password: form.password,
       })
-      toast.success(`Conta criada, ${user.name}! Enviamos um email de boas-vindas.`)
-      navigate('/dashboard', { replace: true })
+      setCreatedEmail(form.email.trim())
     } catch (error) {
       const apiError = toApiError(error)
       setFormError(apiError.message)
@@ -82,11 +112,79 @@ export default function RegisterPage() {
     }
   }
 
+  // Intersticial pós-cadastro: confirmar e-mail (obrigatório) → ativar assinatura → login
+  if (createdEmail) {
+    return (
+      <Card className="p-6 text-center sm:p-8">
+        <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-success/10 text-success">
+          {emailConfirmed ? <ShieldCheck className="size-6" aria-hidden /> : <CheckCircle2 className="size-6" aria-hidden />}
+        </span>
+
+        {emailConfirmed ? (
+          <>
+            <h2 className="mt-4 text-xl font-bold text-ink">E-mail confirmado!</h2>
+            <p className="mt-2 text-sm text-muted">
+              Tudo pronto. Para acessar a plataforma, ative sua assinatura.
+            </p>
+            <div className="mt-6 space-y-3">
+              {checkoutUrl ? (
+                <a href={checkoutUrl} target="_blank" rel="noopener noreferrer" className="block">
+                  <Button size="lg" fullWidth>
+                    <CreditCard className="size-4" aria-hidden />
+                    Ir para o pagamento
+                  </Button>
+                </a>
+              ) : (
+                <p className="text-xs text-muted">Checkout indisponível no momento. Tente novamente mais tarde.</p>
+              )}
+              <Link to="/login" className="block text-sm font-semibold text-primary hover:underline">
+                Já ativei — entrar
+              </Link>
+            </div>
+          </>
+        ) : (
+          <>
+            <h2 className="mt-4 text-xl font-bold text-ink">Confirme seu e-mail</h2>
+            <p className="mt-2 text-sm text-muted">
+              Enviamos um código de 6 caracteres para <strong className="text-ink">{createdEmail}</strong>.
+              Confirme para continuar.
+            </p>
+            <div className="mt-5 flex items-center justify-center gap-2">
+              <input
+                value={verifyCode}
+                onChange={(event) => setVerifyCode(event.target.value.toUpperCase())}
+                placeholder="Código"
+                maxLength={6}
+                inputMode="text"
+                className="h-11 w-32 rounded-lg border border-line-strong bg-surface px-3 text-center text-sm font-semibold tracking-widest text-ink outline-none focus:border-primary"
+              />
+              <Button
+                loading={verify.isPending}
+                disabled={verifyCode.trim().length !== 6}
+                onClick={() => verify.mutate()}
+              >
+                Confirmar
+              </Button>
+            </div>
+            <button
+              type="button"
+              className="mt-4 text-sm font-medium text-primary hover:underline disabled:opacity-60"
+              disabled={resend.isPending || resendCooldown}
+              onClick={() => resend.mutate()}
+            >
+              {resendCooldown ? 'Aguarde para reenviar…' : 'Reenviar código'}
+            </button>
+          </>
+        )}
+      </Card>
+    )
+  }
+
   return (
     <Card className="p-6 sm:p-8">
       <h2 className="text-xl font-bold text-ink">Criar nova conta</h2>
       <p className="mt-1 text-sm text-muted">
-        Comece grátis — conecte seus grupos e automatize suas ofertas.
+        Crie sua conta e ative o plano para liberar o acesso à plataforma.
       </p>
 
       <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
@@ -112,7 +210,7 @@ export default function RegisterPage() {
         </div>
 
         <InputField
-          label="Email"
+          label="E-mail"
           type="email"
           placeholder="voce@exemplo.com"
           autoComplete="email"

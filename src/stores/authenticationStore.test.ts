@@ -47,20 +47,22 @@ describe('authenticationStore', () => {
     expect(state.sessionStatus).toBe('authenticated')
   })
 
-  it('register faz auto-login após o cadastro', async () => {
+  it('register NÃO faz auto-login (usuário precisa assinar antes de entrar)', async () => {
     mockedApi.register.mockResolvedValue(USER as never)
-    mockedApi.login.mockResolvedValue({ user: USER, accessToken: 'a2', refreshToken: 'r2' } as never)
 
-    await useAuthenticationStore.getState().register({
+    const user = await useAuthenticationStore.getState().register({
       name: 'Ana',
       lastName: 'Silva',
       email: 'ana@example.com',
       password: 'senha123',
     })
 
+    expect(user).toEqual(USER)
     expect(mockedApi.register).toHaveBeenCalledTimes(1)
-    expect(mockedApi.login).toHaveBeenCalledWith({ email: 'ana@example.com', password: 'senha123' })
-    expect(useAuthenticationStore.getState().sessionStatus).toBe('authenticated')
+    expect(mockedApi.login).not.toHaveBeenCalled()
+    const state = useAuthenticationStore.getState()
+    expect(state.accessToken).toBeNull()
+    expect(state.sessionStatus).not.toBe('authenticated')
   })
 
   it('logout limpa a sessão e envia o refresh token ao backend', async () => {

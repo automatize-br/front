@@ -9,7 +9,7 @@ export const TEMPLATE_VARIABLES = [
   { name: 'product.discountPercentage', label: 'Percentual de Desconto', token: '{{product.discountPercentage}}' },
   { name: 'product.affiliateUrl', label: 'Link do Produto', token: '{{product.affiliateUrl}}' },
   { name: 'product.coupon', label: 'Cupom', token: '{{product.coupon}}' },
-  { name: 'cta_ia', label: 'CTA da IA', token: '{{cta_ia}}' },
+  { name: 'cta_ia', label: 'CTA dinâmica', token: '{{cta_ia}}' },
 ] as const
 
 export interface IMessageTemplate {
