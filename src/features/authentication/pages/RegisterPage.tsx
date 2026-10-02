@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { z } from 'zod'
-import { LockKeyhole, Mail, User, UserPlus } from 'lucide-react'
+import { CheckCircle2, CreditCard, LockKeyhole, Mail, User, UserPlus } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import InputField from '../../../components/ui/Input.tsx'
@@ -39,6 +39,9 @@ export default function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState<RegisterFields>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  // Após criar a conta, mostramos a tela de "ativação" (intersticial) com o
+  // caminho para o checkout e para o login.
+  const [createdEmail, setCreatedEmail] = useState<string | null>(null)
 
   function update(field: keyof typeof form, value: string) {
     setForm((current) => ({ ...current, [field]: value }))
@@ -64,16 +67,15 @@ export default function RegisterPage() {
 
     setSubmitting(true)
     try {
-      // Sem auto-login: cria a conta e leva direto pro CHECKOUT (pagamento).
-      // Após pagar, o usuário é redirecionado para o login (assinatura ativa).
-      const user = await register({
+      // Sem auto-login: cria a conta e mostra a tela de ativação (intersticial),
+      // que leva ao CHECKOUT. Só entra após a assinatura ficar ativa.
+      await register({
         name: form.name,
         lastName: form.lastName,
         email: form.email,
         password: form.password,
       })
-      toast.success(`Conta criada, ${user.name}! Agora ative sua assinatura para acessar.`)
-      window.location.href = PLAN_CHECKOUT_URL
+      setCreatedEmail(form.email.trim())
     } catch (error) {
       const apiError = toApiError(error)
       setFormError(apiError.message)
@@ -81,6 +83,34 @@ export default function RegisterPage() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  // Intersticial pós-cadastro: conta criada → ativar assinatura (checkout) → login
+  if (createdEmail) {
+    return (
+      <Card className="p-6 text-center sm:p-8">
+        <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-success/10 text-success">
+          <CheckCircle2 className="size-6" aria-hidden />
+        </span>
+        <h2 className="mt-4 text-xl font-bold text-ink">Conta criada!</h2>
+        <p className="mt-2 text-sm text-muted">
+          Enviamos um e-mail de confirmação para <strong className="text-ink">{createdEmail}</strong>. Para
+          acessar a plataforma, ative sua assinatura.
+        </p>
+
+        <div className="mt-6 space-y-3">
+          <a href={PLAN_CHECKOUT_URL} target="_blank" rel="noreferrer" className="block">
+            <Button size="lg" fullWidth>
+              <CreditCard className="size-4" aria-hidden />
+              Ir para o pagamento
+            </Button>
+          </a>
+          <Link to="/login" className="block text-sm font-semibold text-primary hover:underline">
+            Já ativei — entrar
+          </Link>
+        </div>
+      </Card>
+    )
   }
 
   return (
