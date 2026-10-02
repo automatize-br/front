@@ -101,6 +101,11 @@ export const adminApi = {
     return response.data.data
   },
 
+  async syncCatalogPlans(): Promise<{ synced: number; linked: number }> {
+    const response = await apiClient.post<ApiSuccess<{ synced: number; linked: number }>>('/admin/catalog/plans/sync')
+    return response.data.data
+  },
+
   async updateCatalogProduct(productCode: string, patch: IAdminCatalogPatch): Promise<IAdminCatalogProduct> {
     const response = await apiClient.patch<ApiSuccess<IAdminCatalogProduct>>(
       `/admin/catalog/products/${encodeURIComponent(productCode)}`,

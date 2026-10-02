@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Pencil, Star } from 'lucide-react'
+import { Pencil, RefreshCw, Star } from 'lucide-react'
 
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
@@ -12,6 +12,7 @@ import Modal from '../../../components/ui/Modal.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
 import Table, { tableCellClass, tableHeadClass, tableRowClass } from '../../../components/ui/Table.tsx'
+import { adminApi } from '../../../services/adminApi.ts'
 import { planApi } from '../../../services/planApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { formatBRL } from '../../../utils/format.ts'
@@ -89,6 +90,15 @@ export default function AdminPlansPage() {
     onError,
   })
 
+  const syncPlans = useMutation({
+    mutationFn: adminApi.syncCatalogPlans,
+    onSuccess: (result) => {
+      invalidate()
+      toast.success(`Planos sincronizados (${result.synced} produto(s), ${result.linked} link(s) preenchido(s)).`)
+    },
+    onError,
+  })
+
   const setSubscription = useMutation({
     mutationFn: (planId: string) => planApi.setPlanSubscription(planId),
     onSuccess: () => {
@@ -148,11 +158,18 @@ export default function AdminPlansPage() {
 
   return (
     <div className="space-y-4">
-      <Card className="p-4">
-        <h2 className="text-sm font-bold text-ink">Planos</h2>
-        <p className="mt-0.5 text-xs text-muted">
-          O plano define os RECURSOS do usuário. Desativar um plano o remove de qualquer exibição (não afeta quem já o possui).
-        </p>
+      <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <div>
+          <h2 className="text-sm font-bold text-ink">Planos</h2>
+          <p className="mt-0.5 text-xs text-muted">
+            O plano define os RECURSOS do usuário. Edite o plano para definir o <strong>link de checkout</strong> da assinatura,
+            ou use "Sincronizar planos" para puxá-lo da API.
+          </p>
+        </div>
+        <Button loading={syncPlans.isPending} onClick={() => syncPlans.mutate()}>
+          <RefreshCw className="mr-1.5 size-4" aria-hidden />
+          Sincronizar planos
+        </Button>
       </Card>
 
       <Card className="p-4">
@@ -184,9 +201,17 @@ export default function AdminPlansPage() {
               {plans.map((plan) => (
                 <tr key={plan.planId} className={tableRowClass}>
                   <td className={tableCellClass}>
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-ink">{plan.name}</span>
-                      {plan.highlight && <Badge variant="info">destaque</Badge>}
+                    <div className="flex flex-col">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-ink">{plan.name}</span>
+                        {plan.highlight && <Badge variant="info">destaque</Badge>}
+                      </div>
+                      <span
+                        className={`truncate text-[11px] ${plan.checkoutUrl ? 'text-muted' : 'text-warning'}`}
+                        title={plan.checkoutUrl ?? undefined}
+                      >
+                        {plan.checkoutUrl ?? 'sem link de checkout'}
+                      </span>
                     </div>
                   </td>
                   <td className={`${tableCellClass} text-xs text-muted`}>{PLAN_LABELS[plan.nickname] ?? plan.nickname}</td>

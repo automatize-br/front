@@ -18,7 +18,7 @@ export default function VerifyEmailBanner() {
   const [code, setCode] = useState('')
 
   const verify = useMutation({
-    mutationFn: (value: string) => authenticationApi.verifyEmail(value),
+    mutationFn: (value: string) => authenticationApi.verifyEmail(user?.email ?? '', value),
     onSuccess: (updated) => {
       setUser(updated)
       toast.success('E-mail confirmado!')
@@ -27,7 +27,7 @@ export default function VerifyEmailBanner() {
   })
 
   const resend = useMutation({
-    mutationFn: () => authenticationApi.resendVerification(),
+    mutationFn: () => authenticationApi.resendVerification(user?.email ?? ''),
     onSuccess: (result) => toast.success(result.message),
     onError: (error) => toast.error(toApiError(error).message),
   })
