@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { safeExternalUrl } from '../../../utils/urlSafety.ts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
@@ -219,9 +220,9 @@ export default function SubscriptionPage() {
                         <td className="py-3">
                           {item.invoiceUrl ? (
                             <a
-                              href={item.invoiceUrl}
+                              href={safeExternalUrl(item.invoiceUrl)}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               className="font-semibold text-primary hover:underline"
                             >
                               Ver Fatura
@@ -238,7 +239,7 @@ export default function SubscriptionPage() {
             )}
 
             <div className="mt-5 flex flex-wrap gap-3">
-              <a href={PLAN_CHECKOUT_URL} target="_blank" rel="noreferrer">
+              <a href={PLAN_CHECKOUT_URL} target="_blank" rel="noopener noreferrer">
                 <Button variant="primary">
                   <CreditCard className="size-4" aria-hidden />
                   {subscription?.planNickname ? 'Alterar assinatura' : 'Assinar agora'}
@@ -279,7 +280,7 @@ export default function SubscriptionPage() {
           <a
             href={`https://wa.me/${SUPPORT_WHATSAPP}`}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="mt-5 block"
           >
             <Button variant="success" fullWidth>

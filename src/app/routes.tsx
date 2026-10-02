@@ -1,84 +1,102 @@
+import { Suspense, lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { GuestRoute, ProtectedRoute } from '../components/RouteGuards.tsx'
 import AuthLayout from '../layouts/AuthLayout.tsx'
 import DashboardLayout from '../layouts/DashboardLayout.tsx'
-import LoginPage from '../features/authentication/pages/LoginPage.tsx'
-import RegisterPage from '../features/authentication/pages/RegisterPage.tsx'
-import ForgotPasswordPage from '../features/authentication/pages/ForgotPasswordPage.tsx'
-import ResetPasswordPage from '../features/authentication/pages/ResetPasswordPage.tsx'
-import DashboardPage from '../features/dashboard/pages/DashboardPage.tsx'
-import AccountPage from '../features/account/pages/AccountPage.tsx'
-import SettingsHubPage from '../features/settings/pages/SettingsHubPage.tsx'
-import PlatformsPage from '../features/settings/pages/PlatformsPage.tsx'
-import AutomaticDispatchPage from '../features/settings/pages/AutomaticDispatchPage.tsx'
-import AutomationGroupPage from '../features/settings/pages/AutomationGroupPage.tsx'
-import SubscriptionPage from '../features/subscription/pages/SubscriptionPage.tsx'
-import StorePage from '../features/store/pages/StorePage.tsx'
-import ShowcasesPage from '../features/showcases/pages/ShowcasesPage.tsx'
-import MetricsPage from '../features/metrics/pages/MetricsPage.tsx'
-import AutomationsPage from '../features/automations/pages/AutomationsPage.tsx'
-import DocumentationPage from '../features/documentation/pages/DocumentationPage.tsx'
-import ReferralPage from '../features/referral/pages/ReferralPage.tsx'
-import PurchasesPage from '../features/store/pages/PurchasesPage.tsx'
-import LinkConversionPage from '../features/link-conversion/pages/LinkConversionPage.tsx'
-import ProductsPage from '../features/products/pages/ProductsPage.tsx'
-import OffersPage from '../features/offers/pages/OffersPage.tsx'
-import AutomaticOffersPage from '../features/offers/pages/AutomaticOffersPage.tsx'
-import SegmentsPage from '../features/segments/pages/SegmentsPage.tsx'
-import WhatsAppPage from '../features/whatsapp/pages/WhatsAppPage.tsx'
-import SendingGroupsPage from '../features/groups/pages/SendingGroupsPage.tsx'
-import MonitoringGroupsPage from '../features/groups/pages/MonitoringGroupsPage.tsx'
-import TemplatesPage from '../features/templates/pages/TemplatesPage.tsx'
-import MessagesPage from '../features/messages/pages/MessagesPage.tsx'
-import SchedulesPage from '../features/schedules/pages/SchedulesPage.tsx'
-import NotFoundPage from '../pages/NotFoundPage.tsx'
+
+// Code-splitting por rota: cada página vira um chunk sob demanda, reduzindo o
+// bundle inicial (antes: um único chunk de ~740 kB).
+const LoginPage = lazy(() => import('../features/authentication/pages/LoginPage.tsx'))
+const RegisterPage = lazy(() => import('../features/authentication/pages/RegisterPage.tsx'))
+const ForgotPasswordPage = lazy(() => import('../features/authentication/pages/ForgotPasswordPage.tsx'))
+const ResetPasswordPage = lazy(() => import('../features/authentication/pages/ResetPasswordPage.tsx'))
+const DashboardPage = lazy(() => import('../features/dashboard/pages/DashboardPage.tsx'))
+const AccountPage = lazy(() => import('../features/account/pages/AccountPage.tsx'))
+const SettingsHubPage = lazy(() => import('../features/settings/pages/SettingsHubPage.tsx'))
+const PlatformsPage = lazy(() => import('../features/settings/pages/PlatformsPage.tsx'))
+const AutomaticDispatchPage = lazy(() => import('../features/settings/pages/AutomaticDispatchPage.tsx'))
+const AutomationGroupPage = lazy(() => import('../features/settings/pages/AutomationGroupPage.tsx'))
+const SubscriptionPage = lazy(() => import('../features/subscription/pages/SubscriptionPage.tsx'))
+const StorePage = lazy(() => import('../features/store/pages/StorePage.tsx'))
+const ShowcasesPage = lazy(() => import('../features/showcases/pages/ShowcasesPage.tsx'))
+const MetricsPage = lazy(() => import('../features/metrics/pages/MetricsPage.tsx'))
+const AutomationsPage = lazy(() => import('../features/automations/pages/AutomationsPage.tsx'))
+const DocumentationPage = lazy(() => import('../features/documentation/pages/DocumentationPage.tsx'))
+const ReferralPage = lazy(() => import('../features/referral/pages/ReferralPage.tsx'))
+const PurchasesPage = lazy(() => import('../features/store/pages/PurchasesPage.tsx'))
+const LinkConversionPage = lazy(() => import('../features/link-conversion/pages/LinkConversionPage.tsx'))
+const ProductsPage = lazy(() => import('../features/products/pages/ProductsPage.tsx'))
+const OffersPage = lazy(() => import('../features/offers/pages/OffersPage.tsx'))
+const AutomaticOffersPage = lazy(() => import('../features/offers/pages/AutomaticOffersPage.tsx'))
+const SegmentsPage = lazy(() => import('../features/segments/pages/SegmentsPage.tsx'))
+const WhatsAppPage = lazy(() => import('../features/whatsapp/pages/WhatsAppPage.tsx'))
+const SendingGroupsPage = lazy(() => import('../features/groups/pages/SendingGroupsPage.tsx'))
+const MonitoringGroupsPage = lazy(() => import('../features/groups/pages/MonitoringGroupsPage.tsx'))
+const TemplatesPage = lazy(() => import('../features/templates/pages/TemplatesPage.tsx'))
+const MessagesPage = lazy(() => import('../features/messages/pages/MessagesPage.tsx'))
+const SchedulesPage = lazy(() => import('../features/schedules/pages/SchedulesPage.tsx'))
+const NotFoundPage = lazy(() => import('../pages/NotFoundPage.tsx'))
+
+function PageFallback() {
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center">
+      <span
+        className="size-8 animate-spin rounded-full border-2 border-primary border-t-transparent"
+        role="status"
+        aria-label="Carregando"
+      />
+    </div>
+  )
+}
 
 export default function AppRoutes() {
   return (
-    <Routes>
-      {/* Público (redireciona para /dashboard se autenticado) */}
-      <Route element={<GuestRoute />}>
-        <Route element={<AuthLayout />}>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
+    <Suspense fallback={<PageFallback />}>
+      <Routes>
+        {/* Público (redireciona para /dashboard se autenticado) */}
+        <Route element={<GuestRoute />}>
+          <Route element={<AuthLayout />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+          </Route>
         </Route>
-      </Route>
 
-      {/* Protegido (redireciona para /login sem sessão) */}
-      <Route element={<ProtectedRoute />}>
-        <Route element={<DashboardLayout />}>
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/account" element={<AccountPage />} />
-          <Route path="/settings" element={<SettingsHubPage />} />
-          <Route path="/settings/platforms" element={<PlatformsPage />} />
-          <Route path="/settings/templates" element={<TemplatesPage />} />
-          <Route path="/settings/automatic-dispatch" element={<AutomaticDispatchPage />} />
-          <Route path="/settings/automation-group" element={<AutomationGroupPage />} />
-          <Route path="/subscription" element={<SubscriptionPage />} />
-          <Route path="/store" element={<StorePage />} />
-          <Route path="/showcases" element={<ShowcasesPage />} />
-          <Route path="/metrics" element={<MetricsPage />} />
-          <Route path="/automations" element={<AutomationsPage />} />
-          <Route path="/documentation" element={<DocumentationPage />} />
-          <Route path="/referral" element={<ReferralPage />} />
-          <Route path="/minhas-compras" element={<PurchasesPage />} />
-          <Route path="/link-conversion" element={<LinkConversionPage />} />
-          <Route path="/products" element={<ProductsPage />} />
-          <Route path="/offers" element={<OffersPage />} />
-          <Route path="/offers/automatic" element={<AutomaticOffersPage />} />
-          <Route path="/segments" element={<SegmentsPage />} />
-          <Route path="/whatsapp" element={<WhatsAppPage />} />
-          <Route path="/sending-groups" element={<SendingGroupsPage />} />
-          <Route path="/monitoring-groups" element={<MonitoringGroupsPage />} />
-          <Route path="/messages" element={<MessagesPage />} />
-          <Route path="/schedules" element={<SchedulesPage />} />
+        {/* Protegido (redireciona para /login sem sessão) */}
+        <Route element={<ProtectedRoute />}>
+          <Route element={<DashboardLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/account" element={<AccountPage />} />
+            <Route path="/settings" element={<SettingsHubPage />} />
+            <Route path="/settings/platforms" element={<PlatformsPage />} />
+            <Route path="/settings/templates" element={<TemplatesPage />} />
+            <Route path="/settings/automatic-dispatch" element={<AutomaticDispatchPage />} />
+            <Route path="/settings/automation-group" element={<AutomationGroupPage />} />
+            <Route path="/subscription" element={<SubscriptionPage />} />
+            <Route path="/store" element={<StorePage />} />
+            <Route path="/showcases" element={<ShowcasesPage />} />
+            <Route path="/metrics" element={<MetricsPage />} />
+            <Route path="/automations" element={<AutomationsPage />} />
+            <Route path="/documentation" element={<DocumentationPage />} />
+            <Route path="/referral" element={<ReferralPage />} />
+            <Route path="/minhas-compras" element={<PurchasesPage />} />
+            <Route path="/link-conversion" element={<LinkConversionPage />} />
+            <Route path="/products" element={<ProductsPage />} />
+            <Route path="/offers" element={<OffersPage />} />
+            <Route path="/offers/automatic" element={<AutomaticOffersPage />} />
+            <Route path="/segments" element={<SegmentsPage />} />
+            <Route path="/whatsapp" element={<WhatsAppPage />} />
+            <Route path="/sending-groups" element={<SendingGroupsPage />} />
+            <Route path="/monitoring-groups" element={<MonitoringGroupsPage />} />
+            <Route path="/messages" element={<MessagesPage />} />
+            <Route path="/schedules" element={<SchedulesPage />} />
+          </Route>
         </Route>
-      </Route>
 
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
   )
 }

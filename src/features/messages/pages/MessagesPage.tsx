@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { safeImageUrl } from '../../../utils/urlSafety.ts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { CalendarClock, Eye, Maximize2, Send, Zap } from 'lucide-react'
@@ -66,7 +67,7 @@ function PreviewBubble({ text, image, large = false }: { text: string; image?: s
       }`}
     >
       {image ? (
-        <img src={image} alt="" className={`w-full object-cover ${large ? 'max-h-80' : 'max-h-56'}`} />
+        <img src={safeImageUrl(image)} alt="" className={`w-full object-cover ${large ? 'max-h-80' : 'max-h-56'}`} />
       ) : null}
       <div className="whitespace-pre-wrap break-words px-3 py-2 [overflow-wrap:anywhere]">{text}</div>
     </div>

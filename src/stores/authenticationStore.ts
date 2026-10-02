@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { authenticationApi } from '../services/authenticationApi.ts'
+import { queryClient } from '../app/queryClient.ts'
 import type { IUser, IRegisterPayload } from '../types/user.ts'
 
 // Estado de autenticação centralizado (spec §8): tokens + usuário persistidos
@@ -47,6 +48,8 @@ export const useAuthenticationStore = create<AuthenticationState>()(
           refreshToken: result.refreshToken,
           sessionStatus: 'authenticated',
         })
+        // Sessão nova: descarta qualquer cache da sessão anterior
+        queryClient.clear()
         return result.user
       },
 
@@ -62,6 +65,8 @@ export const useAuthenticationStore = create<AuthenticationState>()(
           await authenticationApi.logout(refreshToken).catch(() => undefined)
         }
         set({ user: null, accessToken: null, refreshToken: null, sessionStatus: 'unauthenticated' })
+        // Não deixa dados do usuário no cache para a próxima sessão
+        queryClient.clear()
       },
 
       setTokens(accessToken, refreshToken) {
@@ -75,6 +80,7 @@ export const useAuthenticationStore = create<AuthenticationState>()(
 
       clearSession() {
         set({ user: null, accessToken: null, refreshToken: null, sessionStatus: 'unauthenticated' })
+        queryClient.clear()
       },
 
       // Valida a sessão persistida no boot (F5): busca /me; se o access expirou
@@ -92,7 +98,7 @@ export const useAuthenticationStore = create<AuthenticationState>()(
             const user = await authenticationApi.me()
             set({ user, sessionStatus: 'authenticated' })
           } catch {
-            set({ user: null, accessToken: null, refreshToken: null, sessionStatus: 'unauthenticated' })
+            get().clearSession()
           } finally {
             validatePromise = null
           }

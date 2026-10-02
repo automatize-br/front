@@ -11,7 +11,7 @@ import { toApiError } from '../../../services/apiClient.ts'
 import { PLAN_CHECKOUT_URL } from '../../subscription/planCheckout.ts'
 
 const loginSchema = z.object({
-  email: z.string().email('Informe um email válido'),
+  email: z.string().email('Informe um e-mail válido'),
   password: z.string().min(6, 'A senha deve ter pelo menos 6 caracteres'),
 })
 
@@ -51,7 +51,7 @@ export default function LoginPage() {
       navigate('/dashboard', { replace: true })
     } catch (error) {
       const apiError = toApiError(error)
-      if (apiError.code === 'PAYMENT_REQUIRED' || apiError.status === 403) {
+      if (apiError.code === 'PAYMENT_REQUIRED') {
         setFormError('Sua assinatura não está ativa. Ative para acessar a plataforma.')
         setNeedsSubscription(true)
         toast.error('Assinatura necessária')
@@ -71,7 +71,7 @@ export default function LoginPage() {
 
       <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
         <InputField
-          label="Email"
+          label="E-mail"
           type="email"
           placeholder="voce@exemplo.com"
           autoComplete="email"
@@ -111,7 +111,7 @@ export default function LoginPage() {
         )}
 
         {needsSubscription && (
-          <a href={PLAN_CHECKOUT_URL} target="_blank" rel="noreferrer" className="block">
+          <a href={PLAN_CHECKOUT_URL} target="_blank" rel="noopener noreferrer" className="block">
             <Button type="button" size="lg" fullWidth>
               Ativar assinatura
             </Button>

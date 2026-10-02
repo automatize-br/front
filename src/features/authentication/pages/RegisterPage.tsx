@@ -15,7 +15,7 @@ const registerSchema = z
   .object({
     name: z.string().min(2, 'Informe seu nome'),
     lastName: z.string().min(2, 'Informe seu sobrenome'),
-    email: z.string().email('Informe um email válido'),
+    email: z.string().email('Informe um e-mail válido'),
     password: z.string().min(6, 'A senha deve ter pelo menos 6 caracteres'),
     confirmPassword: z.string().min(1, 'Confirme a senha'),
   })
@@ -99,7 +99,7 @@ export default function RegisterPage() {
         </p>
 
         <div className="mt-6 space-y-3">
-          <a href={PLAN_CHECKOUT_URL} target="_blank" rel="noreferrer" className="block">
+          <a href={PLAN_CHECKOUT_URL} target="_blank" rel="noopener noreferrer" className="block">
             <Button size="lg" fullWidth>
               <CreditCard className="size-4" aria-hidden />
               Ir para o pagamento
@@ -143,7 +143,7 @@ export default function RegisterPage() {
         </div>
 
         <InputField
-          label="Email"
+          label="E-mail"
           type="email"
           placeholder="voce@exemplo.com"
           autoComplete="email"
