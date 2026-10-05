@@ -49,12 +49,15 @@ export default function AdminUsersPage() {
   const [giftDays, setGiftDays] = useState('30')
   const [detailTarget, setDetailTarget] = useState<IUser | null>(null)
   const [confirm, setConfirm] = useState<{ kind: ConfirmKind; user: IUser } | null>(null)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false)
 
   // Debounce da busca → URL (fonte única da query). Sem setState no efeito.
   useEffect(() => {
     const trimmed = searchInput.trim()
     if (trimmed === search) return
     const timer = setTimeout(() => {
+      clearSelection()
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev)
         if (trimmed) next.set('search', trimmed)
@@ -143,6 +146,45 @@ export default function AdminUsersPage() {
     onError,
   })
 
+  // --- Ações em lote ---------------------------------------------------------
+  function toggleSelect(email: string) {
+    setSelected((current) => {
+      const next = new Set(current)
+      if (next.has(email)) next.delete(email)
+      else next.add(email)
+      return next
+    })
+  }
+  function clearSelection() {
+    setSelected(new Set())
+  }
+  function bulkSummary(results: PromiseSettledResult<unknown>[], verb: string) {
+    const ok = results.filter((result) => result.status === 'fulfilled').length
+    const fail = results.length - ok
+    if (ok === 0) toast.error(`${verb}: falha em todos (${fail}).`)
+    else if (fail > 0) toast.warning(`${verb}: ${ok} ok · ${fail} falha(s).`)
+    else toast.success(`${verb}: ${ok}.`)
+  }
+
+  const bulkActivate = useMutation({
+    mutationFn: (emails: string[]) => Promise.allSettled(emails.map((email) => adminApi.activate(email))),
+    onSuccess: (results) => {
+      invalidate()
+      clearSelection()
+      bulkSummary(results, 'Ativados')
+    },
+  })
+
+  const bulkDeactivate = useMutation({
+    mutationFn: (emails: string[]) => Promise.allSettled(emails.map((email) => adminApi.deactivate(email))),
+    onSuccess: (results) => {
+      invalidate()
+      clearSelection()
+      setBulkConfirmOpen(false)
+      bulkSummary(results, 'Desativados')
+    },
+  })
+
   function openLevel(user: IUser) {
     setLevelTarget(user)
     setLevelValue(user.level)
@@ -150,6 +192,7 @@ export default function AdminUsersPage() {
   }
 
   function changeParam(key: string, value: string) {
+    clearSelection()
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
       if (value) next.set(key, value)
@@ -160,6 +203,7 @@ export default function AdminUsersPage() {
   }
 
   function goToPage(next: number) {
+    clearSelection()
     setSearchParams((prev) => {
       const params = new URLSearchParams(prev)
       params.set('page', String(next))
@@ -170,6 +214,12 @@ export default function AdminUsersPage() {
   const items = data?.items ?? []
   const totalPages = data?.totalPages ?? 0
   const confirmLoading = deactivate.isPending || resetFree.isPending || cancelSub.isPending
+
+  const selectableEmails = items.filter((user) => user.userId !== me?.userId).map((user) => user.email)
+  const allSelected = selectableEmails.length > 0 && selectableEmails.every((email) => selected.has(email))
+  function toggleSelectAll() {
+    setSelected(allSelected ? new Set() : new Set(selectableEmails))
+  }
 
   const confirmTitle =
     confirm?.kind === 'deactivate'
@@ -237,9 +287,55 @@ export default function AdminUsersPage() {
           <EmptyState icon={UserX} title="Nenhum usuário encontrado" description="Ajuste a busca ou os filtros." />
         ) : (
           <>
+            {selected.size > 0 ? (
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2">
+                <span role="status" aria-live="polite" className="text-sm text-ink">
+                  {selected.size} selecionado(s)
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="md"
+                    variant="outline"
+                    loading={bulkActivate.isPending}
+                    disabled={bulkDeactivate.isPending}
+                    onClick={() => bulkActivate.mutate([...selected])}
+                  >
+                    Ativar
+                  </Button>
+                  <Button
+                    size="md"
+                    variant="outline"
+                    className="border-danger text-danger hover:bg-danger/5"
+                    loading={bulkDeactivate.isPending}
+                    disabled={bulkActivate.isPending}
+                    onClick={() => setBulkConfirmOpen(true)}
+                  >
+                    Desativar
+                  </Button>
+                  <Button size="md" variant="ghost" onClick={clearSelection}>
+                    Limpar
+                  </Button>
+                </div>
+              </div>
+            ) : null}
             <Table>
               <thead className={tableHeadClass}>
                 <tr>
+                  <th className="py-2 pr-4 text-left">
+                    <input
+                      type="checkbox"
+                      aria-label="Selecionar todos"
+                      checked={allSelected}
+                      disabled={selectableEmails.length === 0}
+                      ref={(element) => {
+                        if (element) {
+                          element.indeterminate =
+                            !allSelected && selectableEmails.some((email) => selected.has(email))
+                        }
+                      }}
+                      onChange={toggleSelectAll}
+                    />
+                  </th>
                   <th className="py-2 pr-4 text-left">Usuário</th>
                   <th className="py-2 pr-4 text-left">Nível</th>
                   <th className="py-2 pr-4 text-left">Status</th>
@@ -252,6 +348,15 @@ export default function AdminUsersPage() {
                   const isSelf = me?.userId === user.userId
                   return (
                     <tr key={user.userId} className={tableRowClass}>
+                      <td className={tableCellClass}>
+                        <input
+                          type="checkbox"
+                          aria-label={`Selecionar ${user.email}`}
+                          checked={selected.has(user.email)}
+                          disabled={isSelf}
+                          onChange={() => toggleSelect(user.email)}
+                        />
+                      </td>
                       <td className={tableCellClass}>
                         <div className="flex flex-col">
                           <span className="font-medium text-ink">{user.name} {user.lastName}</span>
@@ -464,6 +569,21 @@ export default function AdminUsersPage() {
             : confirm?.kind === 'resetFree'
               ? 'O nível volta para "sem plano", a assinatura é cancelada e o pagamento marcado como cancelado.'
               : 'A assinatura será cancelada (cancelamento ao fim do período).'}
+        </p>
+      </AlertDialog>
+
+      <AlertDialog
+        open={bulkConfirmOpen}
+        variant="danger"
+        loading={bulkDeactivate.isPending}
+        title="Desativar usuários selecionados?"
+        description={`${selected.size} usuário(s): ${[...selected].slice(0, 8).join(', ')}${selected.size > 8 ? '…' : ''}`}
+        confirmLabel="Desativar"
+        onClose={() => setBulkConfirmOpen(false)}
+        onConfirm={() => bulkDeactivate.mutate([...selected])}
+      >
+        <p className="text-sm text-muted">
+          As contas serão desativadas e TODAS as sessões serão revogadas imediatamente.
         </p>
       </AlertDialog>
     </div>
