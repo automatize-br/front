@@ -13,6 +13,7 @@ import InputField from '../../../components/ui/Input.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
 import Table, { tableCellClass, tableHeadClass, tableRowClass } from '../../../components/ui/Table.tsx'
+import Toggle from '../../../components/ui/Toggle.tsx'
 import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
@@ -289,28 +290,32 @@ export default function AdminUsersPage() {
                           >
                             <UserCog className="size-4" aria-hidden />
                           </button>
-                          {user.status === 'A' ? (
-                            <button
-                              type="button"
-                              title={isSelf ? 'Você não pode desativar a própria conta' : 'Desativar'}
-                              aria-label={`Desativar ${user.email}`}
-                              disabled={isSelf}
-                              className="rounded-lg p-2 text-danger hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-40"
-                              onClick={() => setConfirm({ kind: 'deactivate', user })}
-                            >
-                              <UserX className="size-4" aria-hidden />
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              title="Reativar"
-                              aria-label={`Reativar ${user.email}`}
-                              className="rounded-lg p-2 text-success hover:bg-success/10"
-                              onClick={() => activate.mutate(user.email)}
-                            >
-                              <UserCog className="size-4" aria-hidden />
-                            </button>
-                          )}
+                          <Toggle
+                            checked={user.status === 'A'}
+                            disabled={
+                              isSelf ||
+                              (activate.isPending && activate.variables === user.email) ||
+                              (deactivate.isPending && deactivate.variables === user.email)
+                            }
+                            label={
+                              isSelf
+                                ? 'Você não pode alterar o próprio status'
+                                : user.status === 'A'
+                                  ? `Desativar ${user.email}`
+                                  : `Reativar ${user.email}`
+                            }
+                            title={
+                              isSelf
+                                ? 'Você não pode alterar o próprio status'
+                                : user.status === 'A'
+                                  ? 'Ativo — clique para desativar'
+                                  : 'Desativado — clique para reativar'
+                            }
+                            onChange={(next) => {
+                              if (next) activate.mutate(user.email)
+                              else setConfirm({ kind: 'deactivate', user })
+                            }}
+                          />
                           <button
                             type="button"
                             title={isSelf ? 'Você não pode resetar a própria conta' : 'Resetar para sem plano'}
