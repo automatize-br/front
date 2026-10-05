@@ -9,6 +9,7 @@ import { messageApi, templateApi } from '../../../services/messageApi.ts'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import type { IProduct } from '../../../types/product.ts'
+import type { IMessageTargetPreview } from '../../../types/message.ts'
 
 // ============================================================================
 // SendProductModal — envio/agendamento de uma oferta. Permite escolher o
@@ -29,6 +30,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([])
   const [groupSearch, setGroupSearch] = useState('')
   const [ignoreGuards, setIgnoreGuards] = useState(false)
+  const [eligibility, setEligibility] = useState<IMessageTargetPreview | null>(null)
   const [minDateTime] = useState(() =>
     new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16),
   )
@@ -67,6 +69,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
   }
 
   function toggleGroup(groupId: string) {
+    setEligibility(null)
     setSelectedGroupIds((current) =>
       current.includes(groupId) ? current.filter((id) => id !== groupId) : [...current, groupId],
     )
@@ -93,6 +96,12 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
         : checkingLimit
           ? 'Verificando o limite do seu plano...'
           : null
+
+  const checkEligibility = useMutation({
+    mutationFn: () => messageApi.previewTargets({ whatsappAccountId: effectiveAccount, ...target }),
+    onSuccess: (result) => setEligibility(result),
+    onError: (error) => toast.error(toApiError(error).message),
+  })
 
   const sendNow = useMutation({
     mutationFn: () =>
@@ -157,6 +166,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
                 onChange={(event) => {
                   setAccountId(event.target.value)
                   setSelectedGroupIds([])
+                  setEligibility(null)
                 }}
               >
                 {connected.map((account) => (
@@ -200,7 +210,10 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
                   name="send-target"
                   className="mt-0.5"
                   checked={mode === 'all'}
-                  onChange={() => setMode('all')}
+                  onChange={() => {
+                    setMode('all')
+                    setEligibility(null)
+                  }}
                 />
                 <span className="min-w-0">
                   <span className="font-semibold text-ink">Todos os grupos ativos</span>
@@ -219,7 +232,10 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
                   name="send-target"
                   className="mt-0.5"
                   checked={mode === 'selected'}
-                  onChange={() => setMode('selected')}
+                  onChange={() => {
+                    setMode('selected')
+                    setEligibility(null)
+                  }}
                 />
                 <span className="min-w-0">
                   <span className="font-semibold text-ink">Escolher grupos</span>
@@ -270,13 +286,39 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
                   <button
                     type="button"
                     className="mt-2 text-[11px] font-medium text-primary hover:underline"
-                    onClick={() => setSelectedGroupIds([])}
+                    onClick={() => {
+                      setSelectedGroupIds([])
+                      setEligibility(null)
+                    }}
                   >
                     Limpar seleção
                   </button>
                 ) : null}
               </div>
             ) : null}
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                loading={checkEligibility.isPending}
+                disabled={noTarget || allEmpty}
+                onClick={() => checkEligibility.mutate()}
+              >
+                <ListChecks className="size-4" aria-hidden />
+                Verificar destinatários
+              </Button>
+              {eligibility ? (
+                <span aria-live="polite" className="text-[11px] text-muted">
+                  {eligibility.eligibleGroupIds.length} de{' '}
+                  {eligibility.eligibleGroupIds.length + eligibility.blocked.length} elegíveis agora
+                  {eligibility.blocked.length > 0
+                    ? ` — ${eligibility.blocked.length} bloqueado(s) por ${
+                        [...new Set(eligibility.blocked.map((item) => (item.reason === 'quota' ? 'cota diária' : 'limite por hora')))].join(' / ')
+                      }`
+                    : ''}
+                </span>
+              ) : null}
+            </div>
           </div>
 
           {blockReason ? (

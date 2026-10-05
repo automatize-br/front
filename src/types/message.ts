@@ -85,3 +85,11 @@ export interface IScheduleMessageInput extends ISendMessageInput {
   scheduledAt: string
   timezone?: string
 }
+
+// Preview de elegibilidade dos destinatários (cota diária / limite por hora).
+export interface IMessageTargetPreview {
+  eligibleGroupIds: string[]
+  blocked: Array<{ groupId: string; reason: 'quota' | 'throttle' }>
+  throttled: boolean
+  limits: { dailyPerGroup: number; perHour: number }
+}

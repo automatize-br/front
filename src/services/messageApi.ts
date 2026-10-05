@@ -2,6 +2,7 @@ import apiClient from './apiClient.ts'
 import type { ApiSuccess } from '../types/api.ts'
 import type { IPaginated } from '../types/marketplace.ts'
 import type {
+  IMessageTargetPreview,
   IMessageTemplate,
   IMessageView,
   ISendMessageInput,
@@ -51,6 +52,12 @@ export const messageApi = {
     customValues?: Record<string, string>
   }): Promise<{ content: string }> {
     const response = await apiClient.post<ApiSuccess<{ content: string }>>('/messages/preview', input)
+    return response.data.data
+  },
+
+  // Elegibilidade dos destinatários (cota/throttle) — sem reservar.
+  async previewTargets(input: ISendMessageInput): Promise<IMessageTargetPreview> {
+    const response = await apiClient.post<ApiSuccess<IMessageTargetPreview>>('/messages/preview-targets', input)
     return response.data.data
   },
 
