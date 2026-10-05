@@ -357,6 +357,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
                 onChange={(event) => setScheduleAt(event.target.value)}
                 aria-label="Data e hora do agendamento"
               />
+              <p className="mt-1 text-[11px] text-muted">Horário de Brasília (GMT-3)</p>
               <Button
                 fullWidth
                 variant="outline"

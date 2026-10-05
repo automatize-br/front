@@ -470,6 +470,7 @@ export default function MessagesPage() {
             <InputField
               type="datetime-local"
               label="Data e hora do disparo"
+              hint="Horário de Brasília (GMT-3)"
               min={minLocalDateTime()}
               value={scheduleAt}
               onChange={(event) => setScheduleAt(event.target.value)}
