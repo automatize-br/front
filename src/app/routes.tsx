@@ -27,6 +27,7 @@ const ReferralPage = lazy(() => import('../features/referral/pages/ReferralPage.
 const PurchasesPage = lazy(() => import('../features/store/pages/PurchasesPage.tsx'))
 const LinkConversionPage = lazy(() => import('../features/link-conversion/pages/LinkConversionPage.tsx'))
 const ProductsPage = lazy(() => import('../features/products/pages/ProductsPage.tsx'))
+const DestaquesPage = lazy(() => import('../features/products/pages/DestaquesPage.tsx'))
 const OffersPage = lazy(() => import('../features/offers/pages/OffersPage.tsx'))
 const AutomaticOffersPage = lazy(() => import('../features/offers/pages/AutomaticOffersPage.tsx'))
 const SegmentsPage = lazy(() => import('../features/segments/pages/SegmentsPage.tsx'))
@@ -87,6 +88,7 @@ export default function AppRoutes() {
             <Route path="/referral" element={<ReferralPage />} />
             <Route path="/minhas-compras" element={<PurchasesPage />} />
             <Route path="/link-conversion" element={<LinkConversionPage />} />
+            <Route path="/destaques" element={<DestaquesPage />} />
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/offers" element={<OffersPage />} />
             <Route path="/offers/automatic" element={<AutomaticOffersPage />} />

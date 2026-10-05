@@ -1,0 +1,132 @@
+import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { Check, Copy, ExternalLink, Save, Send, ShoppingBag } from 'lucide-react'
+import Badge from '../../../components/ui/Badge.tsx'
+import Button from '../../../components/ui/Button.tsx'
+import { productApi } from '../../../services/productApi.ts'
+import { toApiError } from '../../../services/apiClient.ts'
+import { formatBRL } from '../../../utils/format.ts'
+import type { MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
+import type { IProduct } from '../../../types/product.ts'
+
+// ============================================================================
+// Resultado de BUSCA de produto (anúncio): copiar link de afiliado, salvar no
+// catálogo e enviar para grupos. Compartilhado entre a busca de Plataformas
+// (Ajuda) e a página Destaques.
+// ============================================================================
+
+export default function ProductResultRow({
+  result,
+  onSend,
+}: {
+  result: MarketplaceProductSearchResult
+  onSend: (product: IProduct) => void
+}) {
+  const queryClient = useQueryClient()
+  const [copied, setCopied] = useState(false)
+  const [saved, setSaved] = useState<IProduct | null>(null)
+  const link = result.affiliateUrl ?? result.permalink ?? ''
+  const originalUrl = result.permalink ?? ''
+
+  async function copy() {
+    if (!link) return
+    try {
+      await navigator.clipboard.writeText(link)
+      setCopied(true)
+      toast.success('Link copiado!')
+      window.setTimeout(() => setCopied(false), 1500)
+    } catch {
+      toast.error('Não foi possível copiar o link.')
+    }
+  }
+
+  const save = useMutation({
+    mutationFn: () =>
+      productApi.create({
+        marketplace: result.marketplace,
+        // Título vazio deixa o backend enriquecer com o nome real do produto.
+        title: result.title ?? '',
+        originalUrl,
+        externalProductId: result.externalProductId,
+        images: result.image ? [result.image] : [],
+        currentPrice: result.price,
+        originalPrice: result.originalPrice,
+        commissionPercent:
+          result.commissionRate != null ? Math.min(100, Math.max(0, result.commissionRate)) : null,
+        affiliateUrl: result.affiliateUrl,
+      }),
+    onSuccess: (product) => {
+      setSaved(product)
+      void queryClient.invalidateQueries({ queryKey: ['products'] })
+      toast.success('Produto salvo! Já pode enviar aos grupos.')
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
+  return (
+    <div role="listitem" className="flex items-center gap-3 rounded-lg border border-line bg-surface p-2.5">
+      {result.image ? (
+        <img src={result.image} alt="" aria-hidden className="size-12 shrink-0 rounded-md object-cover" />
+      ) : (
+        <span className="grid size-12 shrink-0 place-items-center rounded-md bg-hover text-muted">
+          <ShoppingBag className="size-5" aria-hidden />
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="line-clamp-2 text-sm font-medium text-ink">{result.title ?? 'Produto'}</p>
+        <div className="mt-0.5 flex flex-wrap items-center gap-2">
+          <span className="text-sm font-bold text-ink">{formatBRL(result.price)}</span>
+          {result.originalPrice ? (
+            <span className="text-xs text-muted line-through">{formatBRL(result.originalPrice)}</span>
+          ) : null}
+          {result.commissionRate ? <Badge variant="success">{result.commissionRate.toFixed(1)}% comissão</Badge> : null}
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-1.5">
+        {result.permalink ? (
+          <a
+            href={result.permalink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="grid size-9 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink"
+            aria-label="Abrir produto"
+          >
+            <ExternalLink className="size-4" aria-hidden />
+          </a>
+        ) : null}
+        <Button
+          variant="outline"
+          onClick={copy}
+          disabled={!link}
+          aria-label="Copiar link de afiliado"
+          title="Copiar link de afiliado"
+        >
+          {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+        </Button>
+        {saved ? (
+          <>
+            <Button variant="outline" disabled aria-label="Produto já salvo" title="Produto já salvo">
+              <Check className="size-4 text-success" aria-hidden />
+            </Button>
+            <Button variant="primary" onClick={() => onSend(saved)} title="Enviar para grupo">
+              <Send className="size-4" aria-hidden />
+              Enviar
+            </Button>
+          </>
+        ) : (
+          <Button
+            variant="outline"
+            loading={save.isPending}
+            disabled={!originalUrl}
+            onClick={() => save.mutate()}
+            title="Salvar como produto"
+          >
+            <Save className="size-4" aria-hidden />
+            Salvar
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
