@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Check, Copy, ExternalLink, Info, Search, ShoppingBag, X } from 'lucide-react'
+import { Check, Copy, ExternalLink, Info, Save, Search, Send, ShoppingBag, X } from 'lucide-react'
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
+import SendProductModal from '../../products/components/SendProductModal.tsx'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
+import { productApi } from '../../../services/productApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { formatBRL } from '../../../utils/format.ts'
 import type {
@@ -15,11 +17,13 @@ import type {
   MarketplaceCapability,
   MarketplaceProductSearchResult,
 } from '../../../types/marketplace.ts'
+import type { IProduct } from '../../../types/product.ts'
 
 // ============================================================================
 // Modal de ajuda por plataforma: (1) como gerar o link de afiliado e o que o
 // usuário precisa configurar; (2) quando a plataforma tem API, uma busca de
-// produtos (garimpagem) já com o link de afiliado do usuário.
+// produtos (garimpagem) já com o link de afiliado — com "Salvar produto" e
+// "Enviar para grupo" (reaproveita products + SendProductModal).
 // ============================================================================
 
 interface PlatformHelpModalProps {
@@ -43,9 +47,19 @@ function isConfigured(account: IMarketplaceAccountView | undefined, field: strin
   return String(value).trim().length > 0
 }
 
-function SearchResultRow({ result }: { result: MarketplaceProductSearchResult }) {
+function SearchResultRow({
+  result,
+  onSend,
+}: {
+  result: MarketplaceProductSearchResult
+  onSend: (product: IProduct) => void
+}) {
+  const queryClient = useQueryClient()
   const [copied, setCopied] = useState(false)
+  const [saved, setSaved] = useState<IProduct | null>(null)
   const link = result.affiliateUrl ?? result.permalink ?? ''
+  // originalUrl NUNCA é a URL de afiliado (só o permalink canônico do produto).
+  const originalUrl = result.permalink ?? ''
 
   async function copy() {
     if (!link) return
@@ -59,8 +73,31 @@ function SearchResultRow({ result }: { result: MarketplaceProductSearchResult })
     }
   }
 
+  const save = useMutation({
+    mutationFn: () =>
+      productApi.create({
+        marketplace: result.marketplace,
+        // Título vazio deixa o backend enriquecer com o nome real do produto.
+        title: result.title ?? '',
+        originalUrl,
+        externalProductId: result.externalProductId,
+        images: result.image ? [result.image] : [],
+        currentPrice: result.price,
+        originalPrice: result.originalPrice,
+        commissionPercent:
+          result.commissionRate != null ? Math.min(100, Math.max(0, result.commissionRate)) : null,
+        affiliateUrl: result.affiliateUrl,
+      }),
+    onSuccess: (product) => {
+      setSaved(product)
+      void queryClient.invalidateQueries({ queryKey: ['products'] })
+      toast.success('Produto salvo! Já pode enviar aos grupos.')
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-line bg-surface p-2.5">
+    <div role="listitem" className="flex items-center gap-3 rounded-lg border border-line bg-surface p-2.5">
       {result.image ? (
         <img src={result.image} alt="" aria-hidden className="size-12 shrink-0 rounded-md object-cover" />
       ) : (
@@ -92,10 +129,37 @@ function SearchResultRow({ result }: { result: MarketplaceProductSearchResult })
             <ExternalLink className="size-4" aria-hidden />
           </a>
         ) : null}
-        <Button variant={copied ? 'outline' : 'primary'} onClick={copy} disabled={!link}>
+        <Button
+          variant="outline"
+          onClick={copy}
+          disabled={!link}
+          aria-label="Copiar link de afiliado"
+          title="Copiar link de afiliado"
+        >
           {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-          {copied ? 'Copiado' : 'Copiar link'}
         </Button>
+        {saved ? (
+          <>
+            <Button variant="outline" disabled aria-label="Produto já salvo" title="Produto já salvo">
+              <Check className="size-4 text-success" aria-hidden />
+            </Button>
+            <Button variant="primary" onClick={() => onSend(saved)} title="Enviar para grupo">
+              <Send className="size-4" aria-hidden />
+              Enviar
+            </Button>
+          </>
+        ) : (
+          <Button
+            variant="outline"
+            loading={save.isPending}
+            disabled={!originalUrl}
+            onClick={() => save.mutate()}
+            title="Salvar como produto"
+          >
+            <Save className="size-4" aria-hidden />
+            Salvar
+          </Button>
+        )}
       </div>
     </div>
   )
@@ -104,6 +168,7 @@ function SearchResultRow({ result }: { result: MarketplaceProductSearchResult })
 export default function PlatformHelpModal({ open, onClose, name, capability, account }: PlatformHelpModalProps) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<MarketplaceProductSearchResult[]>([])
+  const [sendProduct, setSendProduct] = useState<IProduct | null>(null)
 
   const search = useMutation({
     mutationFn: () => marketplaceApi.searchProducts(capability!.marketplace, query.trim(), 1, 20),
@@ -120,6 +185,7 @@ export default function PlatformHelpModal({ open, onClose, name, capability, acc
   function handleClose() {
     setQuery('')
     setResults([])
+    setSendProduct(null)
     onClose()
   }
 
@@ -179,7 +245,11 @@ export default function PlatformHelpModal({ open, onClose, name, capability, acc
             </div>
             <div role="list" aria-live="polite" className="mt-3 space-y-2">
               {results.map((result, index) => (
-                <SearchResultRow key={`${result.externalProductId ?? 'item'}-${index}`} result={result} />
+                <SearchResultRow
+                  key={`${result.externalProductId ?? 'item'}-${index}`}
+                  result={result}
+                  onSend={setSendProduct}
+                />
               ))}
             </div>
           </section>
@@ -220,6 +290,8 @@ export default function PlatformHelpModal({ open, onClose, name, capability, acc
           </section>
         ) : null}
       </div>
+
+      {sendProduct ? <SendProductModal product={sendProduct} onClose={() => setSendProduct(null)} /> : null}
     </Modal>
   )
 }
