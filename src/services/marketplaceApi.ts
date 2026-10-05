@@ -85,6 +85,25 @@ export const linkConversionApi = {
     return response.data.data
   },
 
+  // Analisa um link curto: expande e devolve a URL canônica + loja.
+  async resolve(
+    url: string,
+  ): Promise<{ resolvedUrl: string; marketplace: Marketplace | null; externalProductId: string | null; expanded: boolean }> {
+    const response = await apiClient.post<
+      ApiSuccess<{ resolvedUrl: string; marketplace: Marketplace | null; externalProductId: string | null; expanded: boolean }>
+    >('/link-conversion/resolve', { url })
+    return response.data.data
+  },
+
+  // Gera o link curto de afiliado (usa as credenciais da loja).
+  async shorten(url: string): Promise<{ shortUrl: string; marketplace: Marketplace }> {
+    const response = await apiClient.post<ApiSuccess<{ shortUrl: string; marketplace: Marketplace }>>(
+      '/link-conversion/shorten',
+      { url },
+    )
+    return response.data.data
+  },
+
   async history(page = 1, limit = 10): Promise<IPaginated<IAffiliateLink>> {
     const response = await apiClient.get<ApiSuccess<IPaginated<IAffiliateLink>>>('/link-conversion/history', {
       params: { page, limit },

@@ -53,6 +53,16 @@ function CopyButton({ value }: { value: string }) {
 function ResultCard({ result }: { result: IAffiliateLink }) {
   const queryClient = useQueryClient()
   const [imageUrl, setImageUrl] = useState('')
+  const [shortUrl, setShortUrl] = useState('')
+
+  const shorten = useMutation({
+    mutationFn: () => linkConversionApi.shorten(result.originalUrl),
+    onSuccess: (data) => {
+      setShortUrl(data.shortUrl)
+      toast.success('Link curto gerado!')
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
 
   const saveProduct = useMutation({
     mutationFn: () => {
@@ -101,6 +111,15 @@ function ResultCard({ result }: { result: IAffiliateLink }) {
             <CopyButton value={result.affiliateUrl} />
           </dd>
         </div>
+        {shortUrl ? (
+          <div>
+            <dt className="text-xs font-medium text-muted">Link curto</dt>
+            <dd className="mt-0.5 flex items-center gap-1.5">
+              <span className="min-w-0 flex-1 truncate font-semibold text-primary">{shortUrl}</span>
+              <CopyButton value={shortUrl} />
+            </dd>
+          </div>
+        ) : null}
         <div className="flex gap-6">
           {result.externalProductId && (
             <div>
@@ -132,6 +151,10 @@ function ResultCard({ result }: { result: IAffiliateLink }) {
           <PackagePlus className="size-4" aria-hidden />
           Salvar produto
         </Button>
+        <Button variant="outline" loading={shorten.isPending} onClick={() => shorten.mutate()} disabled={Boolean(shortUrl)}>
+          <Link2 className="size-4" aria-hidden />
+          {shortUrl ? 'Link curto gerado' : 'Gerar link curto'}
+        </Button>
         <Button variant="outline" disabled title="Disponível na Fase 4 (mensagens)">
           Criar mensagem
         </Button>
@@ -143,6 +166,8 @@ function ResultCard({ result }: { result: IAffiliateLink }) {
 export default function LinkConversionPage() {
   const [url, setUrl] = useState('')
   const [result, setResult] = useState<IAffiliateLink | null>(null)
+  // Guarda o link colado para avisar quando ele foi EXPANDIDO (link curto)
+  const [pasted, setPasted] = useState('')
 
   const { data: accounts } = useQuery({
     queryKey: ['platforms'],
@@ -157,6 +182,7 @@ export default function LinkConversionPage() {
     mutationFn: () => linkConversionApi.convert(url),
     onSuccess: (link) => {
       setResult(link)
+      setPasted(url.trim())
       setUrl('')
       toast.success('Link convertido!')
     },
@@ -216,7 +242,20 @@ export default function LinkConversionPage() {
         </form>
       </Card>
 
-      {result && <ResultCard key={result.affiliateUrl} result={result} />}
+      {result && (
+        <div className="space-y-2">
+          {pasted && pasted !== result.originalUrl ? (
+            <Card className="flex items-start gap-2 border border-primary/30 bg-primary/5 p-3 text-xs text-ink">
+              <Link2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+              <span>
+                Link curto <strong>analisado</strong> e expandido para o produto:{' '}
+                <span className="break-all text-muted">{result.originalUrl}</span>
+              </span>
+            </Card>
+          ) : null}
+          <ResultCard key={result.affiliateUrl} result={result} />
+        </div>
+      )}
 
       {history && history.items.length > 0 && (
         <Card className="p-6">

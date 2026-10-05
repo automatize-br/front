@@ -117,6 +117,14 @@ export default function OffersPage() {
     })
   }
 
+  function selectAllVisible() {
+    setSelectedIds((current) => {
+      const next = new Set(current)
+      for (const product of products) if (product.status === 'ACTIVE') next.add(product.productId)
+      return next
+    })
+  }
+
   return (
     <div className="space-y-5 pb-8">
       <div>
@@ -156,6 +164,9 @@ export default function OffersPage() {
             {selectedIds.size} oferta(s) selecionada(s)
           </span>
           <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={selectAllVisible}>
+              Selecionar todas
+            </Button>
             <Button onClick={() => setRandomOpen(true)}>
               <Send className="size-4" aria-hidden />
               Enviar
