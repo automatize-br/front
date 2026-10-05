@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -38,6 +38,17 @@ function canDispatchToday(): boolean {
   return get('hour') * 60 + get('minute') + 2 <= 17 * 60 + 59
 }
 
+function formatTimeInSp(iso: string): string {
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(
+    new Date(iso),
+  )
+}
+
+function randomSeed(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
 export default function BatchDispatchModal({
   productIds,
   onClose,
@@ -58,6 +69,10 @@ export default function BatchDispatchModal({
   // Se "hoje" saiu da janela com o modal aberto, o efetivo vira "Amanhã"
   const effectiveDay = day === 'today' && !canToday ? 'tomorrow' : day
   const [minDateTime] = useState(minLocalDateTime)
+  // Seed estável do modal (uma vez): a prévia e o envio aleatório usam a mesma → horários iguais.
+  const seedRef = useRef<string | null>(null)
+  seedRef.current ??= randomSeed()
+  const seed = seedRef.current
 
   const { data: accounts } = useQuery({ queryKey: ['whatsapp-accounts'], queryFn: whatsappApi.listAccounts })
   const { data: templates } = useQuery({ queryKey: ['templates'], queryFn: templateApi.getAll })
@@ -82,6 +97,36 @@ export default function BatchDispatchModal({
   const missingSchedule = when === 'scheduled' && !scheduleAt
   const blocked = noTarget || overLimit || missingSchedule
 
+  // Prévia (dry-run): horários previstos. No modo aleatório devolve a seed.
+  const previewEnabled =
+    Boolean(effectiveAccount) && productIds.length > 0 && (when === 'random' || (when === 'scheduled' && Boolean(scheduleAt)))
+  const { data: preview } = useQuery({
+    queryKey: [
+      'batch-preview',
+      effectiveAccount,
+      effectiveTemplate,
+      productIds.join(','),
+      mode === 'all' ? 'all' : selectedGroupIds.join(','),
+      when,
+      scheduleAt,
+      effectiveDay,
+    ],
+    queryFn: () =>
+      messageApi.previewBatch({
+        whatsappAccountId: effectiveAccount,
+        ...(effectiveTemplate ? { templateId: effectiveTemplate } : {}),
+        productIds,
+        ...(mode === 'all' ? { toAllActiveGroups: true } : { groupIds: selectedGroupIds }),
+        mode: when,
+        ...(when === 'scheduled' ? { scheduledAt: new Date(scheduleAt).toISOString() } : {}),
+        ...(when === 'random'
+          ? { day: dayKeyFromOffset(effectiveDay === 'today' ? 0 : 1), seed }
+          : {}),
+      }),
+    enabled: previewEnabled,
+    retry: false,
+  })
+
   const dispatch = useMutation({
     mutationFn: () =>
       messageApi.dispatchBatch({
@@ -91,18 +136,30 @@ export default function BatchDispatchModal({
         ...(mode === 'all' ? { toAllActiveGroups: true } : { groupIds: selectedGroupIds }),
         mode: when,
         ...(when === 'scheduled' ? { scheduledAt: new Date(scheduleAt).toISOString() } : {}),
-        ...(when === 'random' ? { day: dayKeyFromOffset(effectiveDay === 'today' ? 0 : 1) } : {}),
+        ...(when === 'random'
+          ? {
+              day: dayKeyFromOffset(effectiveDay === 'today' ? 0 : 1),
+              seed,
+              ...(typeof preview?.windowStart === 'number' ? { windowStart: preview.windowStart } : {}),
+            }
+          : {}),
       }),
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: ['schedules'] })
       void queryClient.invalidateQueries({ queryKey: ['messages'] })
       const label = result.mode === 'now' ? 'enviada(s)' : 'agendada(s)'
-      // No imediato, uma falha do provedor vira mensagem FAILED (não entra em failed[])
+      // No imediato a unidade é a ENTREGA (oferta × grupo); no marcado é a oferta.
+      const unit = result.mode === 'now' ? 'entrega(s)' : 'oferta(s)'
       const okCount =
-        result.mode === 'now' ? result.messages.filter((message) => message.status === 'SENT').length : result.messages.length
-      const failCount = result.failed.length + (result.mode === 'now' ? result.messages.length - okCount : 0)
+        result.mode === 'now'
+          ? result.messages.reduce((total, message) => total + (message.summary?.sent ?? (message.status === 'SENT' ? 1 : 0)), 0)
+          : result.messages.length
+      // Falhas no imediato: ofertas que não viraram mensagem + entregas bloqueadas/falhas
+      const failedExecutions = result.messages.reduce((total, message) => total + (message.summary?.failed ?? 0), 0)
+      const failCount = result.failed.length + (result.mode === 'now' ? failedExecutions : 0)
       const failNote = failCount > 0 ? ` · ${failCount} falha(s)` : ''
-      toast.success(`${okCount} oferta(s) ${label}${failNote}!`)
+      if (failCount > 0) toast.warning(`${okCount} ${unit} ${label}${failNote}.`)
+      else toast.success(`${okCount} ${unit} ${label}!`)
       onClose()
     },
     onError: (error) => toast.error(toApiError(error).message),
@@ -240,6 +297,14 @@ export default function BatchDispatchModal({
                   : 'Cada oferta recebe um horário sorteado entre 06:00 e 18:00 (Brasília).'}
             </p>
           </div>
+
+          {preview && previewEnabled && preview.times.length > 0 ? (
+            <div className="rounded-lg bg-hover/60 px-3 py-2 text-[11px] text-muted">
+              <span className="font-semibold text-ink">Horários previstos ({preview.times.length}):</span>{' '}
+              {preview.times.slice(0, 6).map((time) => formatTimeInSp(time.scheduledAt)).join(' · ')}
+              {preview.times.length > 6 ? ` · +${preview.times.length - 6}` : ''}
+            </div>
+          ) : null}
 
           {/* Destino */}
           <div className="rounded-lg border border-line p-4">

@@ -80,7 +80,10 @@ export const messageApi = {
     toAllActiveGroups?: boolean
     mode: 'now' | 'scheduled' | 'random'
     scheduledAt?: string
+    staggerSeconds?: number
     day?: string
+    seed?: string
+    windowStart?: number
   }): Promise<{
     batchId: string
     mode: string
@@ -90,6 +93,37 @@ export const messageApi = {
     const response = await apiClient.post<
       ApiSuccess<{ batchId: string; mode: string; messages: IMessageView[]; failed: Array<{ productId: string; message: string }> }>
     >('/messages/batch', input)
+    return response.data.data
+  },
+
+  // Prévia do lote (dry-run): horários previstos sem persistir. No modo aleatório
+  // devolve a `seed` — repasse-a no dispatchBatch para manter os mesmos horários.
+  async previewBatch(input: {
+    whatsappAccountId: string
+    templateId?: string
+    productIds: string[]
+    groupIds?: string[]
+    toAllActiveGroups?: boolean
+    mode: 'now' | 'scheduled' | 'random'
+    scheduledAt?: string
+    staggerSeconds?: number
+    day?: string
+    seed?: string
+    windowStart?: number
+  }): Promise<{
+    mode: string
+    seed: string | null
+    windowStart: number | null
+    times: Array<{ productId: string; scheduledAt: string }>
+  }> {
+    const response = await apiClient.post<
+      ApiSuccess<{
+        mode: string
+        seed: string | null
+        windowStart: number | null
+        times: Array<{ productId: string; scheduledAt: string }>
+      }>
+    >('/messages/batch/preview', input)
     return response.data.data
   },
 
