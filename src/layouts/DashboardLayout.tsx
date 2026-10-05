@@ -7,6 +7,7 @@ import {
   Bot,
   CalendarClock,
   Gift,
+  Globe,
   LayoutDashboard,
   Layers,
   Link2,
@@ -60,6 +61,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     label: 'Ofertas',
     items: [
       { label: 'Destaques', icon: PackageSearch, to: '/destaques' },
+      { label: 'WebScrapping', icon: Globe, to: '/webscraping' },
       { label: 'Explorar ofertas', icon: Package, to: '/products' },
       { label: 'Minhas ofertas', icon: BookmarkCheck, to: '/offers' },
       { label: 'Ofertas automáticas', icon: Sparkles, to: '/offers/automatic' },

@@ -26,7 +26,7 @@ export default function ProductResultRow({
   const queryClient = useQueryClient()
   const [copied, setCopied] = useState(false)
   const [saved, setSaved] = useState<IProduct | null>(null)
-  const link = result.affiliateUrl ?? result.permalink ?? ''
+  const link = result.affiliateUrl || result.permalink || ''
   const originalUrl = result.permalink ?? ''
 
   async function copy() {
@@ -81,6 +81,7 @@ export default function ProductResultRow({
             <span className="text-xs text-muted line-through">{formatBRL(result.originalPrice)}</span>
           ) : null}
           {result.commissionRate ? <Badge variant="success">{result.commissionRate.toFixed(1)}% comissão</Badge> : null}
+          {result.affiliateUrl ? null : <Badge variant="warning">sem afiliado</Badge>}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">

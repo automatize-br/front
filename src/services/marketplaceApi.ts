@@ -79,17 +79,31 @@ export const marketplaceApi = {
   },
 
   // Coleta SOB DEMANDA de ofertas de uma PÁGINA da plataforma (sem API oficial).
-  // Best-effort: faz a extração no servidor e devolve cada oferta COM o link do usuário.
+  // Aceita `url` própria OU `category`/`q` (o servidor monta a URL da plataforma).
+  // Best-effort: devolve cada oferta com o link de afiliado do usuário (se houver).
   async browseOffers(
     marketplace: Marketplace,
-    url: string,
-    limit = 24,
+    params: { url?: string; q?: string; category?: string; limit?: number },
   ): Promise<MarketplaceProductSearchResult[]> {
     const response = await apiClient.get<ApiSuccess<{ items: MarketplaceProductSearchResult[] }>>(
       `/platforms/${marketplace}/offers`,
-      { params: { url, limit } },
+      { params: { ...params, limit: params.limit ?? 24 } },
     )
     return response.data.data.items
+  },
+
+  // Fontes/categorias do WebScrapping (categorias curadas + suporte a busca).
+  async scrapeSources(): Promise<{
+    categories: Array<{ id: string; label: string; slug: string }>
+    sources: Array<{ marketplace: Marketplace; hasSearch: boolean; defaultUrl: string | null }>
+  }> {
+    const response = await apiClient.get<
+      ApiSuccess<{
+        categories: Array<{ id: string; label: string; slug: string }>
+        sources: Array<{ marketplace: Marketplace; hasSearch: boolean; defaultUrl: string | null }>
+      }>
+    >('/platforms/scrape-sources')
+    return response.data.data
   },
 }
 

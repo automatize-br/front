@@ -39,7 +39,10 @@ export default function DestaquesPage() {
   })
 
   const { data: accounts } = useQuery({ queryKey: ['platforms', 'accounts'], queryFn: marketplaceApi.listAccounts })
-  const connected = useMemo(() => new Set((accounts ?? []).map((account) => account.marketplace)), [accounts])
+  const connected = useMemo(
+    () => new Set((accounts ?? []).filter((account) => account.status === 'CONNECTED').map((account) => account.marketplace)),
+    [accounts],
+  )
 
   const searchable = useMemo(
     () => (capabilities ?? []).filter((capability) => capability.search === 'api').map((capability) => capability.marketplace),
@@ -85,7 +88,7 @@ export default function DestaquesPage() {
 
   const browse = useMutation({
     mutationFn: ({ marketplace: target, url }: { marketplace: Marketplace; url: string }) =>
-      marketplaceApi.browseOffers(target, url, 24),
+      marketplaceApi.browseOffers(target, { url, limit: 24 }),
     onSuccess: (items, variables) => {
       if (variables.marketplace !== browseTarget) return
       setBrowseResults(items)
