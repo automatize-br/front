@@ -1,19 +1,23 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { CalendarClock, Send, Zap } from 'lucide-react'
+import { CalendarClock, ListChecks, Search, Send, Users, Zap } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
 import { messageApi, templateApi } from '../../../services/messageApi.ts'
-import { whatsappApi } from '../../../services/whatsappApi.ts'
+import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import type { IProduct } from '../../../types/product.ts'
 
 // ============================================================================
-// SendProductModal — envio/agendamento de uma oferta aos grupos ativos.
-// Compartilhado entre "Explorar ofertas" (O1) e "Minhas ofertas" (O2).
+// SendProductModal — envio/agendamento de uma oferta. Permite escolher o
+// destino: TODOS os grupos ativos (com "Enviar Ofertas") ou GRUPOS específicos.
+// Compartilhado entre "Explorar ofertas" (O1), "Minhas ofertas" (O2) e a
+// garimpagem (Plataformas → Ajuda).
 // ============================================================================
+
+type TargetMode = 'all' | 'selected'
 
 export default function SendProductModal({ product, onClose }: { product: IProduct; onClose: () => void }) {
   const queryClient = useQueryClient()
@@ -21,6 +25,9 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
   const [templateId, setTemplateId] = useState('')
   const [scheduleAt, setScheduleAt] = useState('')
   const [confirming, setConfirming] = useState(false)
+  const [mode, setMode] = useState<TargetMode>('all')
+  const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([])
+  const [groupSearch, setGroupSearch] = useState('')
   const [minDateTime] = useState(() =>
     new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16),
   )
@@ -38,10 +45,50 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
     activeTemplates.find((template) => template.marketplace === null)?.templateId ||
     ''
 
+  const { data: groupsData } = useQuery({
+    queryKey: ['groups', effectiveAccount, 'sending'],
+    // status no SERVIDOR (o backend trunca em 100 — garante que os carregados sejam ativos)
+    queryFn: () => groupApi.list({ whatsappAccountId: effectiveAccount, status: 'ACTIVE', limit: 100 }),
+    enabled: Boolean(effectiveAccount),
+  })
+  const { data: groupStats, isPending: statsPending } = useQuery({ queryKey: ['group-stats'], queryFn: groupApi.stats })
+
+  const activeGroups = useMemo(() => groupsData?.items ?? [], [groupsData])
+  const sendingGroups = activeGroups.filter((group) => group.sendOffers)
+  const filteredGroups = activeGroups.filter((group) =>
+    group.name.toLowerCase().includes(groupSearch.trim().toLowerCase()),
+  )
+  const sendingLimit = groupStats?.sendingLimit ?? null
+
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: ['messages'] })
     void queryClient.invalidateQueries({ queryKey: ['schedules'] })
   }
+
+  function toggleGroup(groupId: string) {
+    setSelectedGroupIds((current) =>
+      current.includes(groupId) ? current.filter((id) => id !== groupId) : [...current, groupId],
+    )
+  }
+
+  // Destino: todos os ativos (backend filtra sendOffers) OU grupos escolhidos.
+  const target = mode === 'all' ? { toAllActiveGroups: true } : { groupIds: selectedGroupIds }
+  const noTarget = mode === 'selected' && selectedGroupIds.length === 0
+  // só avalia "sem grupos" depois que a lista de grupos carregou (evita flash)
+  const allEmpty = mode === 'all' && groupsData !== undefined && sendingGroups.length === 0
+  const overLimit = mode === 'selected' && sendingLimit !== null && selectedGroupIds.length > sendingLimit
+  // aguarda o limite do plano antes de permitir seleção (o backend truncaria calado)
+  const checkingLimit = mode === 'selected' && selectedGroupIds.length > 0 && statsPending
+  const blocked = noTarget || allEmpty || overLimit || checkingLimit
+  const blockReason = allEmpty
+    ? 'Nenhum grupo com "Enviar Ofertas" ativo nesta conta. Ative em Grupos ou escolha grupos específicos.'
+    : overLimit
+      ? `Você selecionou ${selectedGroupIds.length} grupos, mas seu plano envia até ${sendingLimit}. Reduza a seleção.`
+      : noTarget
+        ? 'Selecione ao menos um grupo para enviar.'
+        : checkingLimit
+          ? 'Verificando o limite do seu plano...'
+          : null
 
   const sendNow = useMutation({
     mutationFn: () =>
@@ -49,7 +96,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
         whatsappAccountId: effectiveAccount,
         templateId: effectiveTemplate,
         productId: product.productId,
-        toAllActiveGroups: true,
+        ...target,
       }),
     onSuccess: (message) => {
       invalidate()
@@ -65,7 +112,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
         whatsappAccountId: effectiveAccount,
         templateId: effectiveTemplate,
         productId: product.productId,
-        toAllActiveGroups: true,
+        ...target,
         scheduledAt: new Date(scheduleAt).toISOString(),
       }),
     onSuccess: () => {
@@ -103,7 +150,10 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
                 id="send-account"
                 className="h-10 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
                 value={effectiveAccount}
-                onChange={(event) => setAccountId(event.target.value)}
+                onChange={(event) => {
+                  setAccountId(event.target.value)
+                  setSelectedGroupIds([])
+                }}
               >
                 {connected.map((account) => (
                   <option key={account.whatsappAccountId} value={account.whatsappAccountId}>
@@ -129,6 +179,109 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
             </div>
           </div>
 
+          {/* Destinatários: todos os ativos OU grupos específicos */}
+          <div className="rounded-lg border border-line p-4">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
+              <Users className="size-4 text-primary" aria-hidden />
+              Enviar para
+            </h3>
+            <div role="radiogroup" aria-label="Enviar para" className="mt-3 grid gap-2 sm:grid-cols-2">
+              <label
+                className={`flex cursor-pointer items-start gap-2 rounded-lg border p-3 text-sm transition-colors ${
+                  mode === 'all' ? 'border-primary bg-primary/5' : 'border-line'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="send-target"
+                  className="mt-0.5"
+                  checked={mode === 'all'}
+                  onChange={() => setMode('all')}
+                />
+                <span className="min-w-0">
+                  <span className="font-semibold text-ink">Todos os grupos ativos</span>
+                  <span className="mt-0.5 block text-[11px] text-muted">
+                    Envia para os grupos com "Enviar Ofertas" ativo ({sendingGroups.length}).
+                  </span>
+                </span>
+              </label>
+              <label
+                className={`flex cursor-pointer items-start gap-2 rounded-lg border p-3 text-sm transition-colors ${
+                  mode === 'selected' ? 'border-primary bg-primary/5' : 'border-line'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="send-target"
+                  className="mt-0.5"
+                  checked={mode === 'selected'}
+                  onChange={() => setMode('selected')}
+                />
+                <span className="min-w-0">
+                  <span className="font-semibold text-ink">Escolher grupos</span>
+                  <span className="mt-0.5 block text-[11px] text-muted">
+                    Selecione um ou mais grupos específicos ({selectedGroupIds.length} selecionado(s)).
+                  </span>
+                </span>
+              </label>
+            </div>
+
+            {mode === 'selected' ? (
+              <div className="mt-3">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                  <input
+                    aria-label="Filtrar grupos"
+                    placeholder="Filtrar grupos..."
+                    className="h-10 w-full rounded-lg border border-line-strong bg-surface pl-9 pr-3 text-sm text-ink focus:border-primary focus:outline-none"
+                    value={groupSearch}
+                    onChange={(event) => setGroupSearch(event.target.value)}
+                  />
+                </div>
+                {activeGroups.length === 0 ? (
+                  <p className="mt-2 text-xs text-muted">
+                    Nenhum grupo ativo nesta conta. Sincronize em WhatsApp → Grupos.
+                  </p>
+                ) : filteredGroups.length === 0 ? (
+                  <p className="mt-2 text-xs text-muted">Nenhum grupo encontrado para "{groupSearch}".</p>
+                ) : (
+                  <div role="group" aria-label="Grupos" className="mt-2 max-h-44 space-y-1 overflow-y-auto pr-1">
+                    {filteredGroups.map((group) => (
+                      <label
+                        key={group.groupId}
+                        className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink hover:bg-hover"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedGroupIds.includes(group.groupId)}
+                          onChange={() => toggleGroup(group.groupId)}
+                        />
+                        <span className="min-w-0 flex-1 truncate">{group.name}</span>
+                        <span className="shrink-0 text-[11px] text-muted">{group.participantCount} membros</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+                {selectedGroupIds.length > 0 ? (
+                  <button
+                    type="button"
+                    className="mt-2 text-[11px] font-medium text-primary hover:underline"
+                    onClick={() => setSelectedGroupIds([])}
+                  >
+                    Limpar seleção
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
+          {blockReason ? (
+            <p aria-live="polite" className="flex items-center gap-1.5 rounded-lg bg-warning/10 px-3 py-2 text-[11px] font-medium text-warning">
+              <ListChecks className="size-3.5 shrink-0" aria-hidden />
+              {blockReason}
+            </p>
+          ) : null}
+
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-lg border border-line p-4">
               <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
@@ -136,7 +289,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
                 Agendar Disparo
               </h3>
               <p className="mt-1 text-xs text-muted">
-                Escolha data e hora para enviar aos grupos com "Enviar Ofertas" ativo.
+                Escolha data e hora do envio.
               </p>
               <input
                 type="datetime-local"
@@ -150,7 +303,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
                 fullWidth
                 variant="outline"
                 className="mt-3"
-                disabled={!scheduleAt}
+                disabled={!scheduleAt || blocked}
                 loading={schedule.isPending}
                 onClick={() => schedule.mutate()}
               >
@@ -164,16 +317,22 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
                 Enviar Agora
               </h3>
               <p className="mt-1 text-xs text-muted">
-                O envio começará imediatamente para todos os seus grupos ativos.
+                O envio começará imediatamente.
               </p>
               {!confirming ? (
-                <Button fullWidth className="mt-3" onClick={() => setConfirming(true)}>
+                <Button fullWidth className="mt-3" disabled={blocked} onClick={() => setConfirming(true)}>
                   <Send className="size-4" aria-hidden />
                   Enviar Agora
                 </Button>
               ) : (
                 <div className="mt-3 space-y-2">
-                  <Button fullWidth variant="danger" loading={sendNow.isPending} onClick={() => sendNow.mutate()}>
+                  <Button
+                    fullWidth
+                    variant="danger"
+                    disabled={blocked}
+                    loading={sendNow.isPending}
+                    onClick={() => sendNow.mutate()}
+                  >
                     Confirmar envio imediato
                   </Button>
                   <Button fullWidth variant="ghost" onClick={() => setConfirming(false)}>
