@@ -28,6 +28,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
   const [mode, setMode] = useState<TargetMode>('all')
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([])
   const [groupSearch, setGroupSearch] = useState('')
+  const [ignoreGuards, setIgnoreGuards] = useState(false)
   const [minDateTime] = useState(() =>
     new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16),
   )
@@ -72,7 +73,10 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
   }
 
   // Destino: todos os ativos (backend filtra sendOffers) OU grupos escolhidos.
-  const target = mode === 'all' ? { toAllActiveGroups: true } : { groupIds: selectedGroupIds }
+  const target = {
+    ...(mode === 'all' ? { toAllActiveGroups: true } : { groupIds: selectedGroupIds }),
+    ...(ignoreGuards ? { ignoreGuards: true } : {}),
+  }
   const noTarget = mode === 'selected' && selectedGroupIds.length === 0
   // só avalia "sem grupos" depois que a lista de grupos carregou (evita flash)
   const allEmpty = mode === 'all' && groupsData !== undefined && sendingGroups.length === 0
@@ -281,6 +285,15 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
               {blockReason}
             </p>
           ) : null}
+
+          <label className="flex items-center gap-2 text-xs text-muted">
+            <input
+              type="checkbox"
+              checked={ignoreGuards}
+              onChange={(event) => setIgnoreGuards(event.target.checked)}
+            />
+            Envio pontual — ignorar limites de envio (por hora / cota diária). Use com cautela.
+          </label>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-lg border border-line p-4">

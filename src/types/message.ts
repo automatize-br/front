@@ -77,6 +77,8 @@ export interface ISendMessageInput {
   toAllActiveGroups?: boolean
   // Valores dos campos personalizados {{custom.<nome>}} do template
   customValues?: Record<string, string>
+  // "Envio pontual": fura as guardas anti-spam (throttle/hora + cota diária)
+  ignoreGuards?: boolean
 }
 
 export interface IScheduleMessageInput extends ISendMessageInput {
