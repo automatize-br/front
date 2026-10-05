@@ -12,7 +12,6 @@ import {
   RefreshCw,
   Search,
   Send,
-  Shuffle,
   Sparkles,
 } from 'lucide-react'
 import AlertDialog from '../../../components/ui/AlertDialog.tsx'
@@ -25,7 +24,7 @@ import Sheet from '../../../components/ui/Sheet.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
 import MarketplaceLogo from '../../products/components/MarketplaceLogo.tsx'
 import SendProductModal from '../../products/components/SendProductModal.tsx'
-import RandomDispatchModal from '../components/RandomDispatchModal.tsx'
+import BatchDispatchModal from '../components/BatchDispatchModal.tsx'
 import { productApi } from '../../../services/productApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
@@ -158,8 +157,8 @@ export default function OffersPage() {
           </span>
           <div className="flex items-center gap-2">
             <Button onClick={() => setRandomOpen(true)}>
-              <Shuffle className="size-4" aria-hidden />
-              Disparo aleatório
+              <Send className="size-4" aria-hidden />
+              Enviar
             </Button>
             <Button variant="ghost" onClick={() => setSelectedIds(new Set())}>
               Limpar
@@ -244,23 +243,24 @@ export default function OffersPage() {
                     )}
                   </button>
                   {hasDiscount && (
-                    <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-danger px-2 py-0.5 text-xs font-bold text-white">
+                    <span className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-danger px-2 py-0.5 text-xs font-bold text-white">
                       -{product.discountPercentage}% OFF
                     </span>
                   )}
                   {!available && (
-                    <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-hover px-2 py-0.5 text-[10px] font-bold text-muted">
+                    <span className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-hover px-2 py-0.5 text-[10px] font-bold text-muted">
                       Indisponível
                     </span>
                   )}
                   <span className="absolute right-2 top-2 flex size-8 items-center justify-center rounded-full bg-surface/90 shadow-sm">
                     <BookmarkCheck className="size-4 fill-primary text-primary" aria-label="Oferta salva" />
                   </span>
-                  <label className="absolute bottom-2 right-2 grid size-7 place-items-center rounded-full bg-surface/95 shadow-sm">
+                  <label className="absolute left-2 top-2 grid size-7 place-items-center rounded-full bg-surface/95 shadow-sm">
                     <input
                       type="checkbox"
                       aria-label={`Selecionar ${product.title}`}
-                      title="Selecionar para disparo aleatório"
+                      title={available ? 'Selecionar para enviar' : 'Oferta indisponível'}
+                      disabled={!available}
                       checked={selectedIds.has(product.productId)}
                       onChange={() => toggleSelect(product.productId)}
                     />
@@ -427,7 +427,7 @@ export default function OffersPage() {
 
       {sendTarget && <SendProductModal product={sendTarget} onClose={() => setSendTarget(null)} />}
       {randomOpen ? (
-        <RandomDispatchModal
+        <BatchDispatchModal
           productIds={[...selectedIds]}
           onClose={() => {
             setRandomOpen(false)

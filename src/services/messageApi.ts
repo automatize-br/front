@@ -71,16 +71,25 @@ export const messageApi = {
     return response.data.data
   },
 
-  // Disparo ALEATÓRIO: várias ofertas, horários sorteados (06:00–18:00) no dia.
-  async scheduleRandom(input: {
+  // ENVIO EM LOTE: várias ofertas — agora / horário marcado / aleatório (06:00–18:00).
+  async dispatchBatch(input: {
     whatsappAccountId: string
     templateId?: string
     productIds: string[]
     groupIds?: string[]
     toAllActiveGroups?: boolean
+    mode: 'now' | 'scheduled' | 'random'
+    scheduledAt?: string
     day?: string
-  }): Promise<IMessageView[]> {
-    const response = await apiClient.post<ApiSuccess<IMessageView[]>>('/messages/schedule-random', input)
+  }): Promise<{
+    batchId: string
+    mode: string
+    messages: IMessageView[]
+    failed: Array<{ productId: string; message: string }>
+  }> {
+    const response = await apiClient.post<
+      ApiSuccess<{ batchId: string; mode: string; messages: IMessageView[]; failed: Array<{ productId: string; message: string }> }>
+    >('/messages/batch', input)
     return response.data.data
   },
 

@@ -303,7 +303,7 @@ export default function ProductsPage() {
             icon={<Search className="size-4" aria-hidden />}
           />
         </div>
-        <div className="lg:hidden">
+        <div className="hidden">
           <Popover
             align="end"
             className="w-[min(20rem,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto"
@@ -330,8 +330,8 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      {/* Filtros (desktop) */}
-      <Card className="hidden p-4 lg:block">
+      {/* Filtros (desktop) — OCULTOS a pedido (mantidos para reativar depois) */}
+      <Card className="hidden p-4">
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
             <SlidersHorizontal className="size-4 text-primary" aria-hidden />

@@ -62,6 +62,7 @@ export interface IMessageView {
   status: MessageStatus
   scheduledAt: string | null
   timezone: string
+  batchId: string | null
   sentAt: string | null
   failureReason: string | null
   summary: IExecutionSummary

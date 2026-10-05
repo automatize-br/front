@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { CalendarClock, ListChecks, Search, Send, Users, Zap } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
+import DateTimeField from '../../../components/ui/DateTimeField.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
 import { messageApi, templateApi } from '../../../services/messageApi.ts'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
@@ -349,15 +350,15 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
               <p className="mt-1 text-xs text-muted">
                 Escolha data e hora do envio.
               </p>
-              <input
-                type="datetime-local"
-                className="mt-3 h-10 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
-                value={scheduleAt}
-                min={minDateTime}
-                onChange={(event) => setScheduleAt(event.target.value)}
-                aria-label="Data e hora do agendamento"
-              />
-              <p className="mt-1 text-[11px] text-muted">Horário de Brasília (GMT-3)</p>
+              <div className="mt-3">
+                <DateTimeField
+                  value={scheduleAt}
+                  min={minDateTime}
+                  onChange={(event) => setScheduleAt(event.target.value)}
+                  aria-label="Data e hora do agendamento"
+                  hint="Horário de Brasília (GMT-3)"
+                />
+              </div>
               <Button
                 fullWidth
                 variant="outline"
