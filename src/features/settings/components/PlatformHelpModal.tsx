@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Check, Copy, ExternalLink, Info, Search, ShoppingBag } from 'lucide-react'
+import { Check, Copy, ExternalLink, Info, Search, ShoppingBag, X } from 'lucide-react'
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import InputField from '../../../components/ui/Input.tsx'
@@ -9,7 +9,12 @@ import Modal from '../../../components/ui/Modal.tsx'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { formatBRL } from '../../../utils/format.ts'
-import type { MarketplaceCapability, MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
+import type {
+  AutomationLevel,
+  IMarketplaceAccountView,
+  MarketplaceCapability,
+  MarketplaceProductSearchResult,
+} from '../../../types/marketplace.ts'
 
 // ============================================================================
 // Modal de ajuda por plataforma: (1) como gerar o link de afiliado e o que o
@@ -22,12 +27,20 @@ interface PlatformHelpModalProps {
   onClose: () => void
   name: string
   capability: MarketplaceCapability | undefined
+  account: IMarketplaceAccountView | undefined
 }
 
-const LINK_MODE_LABEL: Record<MarketplaceCapability['linkGeneration'], string> = {
-  api: 'Link gerado automaticamente pela API',
-  deeplink: 'Link gerado por deeplink de afiliado',
-  manual: 'Você gera o link no painel; nós completamos',
+const AUTOMATION_BADGE: Record<AutomationLevel, { label: string; variant: 'success' | 'warning' | 'neutral' }> = {
+  full: { label: 'Automático — busca + link', variant: 'success' },
+  partial: { label: 'Semi — link automático', variant: 'warning' },
+  manual: { label: 'Manual — você gera o link', variant: 'neutral' },
+}
+
+function isConfigured(account: IMarketplaceAccountView | undefined, field: string): boolean {
+  const value = account?.credentials?.[field]
+  if (value === undefined || value === null) return false
+  if (Array.isArray(value)) return value.length > 0
+  return String(value).trim().length > 0
 }
 
 function SearchResultRow({ result }: { result: MarketplaceProductSearchResult }) {
@@ -88,7 +101,7 @@ function SearchResultRow({ result }: { result: MarketplaceProductSearchResult })
   )
 }
 
-export default function PlatformHelpModal({ open, onClose, name, capability }: PlatformHelpModalProps) {
+export default function PlatformHelpModal({ open, onClose, name, capability, account }: PlatformHelpModalProps) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<MarketplaceProductSearchResult[]>([])
 
@@ -102,6 +115,7 @@ export default function PlatformHelpModal({ open, onClose, name, capability }: P
   })
 
   const canSearch = capability?.search === 'api'
+  const automationBadge = capability ? AUTOMATION_BADGE[capability.automation] ?? AUTOMATION_BADGE.manual : null
 
   function handleClose() {
     setQuery('')
@@ -117,7 +131,7 @@ export default function PlatformHelpModal({ open, onClose, name, capability }: P
       onClose={handleClose}
     >
       <div className="max-h-[70vh] space-y-5 overflow-y-auto pr-1">
-        {capability ? <Badge variant="neutral">{LINK_MODE_LABEL[capability.linkGeneration]}</Badge> : null}
+        {automationBadge ? <Badge variant={automationBadge.variant}>{automationBadge.label}</Badge> : null}
 
         {canSearch ? (
           <section className="rounded-lg border border-primary/40 bg-primary/5 p-3">
@@ -126,9 +140,24 @@ export default function PlatformHelpModal({ open, onClose, name, capability }: P
               Buscar produtos nesta plataforma
             </p>
             {capability && capability.searchCredentials.length > 0 ? (
-              <p className="mt-1 text-[11px] text-muted">
-                Requer: <strong>{capability.searchCredentials.join(', ')}</strong> (configure no card da plataforma).
-              </p>
+              <ul className="mt-2 space-y-1">
+                {capability.searchCredentials.map((credential) => {
+                  const ready = isConfigured(account, credential.field)
+                  return (
+                    <li key={credential.field} className="flex items-center gap-1.5 text-[11px]">
+                      {ready ? (
+                        <Check className="size-3.5 shrink-0 text-success" aria-hidden />
+                      ) : (
+                        <X className="size-3.5 shrink-0 text-muted" aria-hidden />
+                      )}
+                      <span className={ready ? 'text-ink' : 'text-muted'}>
+                        {credential.label}
+                        {ready ? '' : ' — configure no card'}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
             ) : null}
             <div className="mt-2 flex gap-2">
               <InputField

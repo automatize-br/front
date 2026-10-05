@@ -745,7 +745,13 @@ function PlatformCard({ config, account, capability }: PlatformCardProps) {
       </Modal>
 
       {capability ? (
-        <PlatformHelpModal open={helpOpen} onClose={() => setHelpOpen(false)} name={config.name} capability={capability} />
+        <PlatformHelpModal
+          open={helpOpen}
+          onClose={() => setHelpOpen(false)}
+          name={config.name}
+          capability={capability}
+          account={account}
+        />
       ) : null}
     </Card>
   )

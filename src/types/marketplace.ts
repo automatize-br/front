@@ -159,12 +159,14 @@ export interface MarketplaceProductSearchResult {
 
 export type SearchSupport = 'api' | 'none'
 export type LinkGeneration = 'api' | 'deeplink' | 'manual'
+export type AutomationLevel = 'full' | 'partial' | 'manual'
 
 export interface MarketplaceCapability {
   marketplace: Marketplace
   search: SearchSupport
   linkGeneration: LinkGeneration
-  searchCredentials: string[]
+  automation: AutomationLevel
+  searchCredentials: Array<{ label: string; field: string }>
   getLinkSteps: string[]
   notes?: string[]
 }
