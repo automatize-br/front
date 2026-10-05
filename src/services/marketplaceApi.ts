@@ -7,6 +7,8 @@ import type {
   IMarketplaceNetworkView,
   IPaginated,
   Marketplace,
+  MarketplaceCapability,
+  MarketplaceProductSearchResult,
 } from '../types/marketplace.ts'
 
 export const marketplaceApi = {
@@ -54,6 +56,26 @@ export const marketplaceApi = {
   async deleteNetwork(network: AffiliateNetwork): Promise<{ message: string }> {
     const response = await apiClient.delete<ApiSuccess<{ message: string }>>(`/platforms/networks/${network}`)
     return response.data.data
+  },
+
+  // Capacidades por plataforma (busca/link/credenciais) — alimenta o modal de ajuda.
+  async capabilities(): Promise<MarketplaceCapability[]> {
+    const response = await apiClient.get<ApiSuccess<MarketplaceCapability[]>>('/platforms/capabilities')
+    return response.data.data
+  },
+
+  // Busca de produtos via API oficial do programa de afiliados.
+  async searchProducts(
+    marketplace: Marketplace,
+    query: string,
+    page = 1,
+    limit = 20,
+  ): Promise<MarketplaceProductSearchResult[]> {
+    const response = await apiClient.get<ApiSuccess<{ items: MarketplaceProductSearchResult[] }>>(
+      `/platforms/${marketplace}/search`,
+      { params: { q: query, page, limit } },
+    )
+    return response.data.data.items
   },
 }
 

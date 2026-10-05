@@ -103,6 +103,10 @@ export interface IMagaluCredentials {
 export interface IAliExpressCredentials {
   // Identificador ESTÁVEL do afiliado (aff_short_key).
   affShortKey: string
+  // Credenciais da Affiliate Open API (busca de produtos) — opcionais.
+  apiKey?: string | null
+  apiSecret?: string | null
+  trackingId?: string | null
 }
 
 // TikTok Shop / Shein / Temu
@@ -137,6 +141,32 @@ export interface IMarketplaceNetworkView {
   status: MarketplaceAccountStatus
   lastTestAt: string | null
   credentials: Record<string, unknown>
+}
+
+// Resultado normalizado de BUSCA de produtos (API oficial). Preços em centavos.
+export interface MarketplaceProductSearchResult {
+  marketplace: Marketplace
+  externalProductId: string | null
+  title: string | null
+  price: number | null
+  originalPrice: number | null
+  currency: string | null
+  image: string | null
+  permalink: string | null
+  affiliateUrl: string | null
+  commissionRate: number | null
+}
+
+export type SearchSupport = 'api' | 'none'
+export type LinkGeneration = 'api' | 'deeplink' | 'manual'
+
+export interface MarketplaceCapability {
+  marketplace: Marketplace
+  search: SearchSupport
+  linkGeneration: LinkGeneration
+  searchCredentials: string[]
+  getLinkSteps: string[]
+  notes?: string[]
 }
 
 export interface IAffiliateLink {

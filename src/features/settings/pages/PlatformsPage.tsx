@@ -8,6 +8,7 @@ import {
   Cpu,
   Footprints,
   Gift,
+  HelpCircle,
   Info,
   Music2,
   Package,
@@ -32,6 +33,7 @@ import InputField from '../../../components/ui/Input.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
 import Tooltip from '../../../components/ui/Tooltip.tsx'
 import NetworkCard from '../components/NetworkCard.tsx'
+import PlatformHelpModal from '../components/PlatformHelpModal.tsx'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { formatDate } from '../../../utils/format.ts'
@@ -40,6 +42,7 @@ import type {
   IMarketplaceAccountView,
   Marketplace,
   MarketplaceAccountStatus,
+  MarketplaceCapability,
 } from '../../../types/marketplace.ts'
 
 // ============================================================================
@@ -150,11 +153,11 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
     linkExtract: true,
     icon: ShoppingCart,
     iconClass: 'bg-info text-primary',
-    info: 'Nota: Apenas o ID de Afiliado (Tag) é obrigatório. As credenciais da API (Access Key e Secret Key) são opcionais, mas deixam a integração mais eficiente.',
+    info: 'Nota: Apenas o ID de Afiliado (Tag) é obrigatório. As credenciais da Creators API habilitam a BUSCA de produtos aqui dentro.',
     fields: [
       { name: 'tag', label: 'Id de Afiliado Amazon', placeholder: 'Ex: automatize-20', tip: 'Sua Tag do Amazon Associados.' },
-      { name: 'accessKey', label: 'ID da credencial (Access Key)', placeholder: 'Insira sua Access Key', secret: true, optional: true, tip: 'Necessária apenas para importar produtos pela API.', section: 'Credenciais da API (opcional)' },
-      { name: 'secretKey', label: 'Segredo (Secret Key)', placeholder: 'Insira o seu Segredo', secret: true, optional: true, tip: 'Senha vinculada à sua Access Key.' },
+      { name: 'accessKey', label: 'Credential ID (Creators API)', placeholder: 'Insira o Credential ID', secret: true, optional: true, tip: 'Creators API (sucessora da PA-API): habilita buscar produtos.', section: 'Credenciais da API (opcional)' },
+      { name: 'secretKey', label: 'Credential Secret (Creators API)', placeholder: 'Insira o Credential Secret', secret: true, optional: true, tip: 'Aparece uma única vez ao criar a credencial.' },
     ],
   },
   {
@@ -201,6 +204,9 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
     linkExtractHint: 'Cole um link de produto do AliExpress que JÁ tenha a sua afiliação (contém aff_short_key=...).',
     fields: [
       { name: 'affShortKey', label: 'Chave de afiliado (aff_short_key)', placeholder: 'Ex: abc123', tip: 'Identificador estável do afiliado no AliExpress. Vem no seu link de afiliado.' },
+      { name: 'apiKey', label: 'App Key (Affiliate Open API)', placeholder: 'Insira o App Key', optional: true, tip: 'Habilita a busca de produtos. Obtido no Portals/console do AliExpress.', section: 'API de afiliados (opcional — busca)' },
+      { name: 'apiSecret', label: 'App Secret', placeholder: 'Insira o App Secret', secret: true, optional: true, tip: 'Senha do app de afiliados (mesma conta do Tracking ID).' },
+      { name: 'trackingId', label: 'Tracking ID (PID)', placeholder: 'Ex: meupid', optional: true, tip: 'Criado no Portals (Account → Tracking ID). Identifica a origem da venda.' },
     ],
   },
   {
@@ -341,12 +347,14 @@ function credentialsStat(account: IMarketplaceAccountView | undefined): string {
 interface PlatformCardProps {
   config: PlatformConfig
   account: IMarketplaceAccountView | undefined
+  capability: MarketplaceCapability | undefined
 }
 
-function PlatformCard({ config, account }: PlatformCardProps) {
+function PlatformCard({ config, account, capability }: PlatformCardProps) {
   const queryClient = useQueryClient()
   const baseId = useId()
   const [open, setOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const [attempted, setAttempted] = useState(false)
   const [values, setValues] = useState<Record<string, string>>(() => initialValues(config, account))
   const [lists, setLists] = useState<Record<string, string[]>>(() => initialLists(config, account))
@@ -484,7 +492,20 @@ function PlatformCard({ config, account }: PlatformCardProps) {
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-base font-bold text-ink">Integração {config.name}</h2>
-            <Badge variant={status.variant}>{status.label}</Badge>
+            <div className="flex items-center gap-2">
+              {capability ? (
+                <button
+                  type="button"
+                  onClick={() => setHelpOpen(true)}
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
+                  aria-label={`Ajuda: ${config.name}`}
+                >
+                  <HelpCircle className="size-3.5" aria-hidden />
+                  Ajuda
+                </button>
+              ) : null}
+              <Badge variant={status.variant}>{status.label}</Badge>
+            </div>
           </div>
           <p className="mt-1 text-sm text-muted">{config.description}</p>
         </div>
@@ -722,6 +743,10 @@ function PlatformCard({ config, account }: PlatformCardProps) {
 
         {account && isDirty && <p className="mt-2 text-right text-xs text-muted">Há alterações não salvas — salve antes de testar.</p>}
       </Modal>
+
+      {capability ? (
+        <PlatformHelpModal open={helpOpen} onClose={() => setHelpOpen(false)} name={config.name} capability={capability} />
+      ) : null}
     </Card>
   )
 }
@@ -735,6 +760,20 @@ export default function PlatformsPage() {
     queryKey: ['platforms', 'networks'],
     queryFn: marketplaceApi.listNetworks,
   })
+  const {
+    data: capabilities,
+    isError: capabilitiesError,
+    refetch: refetchCapabilities,
+  } = useQuery({
+    queryKey: ['platforms', 'capabilities'],
+    queryFn: marketplaceApi.capabilities,
+  })
+
+  const capabilityByMarketplace = useMemo(() => {
+    const map = new Map<Marketplace, MarketplaceCapability>()
+    for (const capability of capabilities ?? []) map.set(capability.marketplace, capability)
+    return map
+  }, [capabilities])
 
   const awinNetwork = (networks ?? []).find((network) => network.network === 'awin')
 
@@ -746,6 +785,18 @@ export default function PlatformsPage() {
           Conecte marketplaces e acompanhe o status das suas integrações. Campos secretos nunca são re-exibidos após salvar.
         </p>
       </div>
+
+      {capabilitiesError ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-xs text-ink">
+          <span className="flex items-center gap-2">
+            <Info className="size-4 shrink-0 text-warning" aria-hidden />
+            Não foi possível carregar a ajuda e a busca das plataformas.
+          </span>
+          <Button variant="outline" onClick={() => void refetchCapabilities()}>
+            Tentar novamente
+          </Button>
+        </div>
+      ) : null}
 
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -766,6 +817,7 @@ export default function PlatformsPage() {
                 key={config.marketplace}
                 config={config}
                 account={(accounts ?? []).find((account) => account.marketplace === config.marketplace)}
+                capability={capabilityByMarketplace.get(config.marketplace)}
               />
             ))}
           </div>
