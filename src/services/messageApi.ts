@@ -2,6 +2,7 @@ import apiClient from './apiClient.ts'
 import type { ApiSuccess } from '../types/api.ts'
 import type { IPaginated } from '../types/marketplace.ts'
 import type {
+  IBatchSummary,
   IMessageTargetPreview,
   IMessageTemplate,
   IMessageView,
@@ -146,6 +147,22 @@ export const scheduleApi = {
 
   async retry(messageId: string): Promise<IMessageView> {
     const response = await apiClient.post<ApiSuccess<IMessageView>>(`/schedules/${messageId}/retry`)
+    return response.data.data
+  },
+}
+
+export const batchApi = {
+  async list(limit = 20): Promise<{ batches: IBatchSummary[] }> {
+    const response = await apiClient.get<ApiSuccess<{ batches: IBatchSummary[] }>>('/messages/batches', {
+      params: { limit },
+    })
+    return response.data.data
+  },
+
+  async cancel(batchId: string): Promise<{ batchId: string; cancelled: number }> {
+    const response = await apiClient.post<ApiSuccess<{ batchId: string; cancelled: number }>>(
+      `/messages/batches/${batchId}/cancel`,
+    )
     return response.data.data
   },
 }

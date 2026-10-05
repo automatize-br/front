@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { CalendarClock, RotateCcw, XCircle } from 'lucide-react'
+import { CalendarClock, Layers, RotateCcw, XCircle } from 'lucide-react'
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
-import { messageApi, scheduleApi } from '../../../services/messageApi.ts'
+import { batchApi, messageApi, scheduleApi } from '../../../services/messageApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import type { IMessageView, MessageStatus } from '../../../types/message.ts'
 
@@ -34,11 +34,16 @@ function contentLabel(message: IMessageView): string {
 
 export default function SchedulesPage() {
   const queryClient = useQueryClient()
-  const [tab, setTab] = useState<'scheduled' | 'history'>('scheduled')
+  const [tab, setTab] = useState<'scheduled' | 'batches' | 'history'>('scheduled')
 
   const { data: scheduled, isLoading: loadingScheduled } = useQuery({
     queryKey: ['schedules'],
     queryFn: scheduleApi.list,
+  })
+  const { data: batches, isLoading: loadingBatches, isError: batchesError } = useQuery({
+    queryKey: ['batches'],
+    queryFn: () => batchApi.list(20),
+    enabled: tab === 'batches',
   })
   const { data: history, isLoading: loadingHistory } = useQuery({
     queryKey: ['messages'],
@@ -49,7 +54,17 @@ export default function SchedulesPage() {
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: ['schedules'] })
     void queryClient.invalidateQueries({ queryKey: ['messages'] })
+    void queryClient.invalidateQueries({ queryKey: ['batches'] })
   }
+
+  const cancelBatch = useMutation({
+    mutationFn: (batchId: string) => batchApi.cancel(batchId),
+    onSuccess: (result) => {
+      invalidate()
+      toast.success(`Lote cancelado — ${result.cancelled} agendamento(s).`)
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
 
   const cancel = useMutation({
     mutationFn: (messageId: string) => scheduleApi.cancel(messageId),
@@ -70,6 +85,7 @@ export default function SchedulesPage() {
   })
 
   const scheduledItems = scheduled?.items ?? []
+  const batchItems = batches?.batches ?? []
 
   return (
     <div className="space-y-6">
@@ -81,9 +97,11 @@ export default function SchedulesPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex rounded-lg border border-line bg-surface p-1 text-sm font-semibold w-fit">
+      <div role="tablist" aria-label="Seções de agendamentos" className="flex rounded-lg border border-line bg-surface p-1 text-sm font-semibold w-fit">
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === 'scheduled'}
           className={`rounded-md px-4 py-1.5 ${tab === 'scheduled' ? 'bg-primary text-white' : 'text-muted hover:bg-hover'}`}
           onClick={() => setTab('scheduled')}
         >
@@ -91,6 +109,17 @@ export default function SchedulesPage() {
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === 'batches'}
+          className={`rounded-md px-4 py-1.5 ${tab === 'batches' ? 'bg-primary text-white' : 'text-muted hover:bg-hover'}`}
+          onClick={() => setTab('batches')}
+        >
+          Lotes
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'history'}
           className={`rounded-md px-4 py-1.5 ${tab === 'history' ? 'bg-primary text-white' : 'text-muted hover:bg-hover'}`}
           onClick={() => setTab('history')}
         >
@@ -150,6 +179,71 @@ export default function SchedulesPage() {
                           <XCircle className="size-3.5" aria-hidden />
                           Cancelar
                         </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Card>
+      ) : tab === 'batches' ? (
+        <Card className="overflow-hidden">
+          {loadingBatches ? (
+            <div className="space-y-2 p-6">
+              <div className="h-10 animate-pulse rounded bg-hover" />
+              <div className="h-10 animate-pulse rounded bg-hover" />
+            </div>
+          ) : batchesError ? (
+            <p className="p-12 text-center text-sm text-danger">Não foi possível carregar os lotes. Tente novamente.</p>
+          ) : batchItems.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 p-12 text-center">
+              <Layers className="size-8 text-muted" aria-hidden />
+              <p className="text-sm font-bold text-ink">Nenhum lote ainda</p>
+              <p className="max-w-sm text-sm text-muted">
+                Selecione ofertas em "Minhas ofertas" e use "Enviar em lote".
+              </p>
+            </div>
+          ) : (
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-line bg-canvas/60 text-xs uppercase tracking-wide text-muted">
+                  <th className="px-4 py-3 font-semibold">Lote</th>
+                  <th className="px-4 py-3 font-semibold">Ofertas</th>
+                  <th className="px-4 py-3 font-semibold">Progresso</th>
+                  <th className="px-4 py-3 font-semibold">Período</th>
+                  <th className="px-4 py-3 text-right font-semibold">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {batchItems.map((batch) => (
+                  <tr key={batch.batchId} className="border-b border-line/60 last:border-0">
+                    <td className="px-4 py-3 font-mono text-xs text-muted">{batch.batchId.slice(0, 8)}</td>
+                    <td className="px-4 py-3 text-ink">{batch.total}</td>
+                    <td className="px-4 py-3 text-xs text-muted">
+                      {batch.scheduled > 0 ? `⏳ ${batch.scheduled} · ` : ''}✓ {batch.sent} · ✗ {batch.failed}
+                      {batch.cancelled > 0 ? ` · ⊘ ${batch.cancelled}` : ''}
+                    </td>
+                    <td className="px-4 py-3 text-muted">
+                      {formatDateTime(batch.firstScheduledAt ?? batch.createdAt)}
+                      {batch.lastScheduledAt && batch.lastScheduledAt !== batch.firstScheduledAt
+                        ? ` → ${formatDateTime(batch.lastScheduledAt)}`
+                        : ''}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end">
+                        {batch.scheduled > 0 ? (
+                          <Button
+                            size="md"
+                            variant="outline"
+                            className="border-danger text-danger hover:bg-danger/5"
+                            loading={cancelBatch.isPending && cancelBatch.variables === batch.batchId}
+                            onClick={() => cancelBatch.mutate(batch.batchId)}
+                          >
+                            <XCircle className="size-3.5" aria-hidden />
+                            Cancelar lote
+                          </Button>
+                        ) : null}
                       </div>
                     </td>
                   </tr>

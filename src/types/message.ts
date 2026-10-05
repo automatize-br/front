@@ -69,6 +69,20 @@ export interface IMessageView {
   createdAt: string
 }
 
+// Lote = mensagens agrupadas por batchId (envio de várias ofertas de uma vez).
+export interface IBatchSummary {
+  batchId: string
+  total: number
+  scheduled: number
+  processing: number
+  sent: number
+  failed: number
+  cancelled: number
+  firstScheduledAt: string | null
+  lastScheduledAt: string | null
+  createdAt: string
+}
+
 export interface ISendMessageInput {
   whatsappAccountId: string
   templateId?: string
