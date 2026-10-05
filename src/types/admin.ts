@@ -36,6 +36,12 @@ export interface IAdminDeactivateResult {
   tokensRevoked: boolean
 }
 
+// Resultado de ação em lote (ativar/desativar vários usuários).
+export interface IAdminBulkResult {
+  summary: { requested: number; ok: number; failed: number }
+  results: Array<{ email: string; ok: boolean; code?: string; message?: string }>
+}
+
 // --- Catálogo (planos/produtos da PerfectPay) -------------------------------
 
 export interface IAdminCatalogProduct {

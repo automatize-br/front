@@ -18,6 +18,7 @@ import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
 import { PLAN_LABELS } from '../../../types/plan.ts'
+import type { IAdminBulkResult } from '../../../types/admin.ts'
 import type { IUser, UserLevel, UserStatus } from '../../../types/user.ts'
 
 const LEVEL_OPTIONS = Object.keys(PLAN_LABELS) as UserLevel[]
@@ -51,6 +52,7 @@ export default function AdminUsersPage() {
   const [confirm, setConfirm] = useState<{ kind: ConfirmKind; user: IUser } | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false)
+  const [bulkReason, setBulkReason] = useState('')
 
   // Debounce da busca → URL (fonte única da query). Sem setState no efeito.
   useEffect(() => {
@@ -158,31 +160,34 @@ export default function AdminUsersPage() {
   function clearSelection() {
     setSelected(new Set())
   }
-  function bulkSummary(results: PromiseSettledResult<unknown>[], verb: string) {
-    const ok = results.filter((result) => result.status === 'fulfilled').length
-    const fail = results.length - ok
-    if (ok === 0) toast.error(`${verb}: falha em todos (${fail}).`)
-    else if (fail > 0) toast.warning(`${verb}: ${ok} ok · ${fail} falha(s).`)
-    else toast.success(`${verb}: ${ok}.`)
+  function bulkSummary(result: IAdminBulkResult) {
+    const { ok, failed } = result.summary
+    if (ok === 0) toast.error(`Falha em todos (${failed}).`)
+    else if (failed > 0) toast.warning(`${ok} atualizado(s) · ${failed} falha(s).`)
+    else toast.success(`${ok} atualizado(s).`)
   }
 
   const bulkActivate = useMutation({
-    mutationFn: (emails: string[]) => Promise.allSettled(emails.map((email) => adminApi.activate(email))),
-    onSuccess: (results) => {
+    mutationFn: (emails: string[]) => adminApi.bulkStatusChange('activate', emails),
+    onSuccess: (result) => {
       invalidate()
       clearSelection()
-      bulkSummary(results, 'Ativados')
+      bulkSummary(result)
     },
+    onError,
   })
 
   const bulkDeactivate = useMutation({
-    mutationFn: (emails: string[]) => Promise.allSettled(emails.map((email) => adminApi.deactivate(email))),
-    onSuccess: (results) => {
+    mutationFn: ({ emails, reason }: { emails: string[]; reason?: string }) =>
+      adminApi.bulkStatusChange('deactivate', emails, reason),
+    onSuccess: (result) => {
       invalidate()
       clearSelection()
       setBulkConfirmOpen(false)
-      bulkSummary(results, 'Desativados')
+      setBulkReason('')
+      bulkSummary(result)
     },
+    onError,
   })
 
   function openLevel(user: IUser) {
@@ -579,12 +584,26 @@ export default function AdminUsersPage() {
         title="Desativar usuários selecionados?"
         description={`${selected.size} usuário(s): ${[...selected].slice(0, 8).join(', ')}${selected.size > 8 ? '…' : ''}`}
         confirmLabel="Desativar"
-        onClose={() => setBulkConfirmOpen(false)}
-        onConfirm={() => bulkDeactivate.mutate([...selected])}
+        onClose={() => {
+          setBulkConfirmOpen(false)
+          setBulkReason('')
+        }}
+        onConfirm={() =>
+          bulkDeactivate.mutate({
+            emails: [...selected],
+            ...(bulkReason.trim() ? { reason: bulkReason.trim() } : {}),
+          })
+        }
       >
         <p className="text-sm text-muted">
           As contas serão desativadas e TODAS as sessões serão revogadas imediatamente.
         </p>
+        <InputField
+          label="Motivo (opcional)"
+          placeholder="Ex: inadimplência, fraude, a pedido"
+          value={bulkReason}
+          onChange={(event) => setBulkReason(event.target.value)}
+        />
       </AlertDialog>
     </div>
   )

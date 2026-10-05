@@ -2,6 +2,7 @@ import apiClient from './apiClient.ts'
 import type { ApiSuccess } from '../types/api.ts'
 import type { IUser, UserLevel, UserStatus } from '../types/user.ts'
 import type {
+  IAdminBulkResult,
   IAdminCatalogPatch,
   IAdminCatalogProduct,
   IAdminDeactivateResult,
@@ -71,6 +72,20 @@ export const adminApi = {
 
   async activate(email: string): Promise<IUser> {
     const response = await apiClient.post<ApiSuccess<IUser>>(`/admin/users/${byEmail(email)}/activate`)
+    return response.data.data
+  },
+
+  // Ação em MASSA (ativar/desativar vários) — 1 requisição, auditoria única.
+  async bulkStatusChange(
+    action: 'activate' | 'deactivate',
+    emails: string[],
+    reason?: string,
+  ): Promise<IAdminBulkResult> {
+    const response = await apiClient.post<ApiSuccess<IAdminBulkResult>>('/admin/users/bulk', {
+      action,
+      emails,
+      ...(reason ? { reason } : {}),
+    })
     return response.data.data
   },
 
