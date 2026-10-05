@@ -71,6 +71,19 @@ export const messageApi = {
     return response.data.data
   },
 
+  // Disparo ALEATÓRIO: várias ofertas, horários sorteados (06:00–18:00) no dia.
+  async scheduleRandom(input: {
+    whatsappAccountId: string
+    templateId?: string
+    productIds: string[]
+    groupIds?: string[]
+    toAllActiveGroups?: boolean
+    day?: string
+  }): Promise<IMessageView[]> {
+    const response = await apiClient.post<ApiSuccess<IMessageView[]>>('/messages/schedule-random', input)
+    return response.data.data
+  },
+
   async list(options?: { status?: MessageStatus; page?: number; limit?: number }): Promise<IPaginated<IMessageView>> {
     const response = await apiClient.get<ApiSuccess<IPaginated<IMessageView>>>('/messages', { params: { ...options } })
     return response.data.data
