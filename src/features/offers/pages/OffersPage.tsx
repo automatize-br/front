@@ -9,6 +9,7 @@ import {
   Copy,
   ExternalLink,
   Package,
+  Pencil,
   RefreshCw,
   Search,
   Send,
@@ -24,6 +25,7 @@ import Sheet from '../../../components/ui/Sheet.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
 import MarketplaceLogo from '../../products/components/MarketplaceLogo.tsx'
 import SendProductModal from '../../products/components/SendProductModal.tsx'
+import EditProductModal from '../../products/components/EditProductModal.tsx'
 import BatchDispatchModal from '../components/BatchDispatchModal.tsx'
 import { productApi } from '../../../services/productApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
@@ -63,6 +65,7 @@ export default function OffersPage() {
   const [page, setPage] = useState(1)
   const [detailId, setDetailId] = useState<string | null>(null)
   const [sendTarget, setSendTarget] = useState<IProduct | null>(null)
+  const [editTarget, setEditTarget] = useState<IProduct | null>(null)
   const [confirmRemove, setConfirmRemove] = useState<IProduct | null>(null)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [randomOpen, setRandomOpen] = useState(false)
@@ -398,6 +401,16 @@ export default function OffersPage() {
                   Copiar link
                 </Button>
               </div>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setEditTarget(detail)
+                  setDetailId(null)
+                }}
+              >
+                <Pencil className="size-4" aria-hidden />
+                Editar anúncio
+              </Button>
               <Button variant="outline" disabled title="Disponível em breve (Ofertas automáticas)">
                 <Sparkles className="size-4" aria-hidden />
                 Criar automação
@@ -437,6 +450,7 @@ export default function OffersPage() {
       />
 
       {sendTarget && <SendProductModal product={sendTarget} onClose={() => setSendTarget(null)} />}
+      {editTarget && <EditProductModal key={editTarget.productId} product={editTarget} onClose={() => setEditTarget(null)} />}
       {randomOpen ? (
         <BatchDispatchModal
           productIds={[...selectedIds]}

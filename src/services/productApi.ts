@@ -1,7 +1,10 @@
 import apiClient from './apiClient.ts'
 import type { ApiSuccess } from '../types/api.ts'
 import type { IPaginated } from '../types/marketplace.ts'
-import type { IProduct, IProductCreate, IProductFilters, ISegment } from '../types/product.ts'
+import type { IProduct, IProductCreate, IProductFilters, ISegment, ProductStatus } from '../types/product.ts'
+
+// Campos editáveis de um produto já salvo (o PATCH também aceita status).
+export type IProductUpdate = Partial<IProductCreate> & { status?: ProductStatus }
 
 export const productApi = {
   async getAll(filters?: IProductFilters): Promise<IPaginated<IProduct>> {
@@ -21,7 +24,7 @@ export const productApi = {
     return response.data.data
   },
 
-  async update(productId: string, data: Partial<IProductCreate>): Promise<IProduct> {
+  async update(productId: string, data: IProductUpdate): Promise<IProduct> {
     const response = await apiClient.patch<ApiSuccess<IProduct>>(`/products/${productId}`, data)
     return response.data.data
   },
