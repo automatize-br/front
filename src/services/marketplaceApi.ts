@@ -77,6 +77,20 @@ export const marketplaceApi = {
     )
     return response.data.data.items
   },
+
+  // Coleta SOB DEMANDA de ofertas de uma PÁGINA da plataforma (sem API oficial).
+  // Best-effort: faz a extração no servidor e devolve cada oferta COM o link do usuário.
+  async browseOffers(
+    marketplace: Marketplace,
+    url: string,
+    limit = 24,
+  ): Promise<MarketplaceProductSearchResult[]> {
+    const response = await apiClient.get<ApiSuccess<{ items: MarketplaceProductSearchResult[] }>>(
+      `/platforms/${marketplace}/offers`,
+      { params: { url, limit } },
+    )
+    return response.data.data.items
+  },
 }
 
 export const linkConversionApi = {

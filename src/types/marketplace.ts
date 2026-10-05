@@ -169,6 +169,8 @@ export interface MarketplaceCapability {
   searchCredentials: Array<{ label: string; field: string }>
   getLinkSteps: string[]
   notes?: string[]
+  // Coleta SOB DEMANDA de uma página da plataforma (sem API oficial): best-effort.
+  browse?: 'scrape'
 }
 
 export interface IAffiliateLink {
