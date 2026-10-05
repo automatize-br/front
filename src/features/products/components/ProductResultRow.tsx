@@ -65,35 +65,35 @@ export default function ProductResultRow({
   })
 
   return (
-    <div role="listitem" className="flex items-center gap-3 rounded-lg border border-line bg-surface p-2.5">
+    <div role="listitem" className="flex items-center gap-4 rounded-xl border border-line bg-surface p-4">
       {result.image ? (
-        <img src={result.image} alt="" aria-hidden className="size-12 shrink-0 rounded-md object-cover" />
+        <img src={result.image} alt="" aria-hidden className="size-24 shrink-0 rounded-lg object-cover" />
       ) : (
-        <span className="grid size-12 shrink-0 place-items-center rounded-md bg-hover text-muted">
-          <ShoppingBag className="size-5" aria-hidden />
+        <span className="grid size-24 shrink-0 place-items-center rounded-lg bg-hover text-muted">
+          <ShoppingBag className="size-9" aria-hidden />
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 text-sm font-medium text-ink">{result.title ?? 'Produto'}</p>
-        <div className="mt-0.5 flex flex-wrap items-center gap-2">
-          <span className="text-sm font-bold text-ink">{formatBRL(result.price)}</span>
+        <p className="line-clamp-2 text-base font-semibold text-ink">{result.title ?? 'Produto'}</p>
+        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <span className="text-lg font-bold text-ink">{formatBRL(result.price)}</span>
           {result.originalPrice ? (
-            <span className="text-xs text-muted line-through">{formatBRL(result.originalPrice)}</span>
+            <span className="text-sm text-muted line-through">{formatBRL(result.originalPrice)}</span>
           ) : null}
           {result.commissionRate ? <Badge variant="success">{result.commissionRate.toFixed(1)}% comissão</Badge> : null}
           {result.affiliateUrl ? null : <Badge variant="warning">sem afiliado</Badge>}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-2">
         {result.permalink ? (
           <a
             href={result.permalink}
             target="_blank"
             rel="noopener noreferrer"
-            className="grid size-9 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink"
+            className="grid size-11 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink"
             aria-label="Abrir produto"
           >
-            <ExternalLink className="size-4" aria-hidden />
+            <ExternalLink className="size-5" aria-hidden />
           </a>
         ) : null}
         <Button
@@ -103,15 +103,15 @@ export default function ProductResultRow({
           aria-label="Copiar link de afiliado"
           title="Copiar link de afiliado"
         >
-          {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+          {copied ? <Check className="size-5" aria-hidden /> : <Copy className="size-5" aria-hidden />}
         </Button>
         {saved ? (
           <>
             <Button variant="outline" disabled aria-label="Produto já salvo" title="Produto já salvo">
-              <Check className="size-4 text-success" aria-hidden />
+              <Check className="size-5 text-success" aria-hidden />
             </Button>
             <Button variant="primary" onClick={() => onSend(saved)} title="Enviar para grupo">
-              <Send className="size-4" aria-hidden />
+              <Send className="size-5" aria-hidden />
               Enviar
             </Button>
           </>
@@ -123,7 +123,7 @@ export default function ProductResultRow({
             onClick={() => save.mutate()}
             title="Salvar como produto"
           >
-            <Save className="size-4" aria-hidden />
+            <Save className="size-5" aria-hidden />
             Salvar
           </Button>
         )}
