@@ -79,6 +79,8 @@ export interface IPlanLimits {
   sendingGroups: number
   monitoringGroups: number
   aiMessagesPerDay: number
+  dailyPerGroup: number
+  messagesPerHour: number
 }
 
 export interface IPlanLimitsResponse {

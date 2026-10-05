@@ -316,6 +316,9 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
                         [...new Set(eligibility.blocked.map((item) => (item.reason === 'quota' ? 'cota diária' : 'limite por hora')))].join(' / ')
                       }`
                     : ''}
+                  {` · seu plano: ${eligibility.limits.perHour >= 9999 ? 'ilimitado' : eligibility.limits.perHour}/h · ${
+                    eligibility.limits.dailyPerGroup >= 9999 ? 'ilimitado' : eligibility.limits.dailyPerGroup
+                  }/grupo/dia`}
                 </span>
               ) : null}
             </div>
