@@ -796,8 +796,8 @@ export default function PlatformsPage() {
 
   const awinNetwork = (networks ?? []).find((network) => network.network === 'awin')
 
-  // Prateleira: plataformas ATIVADAS (com conta configurada) primeiro, depois as
-  // disponíveis — ambas em ordem alfabética. Ao ativar, a plataforma "sobe".
+  // Prateleira por webScraping: "Ativadas" = plataformas que NÓS já preparamos
+  // (browse 'scrape'); "Disponíveis" = ainda não (EM BREVE). Ordem alfabética.
   const accountByMarketplace = useMemo(() => {
     const map = new Map<Marketplace, IMarketplaceAccountView>()
     for (const account of accounts ?? []) map.set(account.marketplace, account)
@@ -808,10 +808,11 @@ export default function PlatformsPage() {
     const activated: PlatformConfig[] = []
     const available: PlatformConfig[] = []
     for (const config of PLATFORM_CONFIGS) {
-      ;(accountByMarketplace.has(config.marketplace) ? activated : available).push(config)
+      const ready = capabilityByMarketplace.get(config.marketplace)?.browse === 'scrape'
+      ;(ready ? activated : available).push(config)
     }
     return { activatedConfigs: activated.sort(byName), availableConfigs: available.sort(byName) }
-  }, [accountByMarketplace])
+  }, [capabilityByMarketplace])
 
   return (
     <div className="space-y-6">
@@ -891,7 +892,7 @@ export default function PlatformsPage() {
                 </h2>
                 <span className="h-px flex-1 bg-line" aria-hidden />
               </div>
-              <p className="text-xs text-muted">Ao ativar uma plataforma, ela sobe para a seção "Ativadas".</p>
+              <p className="text-xs text-muted">Plataformas com coleta (webScraping) prontas para uso aparecem em "Ativadas"; as demais chegam em breve.</p>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {availableConfigs.map((config) => (
                   <PlatformCard
