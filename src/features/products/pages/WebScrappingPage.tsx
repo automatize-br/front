@@ -12,6 +12,7 @@ import ProductResultRow from '../components/ProductResultRow.tsx'
 import SendProductModal from '../components/SendProductModal.tsx'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
+import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 import type { Marketplace, MarketplaceCapability, MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
@@ -28,6 +29,8 @@ import type { IProduct } from '../../../types/product.ts'
 const SHOW_CATEGORIES = true
 
 export default function WebScrappingPage() {
+  const user = useAuthenticationStore((state) => state.user)
+  const isAdmin = user?.level === 'admin'
   const { data: sources, isLoading: loadingSources } = useQuery({
     queryKey: ['platforms', 'scrape-sources'],
     queryFn: marketplaceApi.scrapeSources,
@@ -48,11 +51,15 @@ export default function WebScrappingPage() {
     () => new Set((accounts ?? []).filter((account) => account.status === 'CONNECTED').map((account) => account.marketplace)),
     [accounts],
   )
-  // Usável só se o webScraping está PRONTO (`browse: 'scrape'`) E a afiliação está
-  // conectada. As demais ficam desativadas (EM BREVE / configure a afiliação).
+  // Usável se o webScraping está PRONTO (`browse: 'scrape'`) E a afiliação está
+  // conectada. ADMIN pode testar SEM afiliação (as ofertas saem sem link próprio),
+  // já que a coleta funciona sem credenciais. As demais ficam desativadas.
   const enabledPlatforms = useMemo(
-    () => platforms.filter((item) => capabilityByMarketplace.get(item)?.browse === 'scrape' && connected.has(item)),
-    [platforms, capabilityByMarketplace, connected],
+    () =>
+      platforms.filter(
+        (item) => capabilityByMarketplace.get(item)?.browse === 'scrape' && (isAdmin || connected.has(item)),
+      ),
+    [platforms, capabilityByMarketplace, connected, isAdmin],
   )
   const categories = useMemo(() => sources?.categories ?? [], [sources])
 
@@ -132,8 +139,14 @@ export default function WebScrappingPage() {
           {platforms.map((item) => {
             const isConnected = connected.has(item)
             const isReady = capabilityByMarketplace.get(item)?.browse === 'scrape'
-            const enabled = isReady && isConnected
-            const hint = !isReady ? 'EM BREVE' : isConnected ? 'Pronto' : 'Configure a afiliação'
+            const enabled = isReady && (isConnected || isAdmin)
+            const hint = !isReady
+              ? 'EM BREVE'
+              : isConnected
+                ? 'Pronto'
+                : isAdmin
+                  ? 'Pronto · sem afiliação'
+                  : 'Configure a afiliação'
             return (
               <button
                 key={item}
