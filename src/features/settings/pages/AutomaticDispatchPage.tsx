@@ -17,7 +17,7 @@ import type { AutomationExecutionStatus, IAutomationRule, IAutomationRulePatch }
 // ============================================================================
 // Disparo Automático — regra singleton (spec §27/§41): toggle mestre,
 // janela/intervalos/produtos, distribuição por marketplace (soma 0 ou 100),
-// execuções auditadas, pausar/retomar e "Testar agora".
+// execuções auditadas, pausar/retomar e "Executar agora".
 // ============================================================================
 
 const EXECUTION_BADGES: Record<
@@ -151,11 +151,11 @@ export default function AutomaticDispatchPage() {
     onSuccess: (execution) => {
       invalidate()
       if (execution.status === 'FAILED') {
-        toast.error(`Teste falhou: ${execution.error?.message ?? 'erro desconhecido'}`)
+        toast.error(`Execução falhou: ${execution.error?.message ?? 'erro desconhecido'}`)
       } else if (execution.status === 'SKIPPED') {
-        toast.warning('Teste pulado — nenhum produto elegível agora.')
+        toast.warning('Execução ignorada — nenhum produto elegível agora.')
       } else {
-        toast.success(`Teste executado — ${execution.scheduledCount} disparo(s) agendado(s).`)
+        toast.success(`Execução concluída — ${execution.scheduledCount} disparo(s) agendado(s).`)
       }
     },
     onError: (error) => toast.error(toApiError(error).message),
@@ -352,7 +352,7 @@ export default function AutomaticDispatchPage() {
                 disabled={Boolean(error)}
               >
                 <PlayCircle className="mr-1.5 size-4" aria-hidden />
-                Testar agora
+                Executar agora
               </Button>
               <Button onClick={handleSave} loading={save.isPending} disabled={Boolean(error)}>
                 <Save className="mr-1.5 size-4" aria-hidden />
@@ -389,7 +389,7 @@ export default function AutomaticDispatchPage() {
             </div>
             {data.executions.length === 0 ? (
               <p className="text-xs text-muted">
-                Nenhuma execução ainda. Use “Testar agora” para rodar um ciclo completo agora.
+                Nenhuma execução ainda. Use “Executar agora” para rodar um ciclo completo agora.
               </p>
             ) : (
               <ul className="space-y-3">
@@ -402,7 +402,7 @@ export default function AutomaticDispatchPage() {
                         <span className="text-[11px] text-muted">{formatDateTime(execution.startedAt)}</span>
                       </div>
                       <p className="mt-1.5 text-xs text-muted">
-                        {execution.testRun ? 'Teste · ' : ''}
+                        {execution.testRun ? 'Manual · ' : ''}
                         {execution.selectedProductIds.length} produto(s) · {execution.selectedGroupIds.length} grupo(s)
                         {execution.scheduledCount > 0 ? ` · ${execution.scheduledCount} agendado(s)` : ''}
                       </p>

@@ -17,7 +17,7 @@ import type { IPlanLimits } from '../../../types/user.ts'
 const STATUS_LABELS: Record<string, { label: string; variant: 'success' | 'danger' | 'warning' | 'info' | 'neutral' }> =
   {
     active: { label: 'Ativo', variant: 'success' },
-    trialing: { label: 'Em teste', variant: 'info' },
+    trialing: { label: 'Experimental', variant: 'info' },
     canceled: { label: 'Cancelado', variant: 'danger' },
     past_due: { label: 'Atrasado', variant: 'warning' },
     unpaid: { label: 'Não pago', variant: 'danger' },

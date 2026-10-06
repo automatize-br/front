@@ -9,7 +9,6 @@ import {
   Cpu,
   Footprints,
   Gift,
-  HelpCircle,
   Info,
   Music2,
   Package,
@@ -456,7 +455,7 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
       invalidate()
       const label = STATUS_BADGES[result.status].label
       if (result.status === 'CONNECTED') toast.success(`Conexão validada — ${label}.`)
-      else toast.error(`Conexão testada — status: ${label}.`)
+      else toast.error(`Verificação da conexão — status: ${label}.`)
     },
     onError: (error) => toast.error(toApiError(error).message),
   })
@@ -494,49 +493,52 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <h3 className="min-w-0 flex-1 truncate text-base font-bold text-ink">Integração {config.name}</h3>
-            <div className="flex shrink-0 items-center gap-2">
-              {capability ? (
-                <button
-                  type="button"
-                  onClick={() => setHelpOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
-                  aria-label={`Ajuda: ${config.name}`}
-                >
-                  <HelpCircle className="size-3.5" aria-hidden />
-                  Ajuda
-                </button>
-              ) : null}
-              <Badge variant={status.variant} className="shrink-0 whitespace-nowrap">
-                {status.label}
-              </Badge>
-            </div>
+            <Badge variant={status.variant} className="shrink-0 whitespace-nowrap">
+              <span className="size-1.5 rounded-full bg-current" aria-hidden />
+              {status.label}
+            </Badge>
           </div>
           <p className="mt-1 text-sm text-muted">{config.description}</p>
         </div>
       </div>
 
       <div className="divide-y divide-line rounded-xl bg-canvas px-4">
-        {account?.lastTestAt ? <Stat icon={CalendarClock} label="Último teste" value={formatDate(account.lastTestAt)} /> : null}
+        <Stat icon={CalendarClock} label="Última sincronização" value={account?.lastTestAt ? formatDate(account.lastTestAt) : 'Nunca sincronizado'} />
         <Stat icon={Tag} label="Sub IDs ativos" value={subIds === null ? '—' : `${subIds} de 5`} />
         <Stat icon={CheckCircle2} label="Credenciais" value={credentialsStat(account)} />
       </div>
 
-      <div className="mt-auto">
+      <div className="mt-auto flex flex-wrap gap-1.5">
         {!account && (loadingCapabilities || !capability || capability.browse === 'soon') ? (
-          <Button variant="outline" fullWidth disabled title={loadingCapabilities ? 'Carregando…' : 'Integração em breve'}>
+          <Button
+            variant="outline"
+            className="h-10 w-full rounded-xl px-3 text-[13px]"
+            disabled
+            title={loadingCapabilities ? 'Carregando…' : 'Integração em breve'}
+          >
             <Clock className="size-4" aria-hidden />
             {loadingCapabilities ? 'Carregando…' : 'EM BREVE'}
           </Button>
-        ) : account ? (
-          <Button variant="outline" fullWidth onClick={openModal}>
-            <Settings className="size-4" aria-hidden />
-            Configurar
-          </Button>
         ) : (
-          <Button fullWidth onClick={openModal}>
-            <Plus className="size-4" aria-hidden />
-            Integrar
-          </Button>
+          <>
+            {capability ? (
+              <Button
+                variant="ghost"
+                className="h-10 grow basis-[calc(50%-6px)] rounded-xl px-3 text-[13px]"
+                onClick={() => setHelpOpen(true)}
+              >
+                Ver detalhes
+              </Button>
+            ) : null}
+            <Button
+              variant={account ? 'outline' : 'primary'}
+              className="h-10 grow basis-[calc(50%-6px)] rounded-xl px-3 text-[13px]"
+              onClick={openModal}
+            >
+              {account ? <Settings className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}
+              {account ? 'Configurar' : 'Integrar'}
+            </Button>
+          </>
         )}
       </div>
 
@@ -737,11 +739,11 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
                 variant="outline"
                 loading={test.isPending}
                 disabled={isDirty}
-                title={isDirty ? 'Salve as alterações antes de testar.' : undefined}
+                title={isDirty ? 'Salve as alterações antes de verificar.' : undefined}
                 onClick={() => test.mutate()}
               >
                 <PlugZap className="size-4" aria-hidden />
-                Testar
+                Verificar
               </Button>
             )}
             <Button loading={save.isPending} onClick={handleSave}>
@@ -750,7 +752,7 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
           </div>
         </div>
 
-        {account && isDirty && <p className="mt-2 text-right text-xs text-muted">Há alterações não salvas — salve antes de testar.</p>}
+        {account && isDirty && <p className="mt-2 text-right text-xs text-muted">Há alterações não salvas — salve antes de verificar.</p>}
       </Modal>
 
       {capability ? (

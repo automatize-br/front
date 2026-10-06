@@ -137,7 +137,7 @@ export default function SchedulesPage() {
           ) : scheduledItems.length === 0 ? (
             <div className="flex flex-col items-center gap-2 p-12 text-center">
               <CalendarClock className="size-8 text-muted" aria-hidden />
-              <p className="text-sm font-bold text-ink">Nenhum agendamento pendente</p>
+              <p className="text-sm font-bold text-ink">Nenhum agendamento programado</p>
               <p className="max-w-sm text-sm text-muted">
                 Agende disparos pela tela Enviar Mensagens ou pelo modal "Enviar Produto" no catálogo.
               </p>
