@@ -8,7 +8,7 @@ import { productApi } from '../../../services/productApi.ts'
 
 // ============================================================================
 // Onboarding (DERIVADO) — progresso calculado das APIs existentes (sem endpoint
-// próprio). Checklist de 5 passos exibido no Dashboard.
+// próprio). Checklist de passos exibido no Dashboard.
 // ============================================================================
 
 interface Step {
