@@ -87,7 +87,8 @@ export const marketplaceApi = {
   ): Promise<MarketplaceProductSearchResult[]> {
     const response = await apiClient.get<ApiSuccess<{ items: MarketplaceProductSearchResult[] }>>(
       `/platforms/${marketplace}/offers`,
-      { params: { ...params, limit: params.limit ?? 24 } },
+      // A coleta pode usar o navegador (páginas só-JS) → timeout maior que o padrão.
+      { params: { ...params, limit: params.limit ?? 24 }, timeout: 60_000 },
     )
     return response.data.data.items
   },
