@@ -520,7 +520,7 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
       </div>
 
       <div className="mt-auto">
-        {!account && (loadingCapabilities || capability?.browse === 'soon') ? (
+        {!account && (loadingCapabilities || !capability || capability.browse === 'soon') ? (
           <Button variant="outline" fullWidth disabled title={loadingCapabilities ? 'Carregando…' : 'Integração em breve'}>
             <Clock className="size-4" aria-hidden />
             {loadingCapabilities ? 'Carregando…' : 'EM BREVE'}
@@ -765,7 +765,12 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
 }
 
 export default function PlatformsPage() {
-  const { data: accounts, isLoading } = useQuery({
+  const {
+    data: accounts,
+    isLoading,
+    isError: accountsError,
+    refetch: refetchAccounts,
+  } = useQuery({
     queryKey: ['platforms'],
     queryFn: marketplaceApi.listAccounts,
   })
@@ -824,6 +829,18 @@ export default function PlatformsPage() {
             Não foi possível carregar a ajuda e a busca das plataformas.
           </span>
           <Button variant="outline" onClick={() => void refetchCapabilities()}>
+            Tentar novamente
+          </Button>
+        </div>
+      ) : null}
+
+      {accountsError ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-xs text-ink">
+          <span className="flex items-center gap-2">
+            <Info className="size-4 shrink-0 text-warning" aria-hidden />
+            Não foi possível carregar as suas integrações.
+          </span>
+          <Button variant="outline" onClick={() => void refetchAccounts()}>
             Tentar novamente
           </Button>
         </div>
