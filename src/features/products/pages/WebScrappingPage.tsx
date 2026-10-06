@@ -89,6 +89,8 @@ export default function WebScrappingPage() {
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const lastParams = useRef<{ url?: string; q?: string; category?: string } | null>(null)
+  // Trava SÍNCRONA: impede disparar duas coletas (clique duplo) antes do re-render.
+  const loadingRef = useRef(false)
 
   const marketplace = selected ?? enabledPlatforms[0] ?? null
   const affiliateReady = marketplace ? connected.has(marketplace) : false
@@ -115,13 +117,30 @@ export default function WebScrappingPage() {
     onSuccess: (items, variables) => {
       if (variables.marketplace !== marketplace) return
       // Página 1 substitui; as seguintes ACUMULAM (lista completa das rotas).
-      setResults((previous) => (variables.page > 1 ? [...previous, ...items] : items))
+      // Dedupe por id/link: o pool pode ser reembaralhado após o TTL do cache.
+      setResults((previous) => {
+        if (variables.page === 1) return items
+        const keyOf = (item: MarketplaceProductSearchResult): string =>
+          item.externalProductId ?? item.permalink ?? `${item.title ?? ''}:${item.price ?? ''}`
+        const seen = new Set(previous.map(keyOf))
+        const merged = [...previous]
+        for (const item of items) {
+          const key = keyOf(item)
+          if (seen.has(key)) continue
+          seen.add(key)
+          merged.push(item)
+        }
+        return merged
+      })
       setHasMore(items.length >= PAGE_SIZE)
       if (variables.page === 1 && items.length === 0) {
         toast.info('Nenhuma oferta extraída desta página agora.')
       }
     },
     onError: (error) => toast.error(toApiError(error).message),
+    onSettled: () => {
+      loadingRef.current = false
+    },
   })
 
   function selectPlatform(next: Marketplace) {
@@ -130,7 +149,7 @@ export default function WebScrappingPage() {
   }
 
   function run() {
-    if (collect.isPending || !marketplace || !canCollect) return
+    if (loadingRef.current || !marketplace || !canCollect) return
     const params: { url?: string; q?: string; category?: string } = {}
     if (urlOverride.trim()) params.url = urlOverride.trim()
     else {
@@ -141,13 +160,15 @@ export default function WebScrappingPage() {
     setResults([])
     setPage(1)
     setHasMore(false)
+    loadingRef.current = true
     collect.mutate({ marketplace, page: 1, ...params })
   }
 
   function loadMore() {
-    if (collect.isPending || !marketplace || !lastParams.current) return
+    if (loadingRef.current || !marketplace || !lastParams.current) return
     const next = page + 1
     setPage(next)
+    loadingRef.current = true
     collect.mutate({ marketplace, page: next, ...lastParams.current })
   }
 

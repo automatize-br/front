@@ -148,8 +148,12 @@ export default function AdminScrapeRoutesPage() {
       return results
     },
     onSuccess: (results) => {
+      // A verificação segue em SEGUNDO PLANO (202) — reconsulta em instantes.
       invalidate()
-      toast.success(`Verificação concluída (${results.length} rota(s)).`)
+      for (const delay of [4000, 12000]) {
+        window.setTimeout(() => void queryClient.invalidateQueries({ queryKey: ['admin', 'scrape-routes'] }), delay)
+      }
+      toast.success(`Verificação iniciada (${results.length} rota(s)) — o resultado aparece em instantes.`)
     },
     onError,
   })

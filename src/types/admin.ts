@@ -118,3 +118,4 @@ export interface IAdminScrapeRouteUpdate {
   label?: string
   active?: boolean
 }
+
