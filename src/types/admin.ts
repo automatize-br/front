@@ -139,3 +139,16 @@ export interface IScrapeProxyUsage {
   totals: { bytes: number; requests: number }
 }
 
+// Uso REAL da Decodo (Public API /statistics/traffic).
+export interface IDecodoUsageDay {
+  key: string
+  requests: number
+  bytes: number
+}
+
+export interface IDecodoUsage {
+  totals: { requests: number; unsuccessfulRequests: number | null; bytes: number; spendUsd: number }
+  days: IDecodoUsageDay[]
+  ratePerGb: number
+}
+

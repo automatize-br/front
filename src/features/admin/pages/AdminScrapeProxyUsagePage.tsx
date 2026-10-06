@@ -29,6 +29,10 @@ export default function AdminScrapeProxyUsagePage() {
     queryKey: ['admin', 'scrape-proxy', days],
     queryFn: () => adminApi.scrapeProxyUsage(days),
   })
+  const { data: decodo } = useQuery({
+    queryKey: ['admin', 'scrape-proxy', 'decodo', days],
+    queryFn: () => adminApi.scrapeProxyDecodo(days),
+  })
 
   const totalGb = ((data?.totals.bytes ?? 0) / 1024 ** 3).toFixed(3)
 
@@ -67,6 +71,36 @@ export default function AdminScrapeProxyUsagePage() {
           <p className="mt-1 text-2xl font-bold text-ink">{data?.totals.requests ?? 0}</p>
         </Card>
       </div>
+
+      <Card className="p-4">
+        <p className="text-sm font-bold text-ink">Decodo (uso real)</p>
+        {decodo ? (
+          <>
+            <div className="mt-3 grid gap-4 sm:grid-cols-3">
+              <div>
+                <p className="text-xs text-muted">Requisições</p>
+                <p className="text-xl font-bold text-ink">{decodo.totals.requests}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted">Tráfego</p>
+                <p className="text-xl font-bold text-ink">{formatBytes(decodo.totals.bytes)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted">Gasto estimado</p>
+                <p className="text-xl font-bold text-ink">US$ {decodo.totals.spendUsd.toFixed(3)}</p>
+              </div>
+            </div>
+            <p className="mt-2 text-[11px] text-muted">
+              Fonte: Decodo Public API · estimativa a US$ {decodo.ratePerGb.toFixed(2)}/GB.
+            </p>
+          </>
+        ) : (
+          <p className="mt-2 text-xs text-muted">
+            Não configurado. Gere uma Public API Key (Dashboard → Settings → API Keys) e defina
+            {' '}<code>DECODO_PUBLIC_API_KEY</code>.
+          </p>
+        )}
+      </Card>
 
       {isLoading ? (
         <Card className="space-y-2 p-4">
