@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -27,6 +27,9 @@ import type { IProduct } from '../../../types/product.ts'
 // Filtro de categorias: agora funciona em TODAS as plataformas (classificação
 // determinística por taxonomia no servidor — não depende da categoria da loja).
 const SHOW_CATEGORIES = true
+
+// Tamanho de cada página da coleta (a lista completa vem por "Carregar mais").
+const PAGE_SIZE = 30
 
 export default function WebScrappingPage() {
   const user = useAuthenticationStore((state) => state.user)
@@ -69,6 +72,9 @@ export default function WebScrappingPage() {
   const [urlOverride, setUrlOverride] = useState('')
   const [results, setResults] = useState<MarketplaceProductSearchResult[]>([])
   const [sendProduct, setSendProduct] = useState<IProduct | null>(null)
+  const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(false)
+  const lastParams = useRef<{ url?: string; q?: string; category?: string } | null>(null)
 
   const marketplace = selected ?? enabledPlatforms[0] ?? null
   const affiliateReady = marketplace ? connected.has(marketplace) : false
@@ -83,17 +89,22 @@ export default function WebScrappingPage() {
       Boolean(selectedSource?.defaultUrl))
 
   const collect = useMutation({
-    mutationFn: (params: { marketplace: Marketplace; url?: string; q?: string; category?: string }) =>
+    mutationFn: (params: { marketplace: Marketplace; url?: string; q?: string; category?: string; page: number }) =>
       marketplaceApi.browseOffers(params.marketplace, {
         ...(params.url ? { url: params.url } : {}),
         ...(params.q ? { q: params.q } : {}),
         ...(params.category ? { category: params.category } : {}),
-        limit: 24,
+        page: params.page,
+        limit: PAGE_SIZE,
       }),
     onSuccess: (items, variables) => {
       if (variables.marketplace !== marketplace) return
-      setResults(items)
-      if (items.length === 0) toast.info('Nenhuma oferta extraída desta página agora.')
+      // Página 1 substitui; as seguintes ACUMULAM (lista completa das rotas).
+      setResults((previous) => (variables.page > 1 ? [...previous, ...items] : items))
+      setHasMore(items.length >= PAGE_SIZE)
+      if (variables.page === 1 && items.length === 0) {
+        toast.info('Nenhuma oferta extraída desta página agora.')
+      }
     },
     onError: (error) => toast.error(toApiError(error).message),
   })
@@ -105,14 +116,24 @@ export default function WebScrappingPage() {
 
   function run() {
     if (collect.isPending || !marketplace || !canCollect) return
-    setResults([])
-    const params: { marketplace: Marketplace; url?: string; q?: string; category?: string } = { marketplace }
+    const params: { url?: string; q?: string; category?: string } = {}
     if (urlOverride.trim()) params.url = urlOverride.trim()
     else {
       if (query.trim().length >= 2) params.q = query.trim()
       if (category) params.category = category
     }
-    collect.mutate(params)
+    lastParams.current = params
+    setResults([])
+    setPage(1)
+    setHasMore(false)
+    collect.mutate({ marketplace, page: 1, ...params })
+  }
+
+  function loadMore() {
+    if (collect.isPending || !marketplace || !lastParams.current) return
+    const next = page + 1
+    setPage(next)
+    collect.mutate({ marketplace, page: next, ...lastParams.current })
   }
 
   return (
@@ -281,6 +302,13 @@ export default function WebScrappingPage() {
                 <ProductResultRow key={`${result.externalProductId ?? 'item'}-${index}`} result={result} onSend={setSendProduct} />
               ))}
             </div>
+            {hasMore ? (
+              <div className="flex justify-center pt-3">
+                <Button variant="outline" loading={collect.isPending} onClick={loadMore}>
+                  Carregar mais
+                </Button>
+              </div>
+            ) : null}
           </>
         )}
       </Card>
