@@ -6,6 +6,7 @@ import { CalendarClock, Eye, Maximize2, Send, Zap } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import Badge from '../../../components/ui/Badge.tsx'
+import DateTimeField from '../../../components/ui/DateTimeField.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
@@ -467,9 +468,9 @@ export default function MessagesPage() {
               <span className="h-px flex-1 bg-line" aria-hidden /> ou agende <span className="h-px flex-1 bg-line" aria-hidden />
             </div>
 
-            <InputField
-              type="datetime-local"
+            <DateTimeField
               label="Data e hora do disparo"
+              hint="Horário de Brasília (GMT-3)"
               min={minLocalDateTime()}
               value={scheduleAt}
               onChange={(event) => setScheduleAt(event.target.value)}

@@ -9,6 +9,7 @@ import {
   Copy,
   ExternalLink,
   Package,
+  Pencil,
   RefreshCw,
   Search,
   Send,
@@ -24,6 +25,8 @@ import Sheet from '../../../components/ui/Sheet.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
 import MarketplaceLogo from '../../products/components/MarketplaceLogo.tsx'
 import SendProductModal from '../../products/components/SendProductModal.tsx'
+import EditProductModal from '../../products/components/EditProductModal.tsx'
+import BatchDispatchModal from '../components/BatchDispatchModal.tsx'
 import { productApi } from '../../../services/productApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
@@ -62,7 +65,10 @@ export default function OffersPage() {
   const [page, setPage] = useState(1)
   const [detailId, setDetailId] = useState<string | null>(null)
   const [sendTarget, setSendTarget] = useState<IProduct | null>(null)
+  const [editTarget, setEditTarget] = useState<IProduct | null>(null)
   const [confirmRemove, setConfirmRemove] = useState<IProduct | null>(null)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [randomOpen, setRandomOpen] = useState(false)
 
   const search = useDebounced(searchInput)
 
@@ -74,8 +80,15 @@ export default function OffersPage() {
   // Remover da biblioteca = desfavoritar (idempotente) — NÃO apaga o produto
   const unsave = useMutation({
     mutationFn: (productId: string) => productApi.update(productId, { favorite: false }),
-    onSuccess: () => {
+    onSuccess: (_data, productId) => {
       void queryClient.invalidateQueries({ queryKey: ['products'] })
+      // Poda a oferta removida da seleção (não dispara algo que saiu das salvas)
+      setSelectedIds((current) => {
+        if (!current.has(productId)) return current
+        const next = new Set(current)
+        next.delete(productId)
+        return next
+      })
       // Recua a página se a remoção esvaziou a última página
       if (page > 1 && products.length === 1) setPage(page - 1)
       setConfirmRemove(null)
@@ -96,6 +109,23 @@ export default function OffersPage() {
   async function copyAffiliate(product: IProduct) {
     await navigator.clipboard.writeText(product.affiliateUrl ?? product.originalUrl)
     toast.success('Link de afiliado copiado!')
+  }
+
+  function toggleSelect(productId: string) {
+    setSelectedIds((current) => {
+      const next = new Set(current)
+      if (next.has(productId)) next.delete(productId)
+      else next.add(productId)
+      return next
+    })
+  }
+
+  function selectAllVisible() {
+    setSelectedIds((current) => {
+      const next = new Set(current)
+      for (const product of products) if (product.status === 'ACTIVE') next.add(product.productId)
+      return next
+    })
   }
 
   return (
@@ -130,6 +160,26 @@ export default function OffersPage() {
           />
         </div>
       </Card>
+
+      {selectedIds.size > 0 ? (
+        <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 backdrop-blur">
+          <span role="status" aria-live="polite" className="text-sm text-ink">
+            {selectedIds.size} oferta(s) selecionada(s)
+          </span>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={selectAllVisible}>
+              Selecionar todas
+            </Button>
+            <Button onClick={() => setRandomOpen(true)}>
+              <Send className="size-4" aria-hidden />
+              Enviar
+            </Button>
+            <Button variant="ghost" onClick={() => setSelectedIds(new Set())}>
+              Limpar
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -207,18 +257,28 @@ export default function OffersPage() {
                     )}
                   </button>
                   {hasDiscount && (
-                    <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-danger px-2 py-0.5 text-xs font-bold text-white">
+                    <span className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-danger px-2 py-0.5 text-xs font-bold text-white">
                       -{product.discountPercentage}% OFF
                     </span>
                   )}
                   {!available && (
-                    <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-hover px-2 py-0.5 text-[10px] font-bold text-muted">
+                    <span className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-hover px-2 py-0.5 text-[10px] font-bold text-muted">
                       Indisponível
                     </span>
                   )}
                   <span className="absolute right-2 top-2 flex size-8 items-center justify-center rounded-full bg-surface/90 shadow-sm">
                     <BookmarkCheck className="size-4 fill-primary text-primary" aria-label="Oferta salva" />
                   </span>
+                  <label className="absolute left-2 top-2 grid size-7 place-items-center rounded-full bg-surface/95 shadow-sm">
+                    <input
+                      type="checkbox"
+                      aria-label={`Selecionar ${product.title}`}
+                      title={available ? 'Selecionar para enviar' : 'Oferta indisponível'}
+                      disabled={!available}
+                      checked={selectedIds.has(product.productId)}
+                      onChange={() => toggleSelect(product.productId)}
+                    />
+                  </label>
                 </div>
 
                 <div className="flex flex-1 flex-col p-3">
@@ -341,6 +401,16 @@ export default function OffersPage() {
                   Copiar link
                 </Button>
               </div>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setEditTarget(detail)
+                  setDetailId(null)
+                }}
+              >
+                <Pencil className="size-4" aria-hidden />
+                Editar anúncio
+              </Button>
               <Button variant="outline" disabled title="Disponível em breve (Ofertas automáticas)">
                 <Sparkles className="size-4" aria-hidden />
                 Criar automação
@@ -380,6 +450,16 @@ export default function OffersPage() {
       />
 
       {sendTarget && <SendProductModal product={sendTarget} onClose={() => setSendTarget(null)} />}
+      {editTarget && <EditProductModal key={editTarget.productId} product={editTarget} onClose={() => setEditTarget(null)} />}
+      {randomOpen ? (
+        <BatchDispatchModal
+          productIds={[...selectedIds]}
+          onClose={() => {
+            setRandomOpen(false)
+            setSelectedIds(new Set())
+          }}
+        />
+      ) : null}
     </div>
   )
 }

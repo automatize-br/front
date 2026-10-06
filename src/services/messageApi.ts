@@ -2,6 +2,8 @@ import apiClient from './apiClient.ts'
 import type { ApiSuccess } from '../types/api.ts'
 import type { IPaginated } from '../types/marketplace.ts'
 import type {
+  IBatchSummary,
+  IMessageTargetPreview,
   IMessageTemplate,
   IMessageView,
   ISendMessageInput,
@@ -54,6 +56,12 @@ export const messageApi = {
     return response.data.data
   },
 
+  // Elegibilidade dos destinatários (cota/throttle) — sem reservar.
+  async previewTargets(input: ISendMessageInput): Promise<IMessageTargetPreview> {
+    const response = await apiClient.post<ApiSuccess<IMessageTargetPreview>>('/messages/preview-targets', input)
+    return response.data.data
+  },
+
   async send(input: ISendMessageInput): Promise<IMessageView> {
     const response = await apiClient.post<ApiSuccess<IMessageView>>('/messages/send', input)
     return response.data.data
@@ -61,6 +69,62 @@ export const messageApi = {
 
   async schedule(input: IScheduleMessageInput): Promise<IMessageView> {
     const response = await apiClient.post<ApiSuccess<IMessageView>>('/messages/schedule', input)
+    return response.data.data
+  },
+
+  // ENVIO EM LOTE: várias ofertas — agora / horário marcado / aleatório (06:00–18:00).
+  async dispatchBatch(input: {
+    whatsappAccountId: string
+    templateId?: string
+    productIds: string[]
+    groupIds?: string[]
+    toAllActiveGroups?: boolean
+    mode: 'now' | 'scheduled' | 'random'
+    scheduledAt?: string
+    staggerSeconds?: number
+    day?: string
+    seed?: string
+    windowStart?: number
+  }): Promise<{
+    batchId: string
+    mode: string
+    messages: IMessageView[]
+    failed: Array<{ productId: string; message: string }>
+  }> {
+    const response = await apiClient.post<
+      ApiSuccess<{ batchId: string; mode: string; messages: IMessageView[]; failed: Array<{ productId: string; message: string }> }>
+    >('/messages/batch', input)
+    return response.data.data
+  },
+
+  // Prévia do lote (dry-run): horários previstos sem persistir. No modo aleatório
+  // devolve a `seed` — repasse-a no dispatchBatch para manter os mesmos horários.
+  async previewBatch(input: {
+    whatsappAccountId: string
+    templateId?: string
+    productIds: string[]
+    groupIds?: string[]
+    toAllActiveGroups?: boolean
+    mode: 'now' | 'scheduled' | 'random'
+    scheduledAt?: string
+    staggerSeconds?: number
+    day?: string
+    seed?: string
+    windowStart?: number
+  }): Promise<{
+    mode: string
+    seed: string | null
+    windowStart: number | null
+    times: Array<{ productId: string; scheduledAt: string }>
+  }> {
+    const response = await apiClient.post<
+      ApiSuccess<{
+        mode: string
+        seed: string | null
+        windowStart: number | null
+        times: Array<{ productId: string; scheduledAt: string }>
+      }>
+    >('/messages/batch/preview', input)
     return response.data.data
   },
 
@@ -83,6 +147,22 @@ export const scheduleApi = {
 
   async retry(messageId: string): Promise<IMessageView> {
     const response = await apiClient.post<ApiSuccess<IMessageView>>(`/schedules/${messageId}/retry`)
+    return response.data.data
+  },
+}
+
+export const batchApi = {
+  async list(limit = 20): Promise<{ batches: IBatchSummary[] }> {
+    const response = await apiClient.get<ApiSuccess<{ batches: IBatchSummary[] }>>('/messages/batches', {
+      params: { limit },
+    })
+    return response.data.data
+  },
+
+  async cancel(batchId: string): Promise<{ batchId: string; cancelled: number }> {
+    const response = await apiClient.post<ApiSuccess<{ batchId: string; cancelled: number }>>(
+      `/messages/batches/${batchId}/cancel`,
+    )
     return response.data.data
   },
 }

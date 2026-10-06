@@ -2,13 +2,18 @@ import apiClient from './apiClient.ts'
 import type { ApiSuccess } from '../types/api.ts'
 import type { IUser, UserLevel, UserStatus } from '../types/user.ts'
 import type {
+  IAdminBulkResult,
   IAdminCatalogPatch,
   IAdminCatalogProduct,
   IAdminDeactivateResult,
+  IAdminScrapeRoute,
+  IAdminScrapeRouteCreate,
+  IAdminScrapeRouteUpdate,
   IAdminSubscriptionInfo,
   IAdminUserList,
   IAdminUserListParams,
 } from '../types/admin.ts'
+import type { IPlatformCatalogEntry, Marketplace } from '../types/marketplace.ts'
 
 // ============================================================================
 // Admin — rotas /admin/users (exigem ADMIN ativo; validado no servidor).
@@ -74,6 +79,20 @@ export const adminApi = {
     return response.data.data
   },
 
+  // Ação em MASSA (ativar/desativar vários) — 1 requisição, auditoria única.
+  async bulkStatusChange(
+    action: 'activate' | 'deactivate',
+    emails: string[],
+    reason?: string,
+  ): Promise<IAdminBulkResult> {
+    const response = await apiClient.post<ApiSuccess<IAdminBulkResult>>('/admin/users/bulk', {
+      action,
+      emails,
+      ...(reason ? { reason } : {}),
+    })
+    return response.data.data
+  },
+
   async cancelSubscription(email: string): Promise<IUser> {
     const response = await apiClient.post<ApiSuccess<IUser>>(`/admin/users/${byEmail(email)}/cancel-subscription`)
     return response.data.data
@@ -126,5 +145,77 @@ export const adminApi = {
       `/admin/catalog/products/${encodeURIComponent(productCode)}`,
     )
     return response.data.data
+  },
+
+  // --- Rotas de coleta (WebScrapping dinâmico) --------------------------------
+
+  async listScrapeRoutes(marketplace?: Marketplace): Promise<IAdminScrapeRoute[]> {
+    const query = marketplace ? `?marketplace=${encodeURIComponent(marketplace)}` : ''
+    const response = await apiClient.get<ApiSuccess<{ routes: IAdminScrapeRoute[] }>>(`/admin/scrape-routes${query}`)
+    return response.data.data.routes
+  },
+
+  // Criar/editar/verificar RODAM a coleta (até ~30s com o navegador) → timeout maior.
+  async createScrapeRoute(input: IAdminScrapeRouteCreate): Promise<IAdminScrapeRoute> {
+    const response = await apiClient.post<ApiSuccess<{ route: IAdminScrapeRoute }>>(
+      '/admin/scrape-routes',
+      input,
+      { timeout: 60_000 },
+    )
+    return response.data.data.route
+  },
+
+  async updateScrapeRoute(id: string, patch: IAdminScrapeRouteUpdate): Promise<IAdminScrapeRoute> {
+    const response = await apiClient.patch<ApiSuccess<{ route: IAdminScrapeRoute }>>(
+      `/admin/scrape-routes/${encodeURIComponent(id)}`,
+      patch,
+      { timeout: 60_000 },
+    )
+    return response.data.data.route
+  },
+
+  async removeScrapeRoute(id: string): Promise<void> {
+    await apiClient.delete<ApiSuccess<{ removed: boolean }>>(`/admin/scrape-routes/${encodeURIComponent(id)}`)
+  },
+
+  async checkScrapeRoute(id: string): Promise<IAdminScrapeRoute> {
+    const response = await apiClient.post<ApiSuccess<{ route: IAdminScrapeRoute }>>(
+      `/admin/scrape-routes/${encodeURIComponent(id)}/check`,
+      undefined,
+      { timeout: 60_000 },
+    )
+    return response.data.data.route
+  },
+
+  async checkScrapeRoutes(marketplace: Marketplace): Promise<IAdminScrapeRoute[]> {
+    const response = await apiClient.post<ApiSuccess<{ routes: IAdminScrapeRoute[] }>>(
+      '/admin/scrape-routes/check',
+      { marketplace },
+      { timeout: 120_000 },
+    )
+    return response.data.data.routes
+  },
+
+  // --- Catálogo de plataformas (visibilidade + ordem) -------------------------
+
+  async platformCatalog(): Promise<IPlatformCatalogEntry[]> {
+    const response = await apiClient.get<ApiSuccess<{ platforms: IPlatformCatalogEntry[] }>>('/admin/platforms')
+    return response.data.data.platforms
+  },
+
+  async setPlatformActive(marketplace: Marketplace, active: boolean): Promise<IPlatformCatalogEntry> {
+    const response = await apiClient.patch<ApiSuccess<{ platform: IPlatformCatalogEntry }>>(
+      `/admin/platforms/${encodeURIComponent(marketplace)}`,
+      { active },
+    )
+    return response.data.data.platform
+  },
+
+  async reorderPlatforms(order: Marketplace[]): Promise<IPlatformCatalogEntry[]> {
+    const response = await apiClient.post<ApiSuccess<{ platforms: IPlatformCatalogEntry[] }>>(
+      '/admin/platforms/reorder',
+      { order },
+    )
+    return response.data.data.platforms
   },
 }

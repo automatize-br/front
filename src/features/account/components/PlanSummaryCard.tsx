@@ -17,7 +17,7 @@ import type { IPlanLimits } from '../../../types/user.ts'
 const STATUS_LABELS: Record<string, { label: string; variant: 'success' | 'danger' | 'warning' | 'info' | 'neutral' }> =
   {
     active: { label: 'Ativo', variant: 'success' },
-    trialing: { label: 'Em teste', variant: 'info' },
+    trialing: { label: 'Experimental', variant: 'info' },
     canceled: { label: 'Cancelado', variant: 'danger' },
     past_due: { label: 'Atrasado', variant: 'warning' },
     unpaid: { label: 'Não pago', variant: 'danger' },
@@ -38,6 +38,8 @@ const LIMIT_LABELS: Record<keyof IPlanLimits, string> = {
   sendingGroups: 'Grupos de envio',
   monitoringGroups: 'Grupos monitorados',
   aiMessagesPerDay: 'Mensagens aprimoradas/dia',
+  dailyPerGroup: 'Envios por grupo/dia',
+  messagesPerHour: 'Envios por hora',
 }
 
 export default function PlanSummaryCard() {
@@ -120,7 +122,7 @@ export default function PlanSummaryCard() {
               <li key={key} className="flex items-center justify-between gap-2 border-b border-line/60 py-1">
                 <span className="text-muted">{LIMIT_LABELS[key]}</span>
                 <span className="font-semibold">
-                  {(key === 'whatsappConnections' ? (data.effectiveWhatsappConnections ?? limits[key]) : limits[key]) < 0
+                  {(key === 'whatsappConnections' ? (data.effectiveWhatsappConnections ?? limits[key]) : limits[key]) >= 9999
                     ? 'Ilimitado'
                     : key === 'whatsappConnections'
                       ? (data.effectiveWhatsappConnections ?? limits[key])

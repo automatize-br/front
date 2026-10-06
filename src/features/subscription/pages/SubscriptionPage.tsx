@@ -36,7 +36,7 @@ type StatusVariant = 'success' | 'danger' | 'warning' | 'info' | 'neutral'
 
 const STATUS_LABELS: Record<string, { label: string; variant: StatusVariant }> = {
   active: { label: 'Pago', variant: 'success' },
-  trialing: { label: 'Teste', variant: 'info' },
+  trialing: { label: 'Experimental', variant: 'info' },
   canceled: { label: 'Cancelado', variant: 'danger' },
   past_due: { label: 'Atrasado', variant: 'warning' },
   unpaid: { label: 'Não pago', variant: 'danger' },

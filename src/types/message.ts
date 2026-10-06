@@ -8,6 +8,7 @@ export const TEMPLATE_VARIABLES = [
   { name: 'product.currentPrice', label: 'Preço com Desconto', token: '{{product.currentPrice}}' },
   { name: 'product.discountPercentage', label: 'Percentual de Desconto', token: '{{product.discountPercentage}}' },
   { name: 'product.affiliateUrl', label: 'Link do Produto', token: '{{product.affiliateUrl}}' },
+  { name: 'product.shortUrl', label: 'Link Curto da Loja', token: '{{product.shortUrl}}' },
   { name: 'product.coupon', label: 'Cupom', token: '{{product.coupon}}' },
   { name: 'cta_ia', label: 'CTA dinâmica', token: '{{cta_ia}}' },
 ] as const
@@ -62,9 +63,27 @@ export interface IMessageView {
   status: MessageStatus
   scheduledAt: string | null
   timezone: string
+  batchId: string | null
+  // Flag explícita: true quando o disparo deu CLAIM na mensagem (já executou).
+  dispatched: boolean
+  dispatchedAt: string | null
   sentAt: string | null
   failureReason: string | null
   summary: IExecutionSummary
+  createdAt: string
+}
+
+// Lote = mensagens agrupadas por batchId (envio de várias ofertas de uma vez).
+export interface IBatchSummary {
+  batchId: string
+  total: number
+  scheduled: number
+  processing: number
+  sent: number
+  failed: number
+  cancelled: number
+  firstScheduledAt: string | null
+  lastScheduledAt: string | null
   createdAt: string
 }
 
@@ -77,9 +96,19 @@ export interface ISendMessageInput {
   toAllActiveGroups?: boolean
   // Valores dos campos personalizados {{custom.<nome>}} do template
   customValues?: Record<string, string>
+  // "Envio pontual": fura as guardas anti-spam (throttle/hora + cota diária)
+  ignoreGuards?: boolean
 }
 
 export interface IScheduleMessageInput extends ISendMessageInput {
   scheduledAt: string
   timezone?: string
+}
+
+// Preview de elegibilidade dos destinatários (cota diária / limite por hora).
+export interface IMessageTargetPreview {
+  eligibleGroupIds: string[]
+  blocked: Array<{ groupId: string; reason: 'quota' | 'throttle' }>
+  throttled: boolean
+  limits: { dailyPerGroup: number; perHour: number }
 }

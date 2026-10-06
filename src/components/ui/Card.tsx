@@ -6,7 +6,7 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 
 export default function Card({ className = '', children, ...props }: CardProps) {
   return (
-    <div className={`rounded-xl bg-surface shadow-card ${className}`} {...props}>
+    <div className={`rounded-2xl bg-surface shadow-card ${className}`} {...props}>
       {children}
     </div>
   )
