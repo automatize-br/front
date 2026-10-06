@@ -492,7 +492,7 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
         <PlatformLogo config={config} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
-            <h3 className="min-w-0 flex-1 truncate text-base font-bold text-ink">Integração {config.name}</h3>
+            <h3 className="min-w-0 flex-1 truncate text-base font-bold text-ink">{config.name}</h3>
             <Badge variant={status.variant} className="shrink-0 whitespace-nowrap">
               <span className="size-1.5 rounded-full bg-current" aria-hidden />
               {status.label}
