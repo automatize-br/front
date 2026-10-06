@@ -23,9 +23,9 @@ import type { IProduct } from '../../../types/product.ts'
 // usuário (se configurado). Sem afiliação: avisa e salva com o link original.
 // ============================================================================
 
-// Filtro de categorias oculto por ora (as categorias por loja ainda não filtram
-// de forma confiável). Reative mudando para `true`.
-const SHOW_CATEGORIES = false
+// Filtro de categorias: agora funciona em TODAS as plataformas (classificação
+// determinística por taxonomia no servidor — não depende da categoria da loja).
+const SHOW_CATEGORIES = true
 
 export default function WebScrappingPage() {
   const { data: sources, isLoading: loadingSources } = useQuery({

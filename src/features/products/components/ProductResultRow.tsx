@@ -7,6 +7,7 @@ import Button from '../../../components/ui/Button.tsx'
 import { productApi } from '../../../services/productApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { formatBRL } from '../../../utils/format.ts'
+import { PRODUCT_CATEGORY_LABELS } from '../../../types/marketplace.ts'
 import type { MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
 
@@ -79,6 +80,11 @@ export default function ProductResultRow({
           <span className="text-lg font-bold text-ink">{formatBRL(result.price)}</span>
           {result.originalPrice ? (
             <span className="text-sm text-muted line-through">{formatBRL(result.originalPrice)}</span>
+          ) : null}
+          {result.categoryReview ? (
+            <Badge variant="neutral">categoria a revisar</Badge>
+          ) : result.categories?.[0] ? (
+            <Badge variant="info">{PRODUCT_CATEGORY_LABELS[result.categories[0]] ?? result.categories[0]}</Badge>
           ) : null}
           {result.commissionRate ? <Badge variant="success">{result.commissionRate.toFixed(1)}% comissão</Badge> : null}
           {result.affiliateUrl ? null : <Badge variant="warning">sem afiliado</Badge>}

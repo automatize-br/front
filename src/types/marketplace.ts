@@ -155,6 +155,29 @@ export interface MarketplaceProductSearchResult {
   permalink: string | null
   affiliateUrl: string | null
   commissionRate: number | null
+  // Categorias canônicas classificadas (taxonomia) — a 1ª é a principal.
+  categories?: string[]
+  // Ambíguo/abaixo do corte → quarentena (fora do filtro por categoria).
+  categoryReview?: boolean
+}
+
+// Rótulos das categorias canônicas (taxonomia da API) — para exibir nos cards.
+export const PRODUCT_CATEGORY_LABELS: Record<string, string> = {
+  eletronicos: 'Eletrônicos',
+  celulares: 'Celulares',
+  informatica: 'Informática',
+  games: 'Games',
+  moda: 'Moda',
+  casa: 'Casa',
+  beleza: 'Beleza',
+  esportes: 'Esportes',
+  infantil: 'Infantil',
+  automotivo: 'Automotivo',
+  pets: 'Pets',
+  ferramentas: 'Ferramentas',
+  mercado: 'Mercado',
+  livros: 'Livros',
+  acessorios: 'Acessórios',
 }
 
 export type SearchSupport = 'api' | 'none'
