@@ -791,6 +791,23 @@ export default function PlatformsPage() {
 
   const awinNetwork = (networks ?? []).find((network) => network.network === 'awin')
 
+  // Prateleira: plataformas ATIVADAS (com conta configurada) primeiro, depois as
+  // disponíveis — ambas em ordem alfabética. Ao ativar, a plataforma "sobe".
+  const accountByMarketplace = useMemo(() => {
+    const map = new Map<Marketplace, IMarketplaceAccountView>()
+    for (const account of accounts ?? []) map.set(account.marketplace, account)
+    return map
+  }, [accounts])
+  const { activatedConfigs, availableConfigs } = useMemo(() => {
+    const byName = (a: PlatformConfig, b: PlatformConfig) => a.name.localeCompare(b.name, 'pt-BR')
+    const activated: PlatformConfig[] = []
+    const available: PlatformConfig[] = []
+    for (const config of PLATFORM_CONFIGS) {
+      ;(accountByMarketplace.has(config.marketplace) ? activated : available).push(config)
+    }
+    return { activatedConfigs: activated.sort(byName), availableConfigs: available.sort(byName) }
+  }, [accountByMarketplace])
+
   return (
     <div className="space-y-6">
       <div>
@@ -825,17 +842,50 @@ export default function PlatformsPage() {
             description="Conecte uma única vez o seu Publisher ID da Awin e habilite todas as lojas da rede (Casas Bahia, Americanas, KaBuM!, Centauro, Renner e outras) sem repetir a credencial."
             account={loadingNetworks ? undefined : awinNetwork}
           />
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {PLATFORM_CONFIGS.map((config) => (
-              <PlatformCard
-                key={config.marketplace}
-                config={config}
-                account={(accounts ?? []).find((account) => account.marketplace === config.marketplace)}
-                capability={capabilityByMarketplace.get(config.marketplace)}
-                loadingCapabilities={loadingCapabilities}
-              />
-            ))}
-          </div>
+          <section className="space-y-3">
+            <div className="flex items-center gap-3">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
+                Ativadas{activatedConfigs.length > 0 ? ` (${activatedConfigs.length})` : ''}
+              </h2>
+              <span className="h-px flex-1 bg-line" aria-hidden />
+            </div>
+            {activatedConfigs.length === 0 ? (
+              <p className="text-xs text-muted">Nenhuma plataforma ativada ainda — ative uma das disponíveis abaixo.</p>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {activatedConfigs.map((config) => (
+                  <PlatformCard
+                    key={config.marketplace}
+                    config={config}
+                    account={accountByMarketplace.get(config.marketplace)}
+                    capability={capabilityByMarketplace.get(config.marketplace)}
+                    loadingCapabilities={loadingCapabilities}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+
+          {availableConfigs.length > 0 ? (
+            <section className="space-y-3">
+              <div className="flex items-center gap-3">
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Disponíveis ({availableConfigs.length})</h2>
+                <span className="h-px flex-1 bg-line" aria-hidden />
+              </div>
+              <p className="text-xs text-muted">Ao ativar uma plataforma, ela sobe para a seção "Ativadas".</p>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {availableConfigs.map((config) => (
+                  <PlatformCard
+                    key={config.marketplace}
+                    config={config}
+                    account={undefined}
+                    capability={capabilityByMarketplace.get(config.marketplace)}
+                    loadingCapabilities={loadingCapabilities}
+                  />
+                ))}
+              </div>
+            </section>
+          ) : null}
         </div>
       )}
     </div>
