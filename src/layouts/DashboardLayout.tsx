@@ -62,7 +62,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     items: [
       { label: 'Vitrines', icon: Store, to: '/showcases', comingSoon: true },
       { label: 'Destaques', icon: PackageSearch, to: '/destaques' },
-      { label: 'WebScrapping', icon: Globe, to: '/webscraping' },
+      { label: 'Buscar na Web', icon: Globe, to: '/webscraping' },
       { label: 'Explorar ofertas', icon: Package, to: '/products' },
       { label: 'Minhas ofertas', icon: BookmarkCheck, to: '/offers' },
       { label: 'Ofertas automáticas', icon: Sparkles, to: '/offers/automatic', comingSoon: true },
