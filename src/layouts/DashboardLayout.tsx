@@ -252,11 +252,14 @@ export default function DashboardLayout() {
           </div>
         </header>
 
-        {/* Conteúdo — ocupa a largura toda até 1000px (alinhado à esquerda) */}
-        <main className="flex-1 overflow-y-auto bg-canvas p-4 sm:p-6">
-          <div className="w-full max-w-[1000px]">
-            <VerifyEmailBanner />
-            <Outlet />
+        {/* Conteúdo no padrão do mock: "workspace" arredondado sobre o fundo da
+            sidebar (painel claro, largura maior e centralizado). */}
+        <main className="flex-1 overflow-y-auto bg-plum p-2 sm:p-3">
+          <div className="min-h-full rounded-2xl bg-canvas lg:rounded-[28px]">
+            <div className="mx-auto w-full max-w-[1440px] px-4 pb-8 pt-5 sm:px-6 sm:pt-6">
+              <VerifyEmailBanner />
+              <Outlet />
+            </div>
           </div>
         </main>
       </div>
