@@ -23,6 +23,10 @@ import type { IProduct } from '../../../types/product.ts'
 // usuário (se configurado). Sem afiliação: avisa e salva com o link original.
 // ============================================================================
 
+// Filtro de categorias oculto por ora (as categorias por loja ainda não filtram
+// de forma confiável). Reative mudando para `true`.
+const SHOW_CATEGORIES = false
+
 export default function WebScrappingPage() {
   const { data: sources, isLoading: loadingSources } = useQuery({
     queryKey: ['platforms', 'scrape-sources'],
@@ -146,21 +150,23 @@ export default function WebScrappingPage() {
 
       {/* Filtros + busca */}
       <Card className="space-y-4 p-4">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Categorias">
-          {categories.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={category === item.id}
-              onClick={() => setCategory(item.id)}
-              className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                category === item.id ? 'bg-primary text-white' : 'bg-hover text-ink hover:bg-line'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        {SHOW_CATEGORIES ? (
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Categorias">
+            {categories.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={category === item.id}
+                onClick={() => setCategory(item.id)}
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                  category === item.id ? 'bg-primary text-white' : 'bg-hover text-ink hover:bg-line'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         <div className="flex flex-wrap gap-2">
           <InputField
