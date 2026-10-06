@@ -119,3 +119,36 @@ export interface IAdminScrapeRouteUpdate {
   active?: boolean
 }
 
+// --- Uso do proxy de coleta -------------------------------------------------
+
+export interface IScrapeProxyUsageDay {
+  day: string
+  bytes: number
+  requests: number
+}
+
+export interface IScrapeProxyUsageMarketplace {
+  marketplace: Marketplace
+  bytes: number
+  requests: number
+}
+
+export interface IScrapeProxyUsage {
+  days: IScrapeProxyUsageDay[]
+  marketplaces: IScrapeProxyUsageMarketplace[]
+  totals: { bytes: number; requests: number }
+}
+
+// Uso REAL da Decodo (Public API /statistics/traffic).
+export interface IDecodoUsageDay {
+  key: string
+  requests: number
+  bytes: number
+}
+
+export interface IDecodoUsage {
+  totals: { requests: number; unsuccessfulRequests: number | null; bytes: number; spendUsd: number }
+  days: IDecodoUsageDay[]
+  ratePerGb: number
+}
+
