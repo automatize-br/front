@@ -73,6 +73,8 @@ interface FieldConfig {
   // Extraído do link e enviado no save, mas não renderizado como campo
   // (ex.: publisherId da Awin, que pertence à REDE).
   hidden?: boolean
+  // Campo de credencial de API ainda não disponível → fica DESATIVADO (EM BREVE).
+  comingSoon?: boolean
 }
 
 interface PlatformConfig {
@@ -140,7 +142,7 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
     iconClass: 'bg-warning/15 text-warning',
     fields: [
       { name: 'appId', label: 'App ID Shopee', placeholder: 'Insira o App ID', tip: 'Código da sua conta no painel Open API da Shopee.' },
-      { name: 'apiSecret', label: 'Senha API Shopee (opcional)', placeholder: 'Insira a senha da API', secret: true, optional: true, tip: 'Só para importar produtos (Open API). Não é a senha de login; a conversão de links não precisa dela.' },
+      { name: 'apiSecret', label: 'Senha API Shopee (opcional)', placeholder: 'Insira a senha da API', secret: true, optional: true, comingSoon: true, tip: 'Só para importar produtos (Open API). Não é a senha de login; a conversão de links não precisa dela.' },
       {
         name: 'subIds',
         label: 'Sub IDs de produtos (Máximo: 5)',
@@ -163,8 +165,8 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
     info: 'Nota: Apenas o ID de Afiliado (Tag) é obrigatório. As credenciais da Creators API habilitam a BUSCA de produtos aqui dentro.',
     fields: [
       { name: 'tag', label: 'Id de Afiliado Amazon', placeholder: 'Ex: automatize-20', tip: 'Sua Tag do Amazon Associados.' },
-      { name: 'accessKey', label: 'Credential ID (Creators API)', placeholder: 'Insira o Credential ID', secret: true, optional: true, tip: 'Creators API (sucessora da PA-API): habilita buscar produtos.', section: 'Credenciais da API (opcional)' },
-      { name: 'secretKey', label: 'Credential Secret (Creators API)', placeholder: 'Insira o Credential Secret', secret: true, optional: true, tip: 'Aparece uma única vez ao criar a credencial.' },
+      { name: 'accessKey', label: 'Credential ID (Creators API)', placeholder: 'Em breve', secret: true, optional: true, comingSoon: true, section: 'Credenciais da API' },
+      { name: 'secretKey', label: 'Credential Secret (Creators API)', placeholder: 'Em breve', secret: true, optional: true, comingSoon: true },
     ],
   },
   {
@@ -211,9 +213,9 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
     linkExtractHint: 'Cole um link de produto do AliExpress que JÁ tenha a sua afiliação (contém aff_short_key=...).',
     fields: [
       { name: 'affShortKey', label: 'Chave de afiliado (aff_short_key)', placeholder: 'Ex: abc123', tip: 'Identificador estável do afiliado no AliExpress. Vem no seu link de afiliado.' },
-      { name: 'apiKey', label: 'App Key (Affiliate Open API)', placeholder: 'Insira o App Key', optional: true, tip: 'Habilita a busca de produtos. Obtido no Portals/console do AliExpress.', section: 'API de afiliados (opcional — busca)' },
-      { name: 'apiSecret', label: 'App Secret', placeholder: 'Insira o App Secret', secret: true, optional: true, tip: 'Senha do app de afiliados (mesma conta do Tracking ID).' },
-      { name: 'trackingId', label: 'Tracking ID (PID)', placeholder: 'Ex: meupid', optional: true, tip: 'Criado no Portals (Account → Tracking ID). Identifica a origem da venda.' },
+      { name: 'apiKey', label: 'App Key (Affiliate Open API)', placeholder: 'Em breve', optional: true, comingSoon: true, section: 'API de afiliados (busca)' },
+      { name: 'apiSecret', label: 'App Secret', placeholder: 'Em breve', secret: true, optional: true, comingSoon: true },
+      { name: 'trackingId', label: 'Tracking ID (PID)', placeholder: 'Em breve', optional: true, comingSoon: true },
     ],
   },
   {
@@ -332,6 +334,11 @@ function FieldLabel({
           do link
         </span>
       )}
+      {field.comingSoon && (
+        <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-warning">
+          Em breve
+        </span>
+      )}
       {field.tip && (
         <Tooltip label={field.tip}>
           <span tabIndex={0} aria-label={`Ajuda: ${field.label}`} className="text-muted">
@@ -447,6 +454,8 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
     mutationFn: () => {
       const payload: Record<string, unknown> = {}
       for (const field of config.fields) {
+        // Campos EM BREVE não entram no save (não apagam o que já existe).
+        if (field.comingSoon) continue
         if (field.list) {
           payload[field.name] = (lists[field.name] ?? []).map((item) => item.trim()).filter(Boolean)
         } else {
@@ -663,6 +672,7 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
               <div key={`${field.name}-divider`} className="flex items-center gap-3 pt-2 text-[10px] font-semibold uppercase tracking-wide text-muted">
                 <span className="h-px flex-1 bg-line" aria-hidden />
                 {field.section}
+                {field.comingSoon ? ' · EM BREVE' : ''}
                 <span className="h-px flex-1 bg-line" aria-hidden />
               </div>
             ) : null
@@ -744,13 +754,16 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
                 </div>
                 <InputField
                   id={inputId}
+                  disabled={field.comingSoon}
                   placeholder={field.placeholder}
                   hint={
-                    locked
-                      ? fromLink
-                        ? 'Preenchido pelo link ✓'
-                        : 'Cole um link acima para preencher'
-                      : field.helper
+                    field.comingSoon
+                      ? 'Em breve — indisponível no momento'
+                      : locked
+                        ? fromLink
+                          ? 'Preenchido pelo link ✓'
+                          : 'Cole um link acima para preencher'
+                        : field.helper
                   }
                   error={
                     attempted && missingRequired.has(field.name)
