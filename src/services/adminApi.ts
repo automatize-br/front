@@ -13,7 +13,7 @@ import type {
   IAdminUserList,
   IAdminUserListParams,
 } from '../types/admin.ts'
-import type { Marketplace } from '../types/marketplace.ts'
+import type { IPlatformCatalogEntry, Marketplace } from '../types/marketplace.ts'
 
 // ============================================================================
 // Admin — rotas /admin/users (exigem ADMIN ativo; validado no servidor).
@@ -184,5 +184,28 @@ export const adminApi = {
       marketplace,
     })
     return response.data.data.routes
+  },
+
+  // --- Catálogo de plataformas (visibilidade + ordem) -------------------------
+
+  async platformCatalog(): Promise<IPlatformCatalogEntry[]> {
+    const response = await apiClient.get<ApiSuccess<{ platforms: IPlatformCatalogEntry[] }>>('/admin/platforms')
+    return response.data.data.platforms
+  },
+
+  async setPlatformActive(marketplace: Marketplace, active: boolean): Promise<IPlatformCatalogEntry> {
+    const response = await apiClient.patch<ApiSuccess<{ platform: IPlatformCatalogEntry }>>(
+      `/admin/platforms/${encodeURIComponent(marketplace)}`,
+      { active },
+    )
+    return response.data.data.platform
+  },
+
+  async reorderPlatforms(order: Marketplace[]): Promise<IPlatformCatalogEntry[]> {
+    const response = await apiClient.post<ApiSuccess<{ platforms: IPlatformCatalogEntry[] }>>(
+      '/admin/platforms/reorder',
+      { order },
+    )
+    return response.data.data.platforms
   },
 }

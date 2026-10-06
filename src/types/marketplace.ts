@@ -143,6 +143,13 @@ export interface IMarketplaceNetworkView {
   credentials: Record<string, unknown>
 }
 
+// Catálogo de plataformas (visibilidade + ordem) — controlado pelo admin.
+export interface IPlatformCatalogEntry {
+  marketplace: Marketplace
+  active: boolean
+  position: number
+}
+
 // Resultado normalizado de BUSCA de produtos (API oficial). Preços em centavos.
 export interface MarketplaceProductSearchResult {
   marketplace: Marketplace

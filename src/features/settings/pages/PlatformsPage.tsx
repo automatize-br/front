@@ -5,6 +5,8 @@ import {
   BadgePercent,
   CalendarClock,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Cpu,
   Footprints,
@@ -31,15 +33,20 @@ import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
+import Toggle from '../../../components/ui/Toggle.tsx'
 import Tooltip from '../../../components/ui/Tooltip.tsx'
 import NetworkCard from '../components/NetworkCard.tsx'
 import PlatformHelpModal from '../components/PlatformHelpModal.tsx'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
+import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
+import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
 import { formatDate } from '../../../utils/format.ts'
 import { PLATFORM_LOGOS } from '../platformLogos.ts'
+import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 import type {
   IMarketplaceAccountView,
+  IPlatformCatalogEntry,
   Marketplace,
   MarketplaceAccountStatus,
   MarketplaceCapability,
@@ -344,14 +351,23 @@ function credentialsStat(account: IMarketplaceAccountView | undefined): string {
   return 'Configuradas'
 }
 
+interface PlatformAdminControls {
+  active: boolean
+  toggling: boolean
+  onToggle: () => void
+  onMoveUp?: () => void
+  onMoveDown?: () => void
+}
+
 interface PlatformCardProps {
   config: PlatformConfig
   account: IMarketplaceAccountView | undefined
   capability: MarketplaceCapability | undefined
   loadingCapabilities?: boolean
+  adminControls?: PlatformAdminControls
 }
 
-function PlatformCard({ config, account, capability, loadingCapabilities = false }: PlatformCardProps) {
+function PlatformCard({ config, account, capability, loadingCapabilities = false, adminControls }: PlatformCardProps) {
   const queryClient = useQueryClient()
   const baseId = useId()
   const [open, setOpen] = useState(false)
@@ -487,7 +503,42 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
   const subIds = Array.isArray(rawSubIds) ? rawSubIds.length : null
 
   return (
-    <Card className="flex flex-col gap-4 p-4">
+    <Card className={`flex flex-col gap-4 p-4 ${adminControls && !adminControls.active ? 'opacity-70' : ''}`}>
+      {adminControls ? (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-canvas/60 px-3 py-2">
+          <span className="flex items-center gap-2 text-xs font-semibold text-muted">
+            <Toggle
+              checked={adminControls.active}
+              disabled={adminControls.toggling}
+              label="Plataforma ativa"
+              onChange={adminControls.onToggle}
+            />
+            {adminControls.active ? 'Ativa (visível)' : 'Inativa (oculta p/ usuários)'}
+          </span>
+          <span className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label="Mover para cima"
+              title="Mover para cima"
+              disabled={!adminControls.onMoveUp}
+              onClick={adminControls.onMoveUp}
+              className="rounded-lg p-1.5 text-muted hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+            >
+              <ChevronUp className="size-4" aria-hidden />
+            </button>
+            <button
+              type="button"
+              aria-label="Mover para baixo"
+              title="Mover para baixo"
+              disabled={!adminControls.onMoveDown}
+              onClick={adminControls.onMoveDown}
+              className="rounded-lg p-1.5 text-muted hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+            >
+              <ChevronDown className="size-4" aria-hidden />
+            </button>
+          </span>
+        </div>
+      ) : null}
       <div className="flex items-start gap-4">
         <PlatformLogo config={config} />
         <div className="min-w-0 flex-1">
@@ -769,6 +820,10 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
 }
 
 export default function PlatformsPage() {
+  const user = useAuthenticationStore((state) => state.user)
+  const isAdmin = user?.level === 'admin'
+  const queryClient = useQueryClient()
+
   const {
     data: accounts,
     isLoading,
@@ -791,6 +846,16 @@ export default function PlatformsPage() {
     queryKey: ['platforms', 'capabilities'],
     queryFn: marketplaceApi.capabilities,
   })
+  // Catálogo: o ADMIN controla visibilidade + ordem; o USUÁRIO vê só as ativas.
+  const { data: catalog } = useQuery({
+    queryKey: ['platforms', 'catalog'],
+    queryFn: marketplaceApi.platformCatalog,
+  })
+  const { data: adminCatalog } = useQuery({
+    queryKey: ['admin', 'platforms'],
+    queryFn: adminApi.platformCatalog,
+    enabled: isAdmin,
+  })
 
   const capabilityByMarketplace = useMemo(() => {
     const map = new Map<Marketplace, MarketplaceCapability>()
@@ -800,23 +865,72 @@ export default function PlatformsPage() {
 
   const awinNetwork = (networks ?? []).find((network) => network.network === 'awin')
 
-  // Prateleira por webScraping: "Ativadas" = plataformas que NÓS já preparamos
-  // (browse 'scrape'); "Disponíveis" = ainda não (EM BREVE). Ordem alfabética.
   const accountByMarketplace = useMemo(() => {
     const map = new Map<Marketplace, IMarketplaceAccountView>()
     for (const account of accounts ?? []) map.set(account.marketplace, account)
     return map
   }, [accounts])
-  const { activatedConfigs, availableConfigs } = useMemo(() => {
-    const byName = (a: PlatformConfig, b: PlatformConfig) => a.name.localeCompare(b.name, 'pt-BR')
-    const activated: PlatformConfig[] = []
-    const available: PlatformConfig[] = []
-    for (const config of PLATFORM_CONFIGS) {
-      const ready = capabilityByMarketplace.get(config.marketplace)?.browse === 'scrape'
-      ;(ready ? activated : available).push(config)
+
+  const catalogEntries: IPlatformCatalogEntry[] | undefined = isAdmin ? adminCatalog : catalog
+  const catalogByMarketplace = useMemo(() => {
+    const map = new Map<Marketplace, IPlatformCatalogEntry>()
+    for (const entry of catalogEntries ?? []) map.set(entry.marketplace, entry)
+    return map
+  }, [catalogEntries])
+
+  // Ordem exibida = `position` do catálogo. Sem catálogo (carregando) → ordem base.
+  const orderedConfigs = useMemo(() => {
+    if (!catalogEntries) return [...PLATFORM_CONFIGS]
+    const configByMarketplace = new Map(PLATFORM_CONFIGS.map((config) => [config.marketplace, config]))
+    const result: PlatformConfig[] = []
+    for (const entry of [...catalogEntries].sort((a, b) => a.position - b.position)) {
+      if (!isAdmin && !entry.active) continue
+      const config = configByMarketplace.get(entry.marketplace)
+      if (config) result.push(config)
     }
-    return { activatedConfigs: activated.sort(byName), availableConfigs: available.sort(byName) }
-  }, [capabilityByMarketplace])
+    const known = new Set(catalogEntries.map((entry) => entry.marketplace))
+    for (const config of PLATFORM_CONFIGS) if (!known.has(config.marketplace)) result.push(config)
+    return result
+  }, [catalogEntries, isAdmin])
+
+  function invalidate() {
+    void queryClient.invalidateQueries({ queryKey: ['platforms'] })
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'platforms'] })
+  }
+  function onError(error: unknown) {
+    toast.error(toApiError(error).message)
+  }
+
+  // ADMIN: ativa/desativa (some da lista dos usuários) e reordena (subir/descer).
+  const setActive = useMutation({
+    mutationFn: ({ marketplace, active }: { marketplace: Marketplace; active: boolean }) =>
+      adminApi.setPlatformActive(marketplace, active),
+    onSuccess: (entry) => {
+      invalidate()
+      toast.success(`${MARKETPLACE_LABELS[entry.marketplace]} ${entry.active ? 'ativada' : 'desativada'}.`)
+    },
+    onError,
+  })
+  const reorder = useMutation({
+    mutationFn: (order: Marketplace[]) => adminApi.reorderPlatforms(order),
+    onSuccess: () => invalidate(),
+    onError,
+  })
+
+  function move(marketplace: Marketplace, direction: -1 | 1) {
+    const order = orderedConfigs.map((config) => config.marketplace)
+    const index = order.indexOf(marketplace)
+    const target = index + direction
+    const current = order[index]
+    const swapped = order[target]
+    if (index < 0 || target < 0 || target >= order.length || current === undefined || swapped === undefined) return
+    order[index] = swapped
+    order[target] = current
+    reorder.mutate(order)
+  }
+
+  const firstMarketplace = orderedConfigs[0]?.marketplace
+  const lastMarketplace = orderedConfigs[orderedConfigs.length - 1]?.marketplace
 
   return (
     <div className="space-y-6">
@@ -858,58 +972,35 @@ export default function PlatformsPage() {
           ))}
         </div>
       ) : (
-        <div className="space-y-5 pb-8">
-          <section aria-labelledby="platforms-activated-heading" className="space-y-3">
-            <div className="flex items-center gap-3">
-              <h2 id="platforms-activated-heading" className="text-sm font-semibold uppercase tracking-wide text-muted">
-                Ativadas{activatedConfigs.length > 0 ? ` (${activatedConfigs.length})` : ''}
-              </h2>
-              <span className="h-px flex-1 bg-line" aria-hidden />
-            </div>
-            {activatedConfigs.length === 0 ? (
-              <p className="text-xs text-muted">Nenhuma plataforma ativada ainda — ative uma das disponíveis abaixo.</p>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {activatedConfigs.map((config) => (
-                  <PlatformCard
-                    key={config.marketplace}
-                    config={config}
-                    account={accountByMarketplace.get(config.marketplace)}
-                    capability={capabilityByMarketplace.get(config.marketplace)}
-                    loadingCapabilities={loadingCapabilities}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-
-          {availableConfigs.length > 0 ? (
-            <section aria-labelledby="platforms-available-heading" className="space-y-3">
-              <div className="flex items-center gap-3">
-                <h2 id="platforms-available-heading" className="text-sm font-semibold uppercase tracking-wide text-muted">
-                  Disponíveis ({availableConfigs.length})
-                </h2>
-                <span className="h-px flex-1 bg-line" aria-hidden />
-              </div>
-              <p className="text-xs text-muted">Plataformas com coleta (webScraping) prontas para uso aparecem em "Ativadas"; as demais chegam em breve.</p>
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                <NetworkCard
-                  network="awin"
-                  description="Conecte uma única vez o seu Publisher ID da Awin e habilite todas as lojas da rede (Casas Bahia, Americanas, KaBuM!, Centauro, Renner e outras) sem repetir a credencial."
-                  account={loadingNetworks ? undefined : awinNetwork}
-                />
-                {availableConfigs.map((config) => (
-                  <PlatformCard
-                    key={config.marketplace}
-                    config={config}
-                    account={undefined}
-                    capability={capabilityByMarketplace.get(config.marketplace)}
-                    loadingCapabilities={loadingCapabilities}
-                  />
-                ))}
-              </div>
-            </section>
-          ) : null}
+        <div className="grid gap-4 pb-8 sm:grid-cols-2 xl:grid-cols-3">
+          <NetworkCard
+            network="awin"
+            description="Conecte uma única vez o seu Publisher ID da Awin e habilite todas as lojas da rede (Casas Bahia, Americanas, KaBuM!, Centauro, Renner e outras) sem repetir a credencial."
+            account={loadingNetworks ? undefined : awinNetwork}
+          />
+          {orderedConfigs.map((config) => {
+            const entry = catalogByMarketplace.get(config.marketplace)
+            const controls: PlatformAdminControls | undefined =
+              isAdmin && entry
+                ? {
+                    active: entry.active,
+                    toggling: setActive.isPending && setActive.variables?.marketplace === config.marketplace,
+                    onToggle: () => setActive.mutate({ marketplace: config.marketplace, active: !entry.active }),
+                    ...(config.marketplace !== firstMarketplace ? { onMoveUp: () => move(config.marketplace, -1) } : {}),
+                    ...(config.marketplace !== lastMarketplace ? { onMoveDown: () => move(config.marketplace, 1) } : {}),
+                  }
+                : undefined
+            return (
+              <PlatformCard
+                key={config.marketplace}
+                config={config}
+                account={accountByMarketplace.get(config.marketplace)}
+                capability={capabilityByMarketplace.get(config.marketplace)}
+                loadingCapabilities={loadingCapabilities}
+                {...(controls ? { adminControls: controls } : {})}
+              />
+            )
+          })}
         </div>
       )}
     </div>

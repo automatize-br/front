@@ -6,12 +6,19 @@ import type {
   IMarketplaceAccountView,
   IMarketplaceNetworkView,
   IPaginated,
+  IPlatformCatalogEntry,
   Marketplace,
   MarketplaceCapability,
   MarketplaceProductSearchResult,
 } from '../types/marketplace.ts'
 
 export const marketplaceApi = {
+  // Catálogo de plataformas (só as ATIVAS, na ordem definida pelo admin).
+  async platformCatalog(): Promise<IPlatformCatalogEntry[]> {
+    const response = await apiClient.get<ApiSuccess<{ platforms: IPlatformCatalogEntry[] }>>('/platforms/catalog')
+    return response.data.data.platforms
+  },
+
   async listAccounts(): Promise<IMarketplaceAccountView[]> {
     const response = await apiClient.get<ApiSuccess<IMarketplaceAccountView[]>>('/platforms')
     return response.data.data

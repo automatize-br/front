@@ -128,4 +128,22 @@ describe('adminApi', () => {
     await adminApi.checkScrapeRoutes('amazon')
     expect(mocked.post).toHaveBeenCalledWith('/admin/scrape-routes/check', { marketplace: 'amazon' })
   })
+
+  it('platformCatalog chama GET /admin/platforms', async () => {
+    mocked.get.mockResolvedValue(ok({ platforms: [] }))
+    await adminApi.platformCatalog()
+    expect(mocked.get).toHaveBeenCalledWith('/admin/platforms')
+  })
+
+  it('setPlatformActive chama PATCH /admin/platforms/:marketplace', async () => {
+    mocked.patch.mockResolvedValue(ok({ platform: { marketplace: 'shopee', active: false, position: 0 } }))
+    await adminApi.setPlatformActive('shopee', false)
+    expect(mocked.patch).toHaveBeenCalledWith('/admin/platforms/shopee', { active: false })
+  })
+
+  it('reorderPlatforms chama POST /admin/platforms/reorder com a ordem', async () => {
+    mocked.post.mockResolvedValue(ok({ platforms: [] }))
+    await adminApi.reorderPlatforms(['shopee', 'amazon'])
+    expect(mocked.post).toHaveBeenCalledWith('/admin/platforms/reorder', { order: ['shopee', 'amazon'] })
+  })
 })
