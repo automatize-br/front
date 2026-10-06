@@ -150,7 +150,8 @@ export default function OffersPage() {
             icon={<Search className="size-4" aria-hidden />}
           />
           <Select
-            label="Ordenar por"
+            aria-label="Ordenar por"
+            className="h-11"
             value={sort}
             onChange={(event) => {
               setPage(1)

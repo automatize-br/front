@@ -12,6 +12,8 @@ import type {
   IAdminSubscriptionInfo,
   IAdminUserList,
   IAdminUserListParams,
+  IDecodoUsage,
+  IScrapeProxyUsage,
 } from '../types/admin.ts'
 import type { IPlatformCatalogEntry, Marketplace } from '../types/marketplace.ts'
 
@@ -217,5 +219,19 @@ export const adminApi = {
       { order },
     )
     return response.data.data.platforms
+  },
+
+  // --- Uso do proxy de coleta -------------------------------------------------
+
+  async scrapeProxyUsage(days = 30): Promise<IScrapeProxyUsage> {
+    const response = await apiClient.get<ApiSuccess<IScrapeProxyUsage>>(`/admin/scrape-proxy/usage?days=${days}`)
+    return response.data.data
+  },
+
+  async scrapeProxyDecodo(days = 30): Promise<IDecodoUsage | null> {
+    const response = await apiClient.get<ApiSuccess<{ decodo: IDecodoUsage | null }>>(
+      `/admin/scrape-proxy/decodo?days=${days}`,
+    )
+    return response.data.data.decodo
   },
 }

@@ -42,6 +42,7 @@ const AdminUsersPage = lazy(() => import('../features/admin/pages/AdminUsersPage
 const AdminCatalogPage = lazy(() => import('../features/admin/pages/AdminCatalogPage.tsx'))
 const AdminPlansPage = lazy(() => import('../features/admin/pages/AdminPlansPage.tsx'))
 const AdminScrapeRoutesPage = lazy(() => import('../features/admin/pages/AdminScrapeRoutesPage.tsx'))
+const AdminScrapeProxyUsagePage = lazy(() => import('../features/admin/pages/AdminScrapeProxyUsagePage.tsx'))
 const AdminPlaceholderPage = lazy(() => import('../features/admin/pages/AdminPlaceholderPage.tsx'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage.tsx'))
 
@@ -110,6 +111,7 @@ export default function AppRoutes() {
                 <Route path="planos" element={<AdminPlansPage />} />
                 <Route path="catalogo" element={<AdminCatalogPage />} />
                 <Route path="rotas-coleta" element={<AdminScrapeRoutesPage />} />
+                <Route path="uso-proxy" element={<AdminScrapeProxyUsagePage />} />
                 <Route path="assinaturas" element={<AdminPlaceholderPage title="Assinaturas" />} />
                 <Route path="auditoria" element={<AdminPlaceholderPage title="Auditoria" />} />
               </Route>

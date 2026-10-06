@@ -127,7 +127,8 @@ function FilterFields(props: FilterFieldsProps) {
           />
         </div>
         <Select
-          label="Ordenar por"
+          aria-label="Ordenar por"
+          className="h-11 self-end"
           value={props.sort}
           onChange={(event) => props.onSort(event.target.value as SortValue)}
           options={SORT_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}

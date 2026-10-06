@@ -175,9 +175,9 @@ export default function WebScrappingPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-ink">WebScrapping</h1>
+        <h1 className="text-2xl font-bold text-ink">Buscar na Web</h1>
         <p className="mt-1 text-sm text-muted">
-          Colete ofertas direto das plataformas (mesmo as sem API). Escolha a plataforma, a categoria ou busque um
+          Busque ofertas direto na web das plataformas (mesmo as sem API). Escolha a plataforma, a categoria ou um
           termo — as ofertas vêm com o seu link de afiliado quando configurado.
         </p>
       </div>
