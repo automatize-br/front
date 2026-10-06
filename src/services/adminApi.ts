@@ -155,8 +155,13 @@ export const adminApi = {
     return response.data.data.routes
   },
 
+  // Criar/editar/verificar RODAM a coleta (até ~30s com o navegador) → timeout maior.
   async createScrapeRoute(input: IAdminScrapeRouteCreate): Promise<IAdminScrapeRoute> {
-    const response = await apiClient.post<ApiSuccess<{ route: IAdminScrapeRoute }>>('/admin/scrape-routes', input)
+    const response = await apiClient.post<ApiSuccess<{ route: IAdminScrapeRoute }>>(
+      '/admin/scrape-routes',
+      input,
+      { timeout: 60_000 },
+    )
     return response.data.data.route
   },
 
@@ -164,6 +169,7 @@ export const adminApi = {
     const response = await apiClient.patch<ApiSuccess<{ route: IAdminScrapeRoute }>>(
       `/admin/scrape-routes/${encodeURIComponent(id)}`,
       patch,
+      { timeout: 60_000 },
     )
     return response.data.data.route
   },
@@ -175,14 +181,18 @@ export const adminApi = {
   async checkScrapeRoute(id: string): Promise<IAdminScrapeRoute> {
     const response = await apiClient.post<ApiSuccess<{ route: IAdminScrapeRoute }>>(
       `/admin/scrape-routes/${encodeURIComponent(id)}/check`,
+      undefined,
+      { timeout: 60_000 },
     )
     return response.data.data.route
   },
 
   async checkScrapeRoutes(marketplace: Marketplace): Promise<IAdminScrapeRoute[]> {
-    const response = await apiClient.post<ApiSuccess<{ routes: IAdminScrapeRoute[] }>>('/admin/scrape-routes/check', {
-      marketplace,
-    })
+    const response = await apiClient.post<ApiSuccess<{ routes: IAdminScrapeRoute[] }>>(
+      '/admin/scrape-routes/check',
+      { marketplace },
+      { timeout: 120_000 },
+    )
     return response.data.data.routes
   },
 

@@ -101,14 +101,18 @@ describe('adminApi', () => {
   it('createScrapeRoute chama POST /admin/scrape-routes', async () => {
     mocked.post.mockResolvedValue(ok({ route: { scrapeRouteId: 'r1' } }))
     const result = await adminApi.createScrapeRoute({ marketplace: 'mercadolivre', url: 'https://x.com' })
-    expect(mocked.post).toHaveBeenCalledWith('/admin/scrape-routes', { marketplace: 'mercadolivre', url: 'https://x.com' })
+    expect(mocked.post).toHaveBeenCalledWith(
+      '/admin/scrape-routes',
+      { marketplace: 'mercadolivre', url: 'https://x.com' },
+      { timeout: 60_000 },
+    )
     expect(result.scrapeRouteId).toBe('r1')
   })
 
   it('updateScrapeRoute chama PATCH /admin/scrape-routes/:id (id codificado)', async () => {
     mocked.patch.mockResolvedValue(ok({ route: { scrapeRouteId: 'r 1' } }))
     await adminApi.updateScrapeRoute('r 1', { active: false })
-    expect(mocked.patch).toHaveBeenCalledWith('/admin/scrape-routes/r%201', { active: false })
+    expect(mocked.patch).toHaveBeenCalledWith('/admin/scrape-routes/r%201', { active: false }, { timeout: 60_000 })
   })
 
   it('removeScrapeRoute chama DELETE /admin/scrape-routes/:id', async () => {
@@ -120,13 +124,13 @@ describe('adminApi', () => {
   it('checkScrapeRoute chama POST /admin/scrape-routes/:id/check', async () => {
     mocked.post.mockResolvedValue(ok({ route: { scrapeRouteId: 'r1' } }))
     await adminApi.checkScrapeRoute('r1')
-    expect(mocked.post).toHaveBeenCalledWith('/admin/scrape-routes/r1/check')
+    expect(mocked.post).toHaveBeenCalledWith('/admin/scrape-routes/r1/check', undefined, { timeout: 60_000 })
   })
 
   it('checkScrapeRoutes chama POST /admin/scrape-routes/check com a plataforma', async () => {
     mocked.post.mockResolvedValue(ok({ routes: [] }))
     await adminApi.checkScrapeRoutes('amazon')
-    expect(mocked.post).toHaveBeenCalledWith('/admin/scrape-routes/check', { marketplace: 'amazon' })
+    expect(mocked.post).toHaveBeenCalledWith('/admin/scrape-routes/check', { marketplace: 'amazon' }, { timeout: 120_000 })
   })
 
   it('platformCatalog chama GET /admin/platforms', async () => {
