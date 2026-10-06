@@ -97,11 +97,11 @@ export default function WebScrappingPage() {
   // categoria "Ofertas" quando a plataforma tem URL padrão.
   const canCollect =
     Boolean(marketplace) &&
-    Boolean(marketplace && routeMarketplaces.has(marketplace)) ||
-    urlOverride.trim().length > 8 ||
-    query.trim().length >= 2 ||
-    category !== 'ofertas' ||
-    Boolean(selectedSource?.defaultUrl)
+    (routeMarketplaces.has(marketplace) ||
+      urlOverride.trim().length > 8 ||
+      query.trim().length >= 2 ||
+      category !== 'ofertas' ||
+      Boolean(selectedSource?.defaultUrl))
 
   const collect = useMutation({
     mutationFn: (params: { marketplace: Marketplace; url?: string; q?: string; category?: string; page: number }) =>

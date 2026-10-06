@@ -888,8 +888,12 @@ export default function PlatformsPage() {
       const config = configByMarketplace.get(entry.marketplace)
       if (config) result.push(config)
     }
-    const known = new Set(catalogEntries.map((entry) => entry.marketplace))
-    for (const config of PLATFORM_CONFIGS) if (!known.has(config.marketplace)) result.push(config)
+    // Admin: inclui configs ainda SEM entrada no catálogo. Usuário: NUNCA — as
+    // ausentes do catálogo ATIVO são justamente as DESATIVADAS (não devem aparecer).
+    if (isAdmin) {
+      const known = new Set(catalogEntries.map((entry) => entry.marketplace))
+      for (const config of PLATFORM_CONFIGS) if (!known.has(config.marketplace)) result.push(config)
+    }
     return result
   }, [catalogEntries, isAdmin])
 
