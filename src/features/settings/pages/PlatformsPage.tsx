@@ -493,8 +493,8 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
         <PlatformLogo config={config} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
-            <h3 className="text-base font-bold text-ink">Integração {config.name}</h3>
-            <div className="flex items-center gap-2">
+            <h3 className="min-w-0 flex-1 truncate text-base font-bold text-ink">Integração {config.name}</h3>
+            <div className="flex shrink-0 items-center gap-2">
               {capability ? (
                 <button
                   type="button"
@@ -506,7 +506,9 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
                   Ajuda
                 </button>
               ) : null}
-              <Badge variant={status.variant}>{status.label}</Badge>
+              <Badge variant={status.variant} className="shrink-0 whitespace-nowrap">
+                {status.label}
+              </Badge>
             </div>
           </div>
           <p className="mt-1 text-sm text-muted">{config.description}</p>
