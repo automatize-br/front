@@ -349,9 +349,10 @@ interface PlatformCardProps {
   config: PlatformConfig
   account: IMarketplaceAccountView | undefined
   capability: MarketplaceCapability | undefined
+  loadingCapabilities?: boolean
 }
 
-function PlatformCard({ config, account, capability }: PlatformCardProps) {
+function PlatformCard({ config, account, capability, loadingCapabilities = false }: PlatformCardProps) {
   const queryClient = useQueryClient()
   const baseId = useId()
   const [open, setOpen] = useState(false)
@@ -519,10 +520,10 @@ function PlatformCard({ config, account, capability }: PlatformCardProps) {
       </div>
 
       <div className="mt-auto">
-        {capability?.browse === 'soon' && !account ? (
-          <Button variant="outline" fullWidth disabled title="Integração em breve">
+        {!account && (loadingCapabilities || capability?.browse === 'soon') ? (
+          <Button variant="outline" fullWidth disabled title={loadingCapabilities ? 'Carregando…' : 'Integração em breve'}>
             <Clock className="size-4" aria-hidden />
-            EM BREVE
+            {loadingCapabilities ? 'Carregando…' : 'EM BREVE'}
           </Button>
         ) : account ? (
           <Button variant="outline" fullWidth onClick={openModal}>
@@ -774,6 +775,7 @@ export default function PlatformsPage() {
   })
   const {
     data: capabilities,
+    isLoading: loadingCapabilities,
     isError: capabilitiesError,
     refetch: refetchCapabilities,
   } = useQuery({
@@ -830,6 +832,7 @@ export default function PlatformsPage() {
                 config={config}
                 account={(accounts ?? []).find((account) => account.marketplace === config.marketplace)}
                 capability={capabilityByMarketplace.get(config.marketplace)}
+                loadingCapabilities={loadingCapabilities}
               />
             ))}
           </div>
