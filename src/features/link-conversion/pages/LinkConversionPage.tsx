@@ -28,14 +28,27 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
+/** Host mudou (indício de que o link colado era curto/de outra loja). */
+function hostChanged(a: string, b: string): boolean {
+  try {
+    return new URL(a).hostname.toLowerCase() !== new URL(b).hostname.toLowerCase()
+  } catch {
+    return false
+  }
+}
+
 function CopyButton({ value }: { value: string }) {
   const [copied, setCopied] = useState(false)
 
   async function handleCopy() {
-    await navigator.clipboard.writeText(value)
-    setCopied(true)
-    toast.success('Link copiado!')
-    setTimeout(() => setCopied(false), 1500)
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopied(true)
+      toast.success('Link copiado!')
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      toast.error('Não foi possível copiar o link.')
+    }
   }
 
   return (
@@ -244,7 +257,7 @@ export default function LinkConversionPage() {
 
       {result && (
         <div className="space-y-2">
-          {pasted && pasted !== result.originalUrl ? (
+          {pasted && hostChanged(pasted, result.originalUrl) ? (
             <Card className="flex items-start gap-2 border border-primary/30 bg-primary/5 p-3 text-xs text-ink">
               <Link2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
               <span>
