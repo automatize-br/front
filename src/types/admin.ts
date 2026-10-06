@@ -119,3 +119,23 @@ export interface IAdminScrapeRouteUpdate {
   active?: boolean
 }
 
+// --- Uso do proxy de coleta -------------------------------------------------
+
+export interface IScrapeProxyUsageDay {
+  day: string
+  bytes: number
+  requests: number
+}
+
+export interface IScrapeProxyUsageMarketplace {
+  marketplace: Marketplace
+  bytes: number
+  requests: number
+}
+
+export interface IScrapeProxyUsage {
+  days: IScrapeProxyUsageDay[]
+  marketplaces: IScrapeProxyUsageMarketplace[]
+  totals: { bytes: number; requests: number }
+}
+
