@@ -629,6 +629,9 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
                   aria-label="Link do produto com a sua afiliação"
                   className="h-11 flex-1 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
                   placeholder="https://..."
+                  autoComplete="off"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
                   value={extractLink}
                   onChange={(event) => setExtractLink(event.target.value)}
                 />
@@ -677,6 +680,9 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
                         <input
                           aria-label={`${field.label} — item ${index + 1}`}
                           className="h-11 flex-1 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                          autoComplete="off"
+                          data-lpignore="true"
+                          data-1p-ignore="true"
                           value={item}
                           placeholder={`Item ${index + 1}`}
                           onChange={(event) =>
@@ -755,7 +761,12 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
                   }
                   type={field.secret ? 'password' : 'text'}
                   showPasswordToggle={field.secret}
-                  autoComplete="off"
+                  // Bloqueia o AUTOFILL do navegador nos campos de credencial
+                  // (o gerenciador de senhas preenchia e-mail/senha do usuário).
+                  autoComplete={field.secret ? 'new-password' : 'off'}
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  data-form-type="other"
                   // Campos do link ficam read-only (legível/copiável) até destravar
                   readOnly={locked}
                   value={values[field.name] ?? ''}
