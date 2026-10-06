@@ -13,7 +13,7 @@ import SendProductModal from '../components/SendProductModal.tsx'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
-import type { Marketplace, MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
+import type { Marketplace, MarketplaceCapability, MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
 
 // ============================================================================
@@ -32,16 +32,27 @@ export default function WebScrappingPage() {
     queryKey: ['platforms', 'scrape-sources'],
     queryFn: marketplaceApi.scrapeSources,
   })
-  const { data: capabilities } = useQuery({
+  const { data: capabilities, isLoading: loadingCapabilities } = useQuery({
     queryKey: ['platforms', 'capabilities'],
     queryFn: marketplaceApi.capabilities,
   })
   const { data: accounts } = useQuery({ queryKey: ['platforms', 'accounts'], queryFn: marketplaceApi.listAccounts })
 
+  const capabilityByMarketplace = useMemo(() => {
+    const map = new Map<Marketplace, MarketplaceCapability>()
+    for (const capability of capabilities ?? []) map.set(capability.marketplace, capability)
+    return map
+  }, [capabilities])
   const platforms = useMemo(() => (capabilities ?? []).map((capability) => capability.marketplace), [capabilities])
   const connected = useMemo(
     () => new Set((accounts ?? []).filter((account) => account.status === 'CONNECTED').map((account) => account.marketplace)),
     [accounts],
+  )
+  // Usável só se o webScraping está PRONTO (`browse: 'scrape'`) E a afiliação está
+  // conectada. As demais ficam desativadas (EM BREVE / configure a afiliação).
+  const enabledPlatforms = useMemo(
+    () => platforms.filter((item) => capabilityByMarketplace.get(item)?.browse === 'scrape' && connected.has(item)),
+    [platforms, capabilityByMarketplace, connected],
   )
   const categories = useMemo(() => sources?.categories ?? [], [sources])
 
@@ -52,7 +63,7 @@ export default function WebScrappingPage() {
   const [results, setResults] = useState<MarketplaceProductSearchResult[]>([])
   const [sendProduct, setSendProduct] = useState<IProduct | null>(null)
 
-  const marketplace = selected ?? platforms[0] ?? null
+  const marketplace = selected ?? enabledPlatforms[0] ?? null
   const affiliateReady = marketplace ? connected.has(marketplace) : false
   const selectedSource = sources?.sources.find((source) => source.marketplace === marketplace)
   // Coleta possível com: URL própria, termo de busca, categoria específica, ou a
@@ -108,7 +119,7 @@ export default function WebScrappingPage() {
       </div>
 
       {/* Cards das plataformas */}
-      {loadingSources ? (
+      {loadingSources || loadingCapabilities ? (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {Array.from({ length: 8 }).map((_, index) => (
             <div key={index} className="h-16 animate-pulse rounded-xl bg-hover" />
@@ -119,27 +130,39 @@ export default function WebScrappingPage() {
       ) : (
         <div role="group" aria-label="Plataformas" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {platforms.map((item) => {
-            const collected = sources?.sources.find((source) => source.marketplace === item)
-            const isReady = connected.has(item)
+            const isConnected = connected.has(item)
+            const isReady = capabilityByMarketplace.get(item)?.browse === 'scrape'
+            const enabled = isReady && isConnected
+            const hint = !isReady ? 'EM BREVE' : isConnected ? 'Pronto' : 'Configure a afiliação'
             return (
               <button
                 key={item}
                 type="button"
-                aria-pressed={marketplace === item}
-                onClick={() => selectPlatform(item)}
+                aria-pressed={enabled && marketplace === item}
+                disabled={!enabled}
+                title={hint}
+                onClick={() => {
+                  if (enabled) selectPlatform(item)
+                }}
                 className={`flex items-center gap-2 rounded-xl border p-3 text-left transition-colors ${
-                  marketplace === item ? 'border-primary bg-primary/5' : 'border-line hover:bg-hover'
+                  !enabled
+                    ? 'cursor-not-allowed border-line opacity-45'
+                    : marketplace === item
+                      ? 'border-primary bg-primary/5'
+                      : 'border-line hover:bg-hover'
                 }`}
               >
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-hover text-primary">
+                <span className={`grid size-9 shrink-0 place-items-center rounded-lg bg-hover ${enabled ? 'text-primary' : 'text-muted'}`}>
                   <Store className="size-4" aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-ink">{MARKETPLACE_LABELS[item]}</span>
                   <span className="flex items-center gap-1.5 text-[11px] text-muted">
-                    <span className={`inline-block size-1.5 rounded-full ${isReady ? 'bg-success' : 'bg-warning'}`} aria-hidden />
-                    {isReady ? 'Afiliado ok' : 'Sem afiliado'}
-                    {collected?.hasSearch ? ' · busca' : ''}
+                    <span
+                      className={`inline-block size-1.5 rounded-full ${enabled ? 'bg-success' : isReady ? 'bg-warning' : 'bg-muted'}`}
+                      aria-hidden
+                    />
+                    {hint}
                   </span>
                 </span>
               </button>

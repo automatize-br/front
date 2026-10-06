@@ -192,8 +192,8 @@ export interface MarketplaceCapability {
   searchCredentials: Array<{ label: string; field: string }>
   getLinkSteps: string[]
   notes?: string[]
-  // Coleta SOB DEMANDA de uma página da plataforma (sem API oficial): best-effort.
-  browse?: 'scrape'
+  // Coleta sob demanda (webScraping): 'scrape' = pronta; 'soon' = EM BREVE.
+  browse?: 'scrape' | 'soon'
 }
 
 export interface IAffiliateLink {

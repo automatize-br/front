@@ -56,9 +56,21 @@ export default function ProductResultRow({
         commissionPercent:
           result.commissionRate != null ? Math.min(100, Math.max(0, result.commissionRate)) : null,
         affiliateUrl: result.affiliateUrl,
+        // Salva já na biblioteca ("Minhas ofertas"), pronto para disparar nos grupos.
+        favorite: true,
       }),
-    onSuccess: (product) => {
-      setSaved(product)
+    onSuccess: async (product) => {
+      // O dedupe por URL pode devolver um produto JÁ existente sem favorito →
+      // garante que ele caia em "Minhas ofertas".
+      let view = product
+      if (!product.favorite) {
+        try {
+          view = await productApi.update(product.productId, { favorite: true })
+        } catch {
+          // mantém o salvo (o envio imediato continua funcionando)
+        }
+      }
+      setSaved(view)
       void queryClient.invalidateQueries({ queryKey: ['products'] })
       toast.success('Produto salvo! Já pode enviar aos grupos.')
     },

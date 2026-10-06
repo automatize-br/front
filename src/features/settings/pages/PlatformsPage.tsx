@@ -5,6 +5,7 @@ import {
   BadgePercent,
   CalendarClock,
   CheckCircle2,
+  Clock,
   Cpu,
   Footprints,
   Gift,
@@ -518,7 +519,12 @@ function PlatformCard({ config, account, capability }: PlatformCardProps) {
       </div>
 
       <div className="mt-auto">
-        {account ? (
+        {capability?.browse === 'soon' && !account ? (
+          <Button variant="outline" fullWidth disabled title="Integração em breve">
+            <Clock className="size-4" aria-hidden />
+            EM BREVE
+          </Button>
+        ) : account ? (
           <Button variant="outline" fullWidth onClick={openModal}>
             <Settings className="size-4" aria-hidden />
             Configurar
