@@ -11,6 +11,7 @@ import InputField from '../../../components/ui/Input.tsx'
 import ProductResultRow from '../components/ProductResultRow.tsx'
 import SendProductModal from '../components/SendProductModal.tsx'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
+import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
@@ -43,6 +44,12 @@ export default function WebScrappingPage() {
     queryFn: marketplaceApi.capabilities,
   })
   const { data: accounts } = useQuery({ queryKey: ['platforms', 'accounts'], queryFn: marketplaceApi.listAccounts })
+  // Rotas cadastradas (admin): habilitam a plataforma para teste mesmo "em breve".
+  const { data: routes } = useQuery({
+    queryKey: ['admin', 'scrape-routes', 'all'],
+    queryFn: () => adminApi.listScrapeRoutes(),
+    enabled: isAdmin,
+  })
 
   const capabilityByMarketplace = useMemo(() => {
     const map = new Map<Marketplace, MarketplaceCapability>()
@@ -54,15 +61,22 @@ export default function WebScrappingPage() {
     () => new Set((accounts ?? []).filter((account) => account.status === 'CONNECTED').map((account) => account.marketplace)),
     [accounts],
   )
+  // Plataformas com ROTAS cadastradas (admin) — liberadas para teste.
+  const routeMarketplaces = useMemo(
+    () => new Set((routes ?? []).filter((route) => route.active).map((route) => route.marketplace)),
+    [routes],
+  )
   // Usável se o webScraping está PRONTO (`browse: 'scrape'`) E a afiliação está
-  // conectada. ADMIN pode testar SEM afiliação (as ofertas saem sem link próprio),
-  // já que a coleta funciona sem credenciais. As demais ficam desativadas.
+  // conectada. ADMIN pode testar SEM afiliação E também plataformas "em breve" que
+  // tenham ROTAS cadastradas (a coleta funciona sem credenciais).
   const enabledPlatforms = useMemo(
     () =>
-      platforms.filter(
-        (item) => capabilityByMarketplace.get(item)?.browse === 'scrape' && (isAdmin || connected.has(item)),
-      ),
-    [platforms, capabilityByMarketplace, connected, isAdmin],
+      platforms.filter((item) => {
+        const ready = capabilityByMarketplace.get(item)?.browse === 'scrape'
+        if (isAdmin) return ready || routeMarketplaces.has(item)
+        return ready && connected.has(item)
+      }),
+    [platforms, capabilityByMarketplace, connected, isAdmin, routeMarketplaces],
   )
   const categories = useMemo(() => sources?.categories ?? [], [sources])
 
@@ -83,10 +97,11 @@ export default function WebScrappingPage() {
   // categoria "Ofertas" quando a plataforma tem URL padrão.
   const canCollect =
     Boolean(marketplace) &&
-    (urlOverride.trim().length > 8 ||
-      query.trim().length >= 2 ||
-      category !== 'ofertas' ||
-      Boolean(selectedSource?.defaultUrl))
+    Boolean(marketplace && routeMarketplaces.has(marketplace)) ||
+    urlOverride.trim().length > 8 ||
+    query.trim().length >= 2 ||
+    category !== 'ofertas' ||
+    Boolean(selectedSource?.defaultUrl)
 
   const collect = useMutation({
     mutationFn: (params: { marketplace: Marketplace; url?: string; q?: string; category?: string; page: number }) =>
@@ -160,13 +175,18 @@ export default function WebScrappingPage() {
           {platforms.map((item) => {
             const isConnected = connected.has(item)
             const isReady = capabilityByMarketplace.get(item)?.browse === 'scrape'
-            const enabled = isReady && (isConnected || isAdmin)
-            const hint = !isReady
-              ? 'EM BREVE'
-              : isConnected
+            const hasRoute = routeMarketplaces.has(item)
+            const enabled = isAdmin ? isReady || hasRoute : isReady && isConnected
+            const hint = !enabled
+              ? isReady
+                ? 'Configure a afiliação'
+                : 'EM BREVE'
+              : isReady && isConnected
                 ? 'Pronto'
                 : isAdmin
-                  ? 'Pronto · sem afiliação'
+                  ? hasRoute
+                    ? 'Rota cadastrada · teste'
+                    : 'Pronto · sem afiliação'
                   : 'Configure a afiliação'
             return (
               <button

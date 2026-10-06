@@ -83,7 +83,7 @@ export const marketplaceApi = {
   // Best-effort: devolve cada oferta com o link de afiliado do usuário (se houver).
   async browseOffers(
     marketplace: Marketplace,
-    params: { url?: string; q?: string; category?: string; limit?: number },
+    params: { url?: string; q?: string; category?: string; page?: number; limit?: number },
   ): Promise<MarketplaceProductSearchResult[]> {
     const response = await apiClient.get<ApiSuccess<{ items: MarketplaceProductSearchResult[] }>>(
       `/platforms/${marketplace}/offers`,
