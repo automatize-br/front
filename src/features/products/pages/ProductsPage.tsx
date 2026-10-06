@@ -37,7 +37,7 @@ import SendProductModal from '../components/SendProductModal.tsx'
 
 // ============================================================================
 // Explorar ofertas — catálogo do usuário no padrão do mock: busca, filtros
-// (plataforma, segmento, faixa de preço, comissão), grade de cards, painel de
+// (plataforma, faixa de preço, comissão), grade de cards, painel de
 // detalhes (Sheet) e "Salvar" (favorito). Preços em CENTAVOS (formatBRL ÷100).
 // ============================================================================
 

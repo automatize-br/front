@@ -22,8 +22,8 @@ import { formatBRL } from '../../../utils/format.ts'
 import type { IOfferFilters, OfferOrderBy, OfferSelectionMode } from '../../../types/automation.ts'
 
 // ============================================================================
-// Ofertas automáticas — cria uma automação por FILTROS de oferta + agenda.
-// Chama POST /automations (a regra aparece em /automations). Preços em CENTAVOS.
+// Ofertas automáticas — cria uma programação por FILTROS de oferta + agenda.
+// Chama POST /automations. Preços em CENTAVOS.
 // ============================================================================
 
 const TZ = 'America/Sao_Paulo'
