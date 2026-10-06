@@ -8,6 +8,7 @@ export const TEMPLATE_VARIABLES = [
   { name: 'product.currentPrice', label: 'Preço com Desconto', token: '{{product.currentPrice}}' },
   { name: 'product.discountPercentage', label: 'Percentual de Desconto', token: '{{product.discountPercentage}}' },
   { name: 'product.affiliateUrl', label: 'Link do Produto', token: '{{product.affiliateUrl}}' },
+  { name: 'product.shortUrl', label: 'Link Curto da Loja', token: '{{product.shortUrl}}' },
   { name: 'product.coupon', label: 'Cupom', token: '{{product.coupon}}' },
   { name: 'cta_ia', label: 'CTA dinâmica', token: '{{cta_ia}}' },
 ] as const
