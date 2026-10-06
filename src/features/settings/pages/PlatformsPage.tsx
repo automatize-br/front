@@ -493,7 +493,7 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
         <PlatformLogo config={config} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="text-base font-bold text-ink">Integração {config.name}</h2>
+            <h3 className="text-base font-bold text-ink">Integração {config.name}</h3>
             <div className="flex items-center gap-2">
               {capability ? (
                 <button
@@ -859,9 +859,9 @@ export default function PlatformsPage() {
             description="Conecte uma única vez o seu Publisher ID da Awin e habilite todas as lojas da rede (Casas Bahia, Americanas, KaBuM!, Centauro, Renner e outras) sem repetir a credencial."
             account={loadingNetworks ? undefined : awinNetwork}
           />
-          <section className="space-y-3">
+          <section aria-labelledby="platforms-activated-heading" className="space-y-3">
             <div className="flex items-center gap-3">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
+              <h2 id="platforms-activated-heading" className="text-sm font-semibold uppercase tracking-wide text-muted">
                 Ativadas{activatedConfigs.length > 0 ? ` (${activatedConfigs.length})` : ''}
               </h2>
               <span className="h-px flex-1 bg-line" aria-hidden />
@@ -884,9 +884,11 @@ export default function PlatformsPage() {
           </section>
 
           {availableConfigs.length > 0 ? (
-            <section className="space-y-3">
+            <section aria-labelledby="platforms-available-heading" className="space-y-3">
               <div className="flex items-center gap-3">
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Disponíveis ({availableConfigs.length})</h2>
+                <h2 id="platforms-available-heading" className="text-sm font-semibold uppercase tracking-wide text-muted">
+                  Disponíveis ({availableConfigs.length})
+                </h2>
                 <span className="h-px flex-1 bg-line" aria-hidden />
               </div>
               <p className="text-xs text-muted">Ao ativar uma plataforma, ela sobe para a seção "Ativadas".</p>

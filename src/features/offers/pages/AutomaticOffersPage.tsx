@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Package, Sparkles, Wand2 } from 'lucide-react'
@@ -58,7 +58,6 @@ function parseMoney(raw: string): { text: string; cents: number | undefined } {
 }
 
 export default function AutomaticOffersPage() {
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   const [name, setName] = useState('Ofertas automáticas')
@@ -161,8 +160,7 @@ export default function AutomaticOffersPage() {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['automations'] })
-      toast.success('Automação criada! Veja em Automações.')
-      navigate('/automations')
+      toast.success('Programação criada!')
     },
     onError: (error) => toast.error(toApiError(error).message),
   })

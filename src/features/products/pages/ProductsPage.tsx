@@ -26,11 +26,11 @@ import Select from '../../../components/ui/Select.tsx'
 import Sheet from '../../../components/ui/Sheet.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
 import Slider from '../../../components/ui/Slider.tsx'
-import { productApi, segmentApi } from '../../../services/productApi.ts'
+import { productApi } from '../../../services/productApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { MARKETPLACES, MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 import type { Marketplace } from '../../../types/marketplace.ts'
-import type { IProduct, ISegment } from '../../../types/product.ts'
+import type { IProduct } from '../../../types/product.ts'
 import { formatBRL } from '../../../utils/format.ts'
 import MarketplaceLogo from '../components/MarketplaceLogo.tsx'
 import SendProductModal from '../components/SendProductModal.tsx'
@@ -70,9 +70,6 @@ function parseMoneyInput(raw: string): { text: string; cents: number | undefined
 interface FilterFieldsProps {
   marketplace: Marketplace | ''
   onMarketplace: (value: Marketplace | '') => void
-  segmentId: string
-  onSegment: (value: string) => void
-  segments: ISegment[] | undefined
   minPriceText: string
   onMinPrice: (value: string) => void
   maxPriceText: string
@@ -95,15 +92,6 @@ function FilterFields(props: FilterFieldsProps) {
           options={[
             { value: '', label: 'Todas as plataformas' },
             ...MARKETPLACES.map((item) => ({ value: item, label: MARKETPLACE_LABELS[item] })),
-          ]}
-        />
-        <Select
-          label="Segmento"
-          value={props.segmentId}
-          onChange={(event) => props.onSegment(event.target.value)}
-          options={[
-            { value: '', label: 'Todos os segmentos' },
-            ...(props.segments ?? []).map((segment) => ({ value: segment.segmentId, label: segment.name })),
           ]}
         />
         <InputField
@@ -153,7 +141,6 @@ export default function ProductsPage() {
   const queryClient = useQueryClient()
   const [searchInput, setSearchInput] = useState('')
   const [marketplace, setMarketplace] = useState<Marketplace | ''>('')
-  const [segmentId, setSegmentId] = useState('')
   const [minPriceText, setMinPriceText] = useState('')
   const [maxPriceText, setMaxPriceText] = useState('')
   const [minCommission, setMinCommission] = useState(0)
@@ -173,10 +160,8 @@ export default function ProductsPage() {
   const maxPrice = useMemo(() => parseMoneyInput(debouncedMaxPrice).cents, [debouncedMaxPrice])
   const priceError = minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice
 
-  const { data: segments } = useQuery({ queryKey: ['segments'], queryFn: segmentApi.getAll })
-
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
-    queryKey: ['products', { search, marketplace, segmentId, minPrice, maxPrice, minCommission: debouncedCommission, sort, page }],
+    queryKey: ['products', { search, marketplace, minPrice, maxPrice, minCommission: debouncedCommission, sort, page }],
     enabled: !priceError,
     queryFn: () =>
       productApi.getAll({
@@ -184,7 +169,6 @@ export default function ProductsPage() {
         limit: 20,
         ...(search ? { search } : {}),
         ...(marketplace ? { marketplace } : {}),
-        ...(segmentId ? { segmentId } : {}),
         ...(minPrice !== undefined ? { minPrice } : {}),
         ...(maxPrice !== undefined ? { maxPrice } : {}),
         ...(debouncedCommission > 0 ? { minCommissionPercent: debouncedCommission } : {}),
@@ -215,7 +199,6 @@ export default function ProductsPage() {
   const totalPages = data?.totalPages ?? 1
   const activeCount =
     (marketplace ? 1 : 0) +
-    (segmentId ? 1 : 0) +
     (minPrice !== undefined ? 1 : 0) +
     (maxPrice !== undefined ? 1 : 0) +
     (minCommission > 0 ? 1 : 0)
@@ -226,7 +209,6 @@ export default function ProductsPage() {
   function resetFilters() {
     setSearchInput('')
     setMarketplace('')
-    setSegmentId('')
     setMinPriceText('')
     setMaxPriceText('')
     setMinCommission(0)
@@ -250,12 +232,6 @@ export default function ProductsPage() {
         setPage(1)
         setMarketplace(value)
       }}
-      segmentId={segmentId}
-      onSegment={(value) => {
-        setPage(1)
-        setSegmentId(value)
-      }}
-      segments={segments}
       minPriceText={minPriceText}
       onMinPrice={(value) => {
         setPage(1)
