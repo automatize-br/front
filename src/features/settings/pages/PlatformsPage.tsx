@@ -5,6 +5,9 @@ import {
   BadgePercent,
   CalendarClock,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
   Cpu,
   Footprints,
   Gift,
@@ -30,16 +33,23 @@ import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
+import Toggle from '../../../components/ui/Toggle.tsx'
 import Tooltip from '../../../components/ui/Tooltip.tsx'
 import NetworkCard from '../components/NetworkCard.tsx'
+import PlatformHelpModal from '../components/PlatformHelpModal.tsx'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
+import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
+import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
 import { formatDate } from '../../../utils/format.ts'
 import { PLATFORM_LOGOS } from '../platformLogos.ts'
+import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 import type {
   IMarketplaceAccountView,
+  IPlatformCatalogEntry,
   Marketplace,
   MarketplaceAccountStatus,
+  MarketplaceCapability,
 } from '../../../types/marketplace.ts'
 
 // ============================================================================
@@ -63,6 +73,8 @@ interface FieldConfig {
   // Extraído do link e enviado no save, mas não renderizado como campo
   // (ex.: publisherId da Awin, que pertence à REDE).
   hidden?: boolean
+  // Campo de credencial de API ainda não disponível → fica DESATIVADO (EM BREVE).
+  comingSoon?: boolean
 }
 
 interface PlatformConfig {
@@ -130,7 +142,7 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
     iconClass: 'bg-warning/15 text-warning',
     fields: [
       { name: 'appId', label: 'App ID Shopee', placeholder: 'Insira o App ID', tip: 'Código da sua conta no painel Open API da Shopee.' },
-      { name: 'apiSecret', label: 'Senha API Shopee (opcional)', placeholder: 'Insira a senha da API', secret: true, optional: true, tip: 'Só para importar produtos (Open API). Não é a senha de login; a conversão de links não precisa dela.' },
+      { name: 'apiSecret', label: 'Senha API Shopee (opcional)', placeholder: 'Insira a senha da API', secret: true, optional: true, comingSoon: true, tip: 'Só para importar produtos (Open API). Não é a senha de login; a conversão de links não precisa dela.' },
       {
         name: 'subIds',
         label: 'Sub IDs de produtos (Máximo: 5)',
@@ -150,11 +162,11 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
     linkExtract: true,
     icon: ShoppingCart,
     iconClass: 'bg-info text-primary',
-    info: 'Nota: Apenas o ID de Afiliado (Tag) é obrigatório. As credenciais da API (Access Key e Secret Key) são opcionais, mas deixam a integração mais eficiente.',
+    info: 'Nota: Apenas o ID de Afiliado (Tag) é obrigatório. As credenciais da Creators API habilitam a BUSCA de produtos aqui dentro.',
     fields: [
       { name: 'tag', label: 'Id de Afiliado Amazon', placeholder: 'Ex: automatize-20', tip: 'Sua Tag do Amazon Associados.' },
-      { name: 'accessKey', label: 'ID da credencial (Access Key)', placeholder: 'Insira sua Access Key', secret: true, optional: true, tip: 'Necessária apenas para importar produtos pela API.', section: 'Credenciais da API (opcional)' },
-      { name: 'secretKey', label: 'Segredo (Secret Key)', placeholder: 'Insira o seu Segredo', secret: true, optional: true, tip: 'Senha vinculada à sua Access Key.' },
+      { name: 'accessKey', label: 'Credential ID (Creators API)', placeholder: 'Em breve', secret: true, optional: true, comingSoon: true, section: 'Credenciais da API' },
+      { name: 'secretKey', label: 'Credential Secret (Creators API)', placeholder: 'Em breve', secret: true, optional: true, comingSoon: true },
     ],
   },
   {
@@ -201,6 +213,9 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
     linkExtractHint: 'Cole um link de produto do AliExpress que JÁ tenha a sua afiliação (contém aff_short_key=...).',
     fields: [
       { name: 'affShortKey', label: 'Chave de afiliado (aff_short_key)', placeholder: 'Ex: abc123', tip: 'Identificador estável do afiliado no AliExpress. Vem no seu link de afiliado.' },
+      { name: 'apiKey', label: 'App Key (Affiliate Open API)', placeholder: 'Em breve', optional: true, comingSoon: true, section: 'API de afiliados (busca)' },
+      { name: 'apiSecret', label: 'App Secret', placeholder: 'Em breve', secret: true, optional: true, comingSoon: true },
+      { name: 'trackingId', label: 'Tracking ID (PID)', placeholder: 'Em breve', optional: true, comingSoon: true },
     ],
   },
   {
@@ -319,6 +334,11 @@ function FieldLabel({
           do link
         </span>
       )}
+      {field.comingSoon && (
+        <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-warning">
+          Em breve
+        </span>
+      )}
       {field.tip && (
         <Tooltip label={field.tip}>
           <span tabIndex={0} aria-label={`Ajuda: ${field.label}`} className="text-muted">
@@ -331,22 +351,34 @@ function FieldLabel({
 }
 
 function credentialsStat(account: IMarketplaceAccountView | undefined): string {
-  if (!account) return 'Pendentes'
+  if (!account) return 'Aguardando'
   if (account.status === 'ERROR') return 'Revisar'
   if (account.status === 'EXPIRED') return 'Expiradas'
   if (account.status === 'DISCONNECTED') return 'Desconectadas'
   return 'Configuradas'
 }
 
+interface PlatformAdminControls {
+  active: boolean
+  toggling: boolean
+  onToggle: () => void
+  onMoveUp?: () => void
+  onMoveDown?: () => void
+}
+
 interface PlatformCardProps {
   config: PlatformConfig
   account: IMarketplaceAccountView | undefined
+  capability: MarketplaceCapability | undefined
+  loadingCapabilities?: boolean
+  adminControls?: PlatformAdminControls
 }
 
-function PlatformCard({ config, account }: PlatformCardProps) {
+function PlatformCard({ config, account, capability, loadingCapabilities = false, adminControls }: PlatformCardProps) {
   const queryClient = useQueryClient()
   const baseId = useId()
   const [open, setOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const [attempted, setAttempted] = useState(false)
   const [values, setValues] = useState<Record<string, string>>(() => initialValues(config, account))
   const [lists, setLists] = useState<Record<string, string[]>>(() => initialLists(config, account))
@@ -422,6 +454,8 @@ function PlatformCard({ config, account }: PlatformCardProps) {
     mutationFn: () => {
       const payload: Record<string, unknown> = {}
       for (const field of config.fields) {
+        // Campos EM BREVE não entram no save (não apagam o que já existe).
+        if (field.comingSoon) continue
         if (field.list) {
           payload[field.name] = (lists[field.name] ?? []).map((item) => item.trim()).filter(Boolean)
         } else {
@@ -446,7 +480,7 @@ function PlatformCard({ config, account }: PlatformCardProps) {
       invalidate()
       const label = STATUS_BADGES[result.status].label
       if (result.status === 'CONNECTED') toast.success(`Conexão validada — ${label}.`)
-      else toast.error(`Conexão testada — status: ${label}.`)
+      else toast.error(`Verificação da conexão — status: ${label}.`)
     },
     onError: (error) => toast.error(toApiError(error).message),
   })
@@ -478,35 +512,93 @@ function PlatformCard({ config, account }: PlatformCardProps) {
   const subIds = Array.isArray(rawSubIds) ? rawSubIds.length : null
 
   return (
-    <Card className="flex flex-col gap-4 p-4">
+    <Card className={`flex flex-col gap-4 p-4 ${adminControls && !adminControls.active ? 'opacity-70' : ''}`}>
+      {adminControls ? (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-canvas/60 px-3 py-2">
+          <span className="flex items-center gap-2 text-xs font-semibold text-muted">
+            <Toggle
+              checked={adminControls.active}
+              disabled={adminControls.toggling}
+              label="Plataforma ativa"
+              onChange={adminControls.onToggle}
+            />
+            {adminControls.active ? 'Ativa (visível)' : 'Inativa (oculta p/ usuários)'}
+          </span>
+          <span className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label="Mover para cima"
+              title="Mover para cima"
+              disabled={!adminControls.onMoveUp}
+              onClick={adminControls.onMoveUp}
+              className="rounded-lg p-1.5 text-muted hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+            >
+              <ChevronUp className="size-4" aria-hidden />
+            </button>
+            <button
+              type="button"
+              aria-label="Mover para baixo"
+              title="Mover para baixo"
+              disabled={!adminControls.onMoveDown}
+              onClick={adminControls.onMoveDown}
+              className="rounded-lg p-1.5 text-muted hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+            >
+              <ChevronDown className="size-4" aria-hidden />
+            </button>
+          </span>
+        </div>
+      ) : null}
       <div className="flex items-start gap-4">
         <PlatformLogo config={config} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="text-base font-bold text-ink">Integração {config.name}</h2>
-            <Badge variant={status.variant}>{status.label}</Badge>
+            <h3 className="min-w-0 flex-1 truncate text-base font-bold text-ink">{config.name}</h3>
+            <Badge variant={status.variant} className="shrink-0 whitespace-nowrap">
+              <span className="size-1.5 rounded-full bg-current" aria-hidden />
+              {status.label}
+            </Badge>
           </div>
           <p className="mt-1 text-sm text-muted">{config.description}</p>
         </div>
       </div>
 
       <div className="divide-y divide-line rounded-xl bg-canvas px-4">
-        <Stat icon={CalendarClock} label="Último teste" value={account?.lastTestAt ? formatDate(account.lastTestAt) : 'Nunca testado'} />
+        <Stat icon={CalendarClock} label="Última sincronização" value={account?.lastTestAt ? formatDate(account.lastTestAt) : 'Nunca sincronizado'} />
         <Stat icon={Tag} label="Sub IDs ativos" value={subIds === null ? '—' : `${subIds} de 5`} />
         <Stat icon={CheckCircle2} label="Credenciais" value={credentialsStat(account)} />
       </div>
 
-      <div className="mt-auto">
-        {account ? (
-          <Button variant="outline" fullWidth onClick={openModal}>
-            <Settings className="size-4" aria-hidden />
-            Configurar
+      <div className="mt-auto flex flex-wrap gap-1.5">
+        {!account && (loadingCapabilities || !capability || capability.browse === 'soon') ? (
+          <Button
+            variant="outline"
+            className="h-10 w-full rounded-xl px-3 text-[13px]"
+            disabled
+            title={loadingCapabilities ? 'Carregando…' : 'Integração em breve'}
+          >
+            <Clock className="size-4" aria-hidden />
+            {loadingCapabilities ? 'Carregando…' : 'EM BREVE'}
           </Button>
         ) : (
-          <Button fullWidth onClick={openModal}>
-            <Plus className="size-4" aria-hidden />
-            Integrar
-          </Button>
+          <>
+            {capability ? (
+              <Button
+                variant="ghost"
+                className="h-10 grow basis-[calc(50%-6px)] rounded-xl px-3 text-[13px]"
+                onClick={() => setHelpOpen(true)}
+              >
+                Ver detalhes
+              </Button>
+            ) : null}
+            <Button
+              variant={account ? 'outline' : 'primary'}
+              className="h-10 grow basis-[calc(50%-6px)] rounded-xl px-3 text-[13px]"
+              onClick={openModal}
+            >
+              {account ? <Settings className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}
+              {account ? 'Configurar' : 'Integrar'}
+            </Button>
+          </>
         )}
       </div>
 
@@ -546,6 +638,9 @@ function PlatformCard({ config, account }: PlatformCardProps) {
                   aria-label="Link do produto com a sua afiliação"
                   className="h-11 flex-1 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
                   placeholder="https://..."
+                  autoComplete="off"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
                   value={extractLink}
                   onChange={(event) => setExtractLink(event.target.value)}
                 />
@@ -577,6 +672,7 @@ function PlatformCard({ config, account }: PlatformCardProps) {
               <div key={`${field.name}-divider`} className="flex items-center gap-3 pt-2 text-[10px] font-semibold uppercase tracking-wide text-muted">
                 <span className="h-px flex-1 bg-line" aria-hidden />
                 {field.section}
+                {field.comingSoon ? ' · EM BREVE' : ''}
                 <span className="h-px flex-1 bg-line" aria-hidden />
               </div>
             ) : null
@@ -594,6 +690,9 @@ function PlatformCard({ config, account }: PlatformCardProps) {
                         <input
                           aria-label={`${field.label} — item ${index + 1}`}
                           className="h-11 flex-1 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                          autoComplete="off"
+                          data-lpignore="true"
+                          data-1p-ignore="true"
                           value={item}
                           placeholder={`Item ${index + 1}`}
                           onChange={(event) =>
@@ -655,13 +754,16 @@ function PlatformCard({ config, account }: PlatformCardProps) {
                 </div>
                 <InputField
                   id={inputId}
+                  disabled={field.comingSoon}
                   placeholder={field.placeholder}
                   hint={
-                    locked
-                      ? fromLink
-                        ? 'Preenchido pelo link ✓'
-                        : 'Cole um link acima para preencher'
-                      : field.helper
+                    field.comingSoon
+                      ? 'Em breve — indisponível no momento'
+                      : locked
+                        ? fromLink
+                          ? 'Preenchido pelo link ✓'
+                          : 'Cole um link acima para preencher'
+                        : field.helper
                   }
                   error={
                     attempted && missingRequired.has(field.name)
@@ -672,7 +774,12 @@ function PlatformCard({ config, account }: PlatformCardProps) {
                   }
                   type={field.secret ? 'password' : 'text'}
                   showPasswordToggle={field.secret}
-                  autoComplete="off"
+                  // Bloqueia o AUTOFILL do navegador nos campos de credencial
+                  // (o gerenciador de senhas preenchia e-mail/senha do usuário).
+                  autoComplete={field.secret ? 'new-password' : 'off'}
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  data-form-type="other"
                   // Campos do link ficam read-only (legível/copiável) até destravar
                   readOnly={locked}
                   value={values[field.name] ?? ''}
@@ -707,11 +814,11 @@ function PlatformCard({ config, account }: PlatformCardProps) {
                 variant="outline"
                 loading={test.isPending}
                 disabled={isDirty}
-                title={isDirty ? 'Salve as alterações antes de testar.' : undefined}
+                title={isDirty ? 'Salve as alterações antes de verificar.' : undefined}
                 onClick={() => test.mutate()}
               >
                 <PlugZap className="size-4" aria-hidden />
-                Testar
+                Verificar
               </Button>
             )}
             <Button loading={save.isPending} onClick={handleSave}>
@@ -720,14 +827,33 @@ function PlatformCard({ config, account }: PlatformCardProps) {
           </div>
         </div>
 
-        {account && isDirty && <p className="mt-2 text-right text-xs text-muted">Há alterações não salvas — salve antes de testar.</p>}
+        {account && isDirty && <p className="mt-2 text-right text-xs text-muted">Há alterações não salvas — salve antes de verificar.</p>}
       </Modal>
+
+      {capability ? (
+        <PlatformHelpModal
+          open={helpOpen}
+          onClose={() => setHelpOpen(false)}
+          name={config.name}
+          capability={capability}
+          account={account}
+        />
+      ) : null}
     </Card>
   )
 }
 
 export default function PlatformsPage() {
-  const { data: accounts, isLoading } = useQuery({
+  const user = useAuthenticationStore((state) => state.user)
+  const isAdmin = user?.level === 'admin'
+  const queryClient = useQueryClient()
+
+  const {
+    data: accounts,
+    isLoading,
+    isError: accountsError,
+    refetch: refetchAccounts,
+  } = useQuery({
     queryKey: ['platforms'],
     queryFn: marketplaceApi.listAccounts,
   })
@@ -735,8 +861,104 @@ export default function PlatformsPage() {
     queryKey: ['platforms', 'networks'],
     queryFn: marketplaceApi.listNetworks,
   })
+  const {
+    data: capabilities,
+    isLoading: loadingCapabilities,
+    isError: capabilitiesError,
+    refetch: refetchCapabilities,
+  } = useQuery({
+    queryKey: ['platforms', 'capabilities'],
+    queryFn: marketplaceApi.capabilities,
+  })
+  // Catálogo: o ADMIN controla visibilidade + ordem; o USUÁRIO vê só as ativas.
+  const { data: catalog } = useQuery({
+    queryKey: ['platforms', 'catalog'],
+    queryFn: marketplaceApi.platformCatalog,
+  })
+  const { data: adminCatalog } = useQuery({
+    queryKey: ['admin', 'platforms'],
+    queryFn: adminApi.platformCatalog,
+    enabled: isAdmin,
+  })
+
+  const capabilityByMarketplace = useMemo(() => {
+    const map = new Map<Marketplace, MarketplaceCapability>()
+    for (const capability of capabilities ?? []) map.set(capability.marketplace, capability)
+    return map
+  }, [capabilities])
 
   const awinNetwork = (networks ?? []).find((network) => network.network === 'awin')
+
+  const accountByMarketplace = useMemo(() => {
+    const map = new Map<Marketplace, IMarketplaceAccountView>()
+    for (const account of accounts ?? []) map.set(account.marketplace, account)
+    return map
+  }, [accounts])
+
+  const catalogEntries: IPlatformCatalogEntry[] | undefined = isAdmin ? adminCatalog : catalog
+  const catalogByMarketplace = useMemo(() => {
+    const map = new Map<Marketplace, IPlatformCatalogEntry>()
+    for (const entry of catalogEntries ?? []) map.set(entry.marketplace, entry)
+    return map
+  }, [catalogEntries])
+
+  // Ordem exibida = `position` do catálogo. Sem catálogo (carregando) → ordem base.
+  const orderedConfigs = useMemo(() => {
+    if (!catalogEntries) return [...PLATFORM_CONFIGS]
+    const configByMarketplace = new Map(PLATFORM_CONFIGS.map((config) => [config.marketplace, config]))
+    const result: PlatformConfig[] = []
+    for (const entry of [...catalogEntries].sort((a, b) => a.position - b.position)) {
+      if (!isAdmin && !entry.active) continue
+      const config = configByMarketplace.get(entry.marketplace)
+      if (config) result.push(config)
+    }
+    // Admin: inclui configs ainda SEM entrada no catálogo. Usuário: NUNCA — as
+    // ausentes do catálogo ATIVO são justamente as DESATIVADAS (não devem aparecer).
+    if (isAdmin) {
+      const known = new Set(catalogEntries.map((entry) => entry.marketplace))
+      for (const config of PLATFORM_CONFIGS) if (!known.has(config.marketplace)) result.push(config)
+    }
+    return result
+  }, [catalogEntries, isAdmin])
+
+  function invalidate() {
+    void queryClient.invalidateQueries({ queryKey: ['platforms'] })
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'platforms'] })
+  }
+  function onError(error: unknown) {
+    toast.error(toApiError(error).message)
+  }
+
+  // ADMIN: ativa/desativa (some da lista dos usuários) e reordena (subir/descer).
+  const setActive = useMutation({
+    mutationFn: ({ marketplace, active }: { marketplace: Marketplace; active: boolean }) =>
+      adminApi.setPlatformActive(marketplace, active),
+    onSuccess: (entry) => {
+      invalidate()
+      toast.success(`${MARKETPLACE_LABELS[entry.marketplace]} ${entry.active ? 'ativada' : 'desativada'}.`)
+    },
+    onError,
+  })
+  const reorder = useMutation({
+    mutationFn: (order: Marketplace[]) => adminApi.reorderPlatforms(order),
+    onSuccess: () => invalidate(),
+    onError,
+  })
+
+  function move(marketplace: Marketplace, direction: -1 | 1) {
+    const order = orderedConfigs.map((config) => config.marketplace)
+    const index = order.indexOf(marketplace)
+    const target = index + direction
+    const current = order[index]
+    const swapped = order[target]
+    if (index < 0 || target < 0 || target >= order.length || current === undefined || swapped === undefined) return
+    order[index] = swapped
+    order[target] = current
+    reorder.mutate(order)
+  }
+
+  const firstMarketplace = orderedConfigs[0]?.marketplace
+  const lastMarketplace = orderedConfigs[orderedConfigs.length - 1]?.marketplace
 
   return (
     <div className="space-y-6">
@@ -747,6 +969,30 @@ export default function PlatformsPage() {
         </p>
       </div>
 
+      {capabilitiesError ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-xs text-ink">
+          <span className="flex items-center gap-2">
+            <Info className="size-4 shrink-0 text-warning" aria-hidden />
+            Não foi possível carregar a ajuda e a busca das plataformas.
+          </span>
+          <Button variant="outline" onClick={() => void refetchCapabilities()}>
+            Tentar novamente
+          </Button>
+        </div>
+      ) : null}
+
+      {accountsError ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-xs text-ink">
+          <span className="flex items-center gap-2">
+            <Info className="size-4 shrink-0 text-warning" aria-hidden />
+            Não foi possível carregar as suas integrações.
+          </span>
+          <Button variant="outline" onClick={() => void refetchAccounts()}>
+            Tentar novamente
+          </Button>
+        </div>
+      ) : null}
+
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2, 3, 4].map((index) => (
@@ -754,21 +1000,35 @@ export default function PlatformsPage() {
           ))}
         </div>
       ) : (
-        <div className="space-y-5 pb-8">
+        <div className="grid gap-4 pb-8 sm:grid-cols-2 xl:grid-cols-3">
           <NetworkCard
             network="awin"
             description="Conecte uma única vez o seu Publisher ID da Awin e habilite todas as lojas da rede (Casas Bahia, Americanas, KaBuM!, Centauro, Renner e outras) sem repetir a credencial."
             account={loadingNetworks ? undefined : awinNetwork}
           />
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {PLATFORM_CONFIGS.map((config) => (
+          {orderedConfigs.map((config) => {
+            const entry = catalogByMarketplace.get(config.marketplace)
+            const controls: PlatformAdminControls | undefined =
+              isAdmin && entry
+                ? {
+                    active: entry.active,
+                    toggling: setActive.isPending && setActive.variables?.marketplace === config.marketplace,
+                    onToggle: () => setActive.mutate({ marketplace: config.marketplace, active: !entry.active }),
+                    ...(config.marketplace !== firstMarketplace ? { onMoveUp: () => move(config.marketplace, -1) } : {}),
+                    ...(config.marketplace !== lastMarketplace ? { onMoveDown: () => move(config.marketplace, 1) } : {}),
+                  }
+                : undefined
+            return (
               <PlatformCard
                 key={config.marketplace}
                 config={config}
-                account={(accounts ?? []).find((account) => account.marketplace === config.marketplace)}
+                account={accountByMarketplace.get(config.marketplace)}
+                capability={capabilityByMarketplace.get(config.marketplace)}
+                loadingCapabilities={loadingCapabilities}
+                {...(controls ? { adminControls: controls } : {})}
               />
-            ))}
-          </div>
+            )
+          })}
         </div>
       )}
     </div>

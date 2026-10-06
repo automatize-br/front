@@ -4,14 +4,14 @@ import { NavLink } from 'react-router-dom'
 import {
   BarChart3,
   BookmarkCheck,
-  Bot,
   CalendarClock,
   Gift,
+  Globe,
   LayoutDashboard,
-  Layers,
   Link2,
   Menu,
   Package,
+  PackageSearch,
   Radio,
   Moon,
   Search,
@@ -37,6 +37,8 @@ interface NavItem {
   label: string
   icon: LucideIcon
   to: string
+  /** Ainda não disponível → renderiza desativado com o selo "EM BREVE". */
+  comingSoon?: boolean
 }
 
 // Navegação reorganizada no padrão do mock (Vupia). Rotas preservadas.
@@ -58,26 +60,27 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Ofertas',
     items: [
+      { label: 'Vitrines', icon: Store, to: '/showcases', comingSoon: true },
+      { label: 'Destaques', icon: PackageSearch, to: '/destaques' },
+      { label: 'WebScrapping', icon: Globe, to: '/webscraping' },
       { label: 'Explorar ofertas', icon: Package, to: '/products' },
       { label: 'Minhas ofertas', icon: BookmarkCheck, to: '/offers' },
-      { label: 'Ofertas automáticas', icon: Sparkles, to: '/offers/automatic' },
+      { label: 'Ofertas automáticas', icon: Sparkles, to: '/offers/automatic', comingSoon: true },
       { label: 'Conversão de Link', icon: Link2, to: '/link-conversion' },
-      { label: 'Vitrines', icon: Store, to: '/showcases' },
     ],
   },
   {
     label: 'Envios',
     items: [
       { label: 'Meus grupos', icon: Users, to: '/sending-groups' },
-      { label: 'Monitoramento', icon: Radio, to: '/monitoring-groups' },
+      { label: 'Monitoramento', icon: Radio, to: '/monitoring-groups', comingSoon: true },
       { label: 'Envio manual', icon: Send, to: '/messages' },
       { label: 'Próximos envios', icon: CalendarClock, to: '/schedules' },
-      { label: 'Automações', icon: Bot, to: '/automations' },
     ],
   },
   {
     label: 'Resultados',
-    items: [{ label: 'Métricas', icon: BarChart3, to: '/metrics' }],
+    items: [{ label: 'Métricas', icon: BarChart3, to: '/metrics', comingSoon: true }],
   },
   {
     label: 'Suporte',
@@ -87,10 +90,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
   },
   {
     label: 'Configurações',
-    items: [
-      { label: 'Configurações', icon: Settings, to: '/settings' },
-      { label: 'Segmentos', icon: Layers, to: '/segments' },
-    ],
+    items: [{ label: 'Configurações', icon: Settings, to: '/settings' }],
   },
 ]
 
@@ -117,6 +117,20 @@ function NavList({ variant, onNavigate }: { variant: 'rail' | 'drawer'; onNaviga
               const Icon = item.icon
               const rowBase = `flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm ${isRail ? 'justify-center lg:justify-start' : ''}`
               const label = <span className={`flex-1 truncate ${isRail ? 'hidden lg:block' : ''}`}>{item.label}</span>
+
+              if (item.comingSoon) {
+                return (
+                  <li key={item.label}>
+                    <div className={`${rowBase} cursor-not-allowed text-white/35`} title={`${item.label} (em breve)`} aria-disabled="true">
+                      <Icon className="size-4 shrink-0" aria-hidden />
+                      {label}
+                      <span className={`rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white/70 ${isRail ? 'hidden lg:inline' : ''}`}>
+                        em breve
+                      </span>
+                    </div>
+                  </li>
+                )
+              }
 
               return (
                 <li key={item.label}>
@@ -238,11 +252,14 @@ export default function DashboardLayout() {
           </div>
         </header>
 
-        {/* Conteúdo — ocupa a largura toda até 1000px (alinhado à esquerda) */}
-        <main className="flex-1 overflow-y-auto bg-canvas p-4 sm:p-6">
-          <div className="w-full max-w-[1000px]">
-            <VerifyEmailBanner />
-            <Outlet />
+        {/* Conteúdo no padrão do mock: "workspace" arredondado sobre o fundo da
+            sidebar (painel claro, largura maior e centralizado). */}
+        <main className="flex-1 overflow-y-auto bg-plum p-2 sm:p-3">
+          <div className="min-h-full rounded-2xl bg-canvas lg:rounded-[28px]">
+            <div className="mx-auto w-full max-w-[1440px] px-4 pb-8 pt-5 sm:px-6 sm:pt-6">
+              <VerifyEmailBanner />
+              <Outlet />
+            </div>
           </div>
         </main>
       </div>

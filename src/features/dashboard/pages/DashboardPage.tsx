@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
-import { BarChart3, MessageSquare, Radio, Sparkles, Users, Wifi } from 'lucide-react'
+import { BarChart3, MessageSquare, Radio, Users, Wifi } from 'lucide-react'
 import Card from '../../../components/ui/Card.tsx'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
 import { authenticationApi } from '../../../services/authenticationApi.ts'
@@ -54,12 +53,7 @@ export default function DashboardPage() {
 
       {metrics && (
         <div>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Visão geral</h2>
-            <Link to="/metrics" className="text-sm font-semibold text-primary hover:underline">
-              Ver métricas
-            </Link>
-          </div>
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">Visão geral</h2>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {[
               { icon: Wifi, label: 'Números de WhatsApp', value: `${metrics.whatsapp.connected}/${metrics.whatsapp.limit}` },
@@ -76,20 +70,6 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
-
-      <Card className="flex items-start gap-4 border border-primary/20 bg-info p-5">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
-          <Sparkles className="size-5" aria-hidden />
-        </span>
-        <div>
-          <h2 className="text-sm font-bold text-ink">Próximos passos</h2>
-          <p className="mt-1 text-sm text-muted">
-            Plataforma, conversão de links, produtos e conexão WhatsApp chegam
-            nas próximas fases (veja <code className="rounded bg-surface px-1.5 py-0.5 text-xs">docs/PLANO_IMPLEMENTACAO.md</code>).
-            Os itens bloqueados na sidebar indicam o que está por vir.
-          </p>
-        </div>
-      </Card>
 
       {plan && (
         <div>
@@ -112,9 +92,6 @@ export default function DashboardPage() {
         <p className="text-sm font-medium text-muted">
           Relatórios detalhados (comissões, cliques e conversões) chegam nas próximas fases.
         </p>
-        <Link to="/metrics" className="text-sm font-semibold text-primary hover:underline">
-          Ver métricas da operação
-        </Link>
       </Card>
     </div>
   )

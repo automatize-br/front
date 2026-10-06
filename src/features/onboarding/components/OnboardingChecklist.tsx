@@ -3,13 +3,12 @@ import { Link } from 'react-router-dom'
 import { Check, Circle, Sparkles } from 'lucide-react'
 import Card from '../../../components/ui/Card.tsx'
 import { metricsApi } from '../../../services/metricsApi.ts'
-import { automationApi } from '../../../services/automationApi.ts'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
 import { productApi } from '../../../services/productApi.ts'
 
 // ============================================================================
 // Onboarding (DERIVADO) — progresso calculado das APIs existentes (sem endpoint
-// próprio). Checklist de 5 passos exibido no Dashboard.
+// próprio). Checklist de passos exibido no Dashboard.
 // ============================================================================
 
 interface Step {
@@ -20,7 +19,6 @@ interface Step {
 
 export default function OnboardingChecklist() {
   const { data: metrics } = useQuery({ queryKey: ['metrics-overview'], queryFn: metricsApi.getOverview })
-  const { data: automations } = useQuery({ queryKey: ['automations'], queryFn: automationApi.listRules })
   const { data: platforms } = useQuery({ queryKey: ['platforms'], queryFn: marketplaceApi.listAccounts })
   const { data: products } = useQuery({ queryKey: ['products', 'count'], queryFn: () => productApi.getAll({ page: 1 }) })
 
@@ -29,7 +27,6 @@ export default function OnboardingChecklist() {
     { label: 'Selecionar grupos', done: (metrics?.groups.totalGroups ?? 0) > 0, to: '/sending-groups' },
     { label: 'Integrar uma plataforma', done: (platforms?.length ?? 0) > 0, to: '/settings/platforms' },
     { label: 'Explorar ofertas', done: (products?.total ?? 0) > 0, to: '/products' },
-    { label: 'Criar uma automação', done: (automations?.length ?? 0) > 0, to: '/automations' },
   ]
   const completed = steps.filter((step) => step.done).length
   if (completed === steps.length) return null

@@ -8,6 +8,8 @@ interface InputFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   hint?: ReactNode
   icon?: ReactNode
   showPasswordToggle?: boolean
+  // Atributos data-* (ex.: data-lpignore/data-1p-ignore p/ bloquear autofill).
+  [key: `data-${string}`]: unknown
 }
 
 export default function InputField({

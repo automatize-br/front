@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Package, Sparkles, Wand2 } from 'lucide-react'
@@ -22,8 +22,8 @@ import { formatBRL } from '../../../utils/format.ts'
 import type { IOfferFilters, OfferOrderBy, OfferSelectionMode } from '../../../types/automation.ts'
 
 // ============================================================================
-// Ofertas automáticas — cria uma automação por FILTROS de oferta + agenda.
-// Chama POST /automations (a regra aparece em /automations). Preços em CENTAVOS.
+// Ofertas automáticas — cria uma programação por FILTROS de oferta + agenda.
+// Chama POST /automations. Preços em CENTAVOS.
 // ============================================================================
 
 const TZ = 'America/Sao_Paulo'
@@ -58,7 +58,6 @@ function parseMoney(raw: string): { text: string; cents: number | undefined } {
 }
 
 export default function AutomaticOffersPage() {
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   const [name, setName] = useState('Ofertas automáticas')
@@ -161,8 +160,7 @@ export default function AutomaticOffersPage() {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['automations'] })
-      toast.success('Automação criada! Veja em Automações.')
-      navigate('/automations')
+      toast.success('Programação criada!')
     },
     onError: (error) => toast.error(toApiError(error).message),
   })

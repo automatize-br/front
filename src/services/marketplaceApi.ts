@@ -6,10 +6,19 @@ import type {
   IMarketplaceAccountView,
   IMarketplaceNetworkView,
   IPaginated,
+  IPlatformCatalogEntry,
   Marketplace,
+  MarketplaceCapability,
+  MarketplaceProductSearchResult,
 } from '../types/marketplace.ts'
 
 export const marketplaceApi = {
+  // Catálogo de plataformas (só as ATIVAS, na ordem definida pelo admin).
+  async platformCatalog(): Promise<IPlatformCatalogEntry[]> {
+    const response = await apiClient.get<ApiSuccess<{ platforms: IPlatformCatalogEntry[] }>>('/platforms/catalog')
+    return response.data.data.platforms
+  },
+
   async listAccounts(): Promise<IMarketplaceAccountView[]> {
     const response = await apiClient.get<ApiSuccess<IMarketplaceAccountView[]>>('/platforms')
     return response.data.data
@@ -55,11 +64,69 @@ export const marketplaceApi = {
     const response = await apiClient.delete<ApiSuccess<{ message: string }>>(`/platforms/networks/${network}`)
     return response.data.data
   },
+
+  // Capacidades por plataforma (busca/link/credenciais) — alimenta o modal de ajuda.
+  async capabilities(): Promise<MarketplaceCapability[]> {
+    const response = await apiClient.get<ApiSuccess<MarketplaceCapability[]>>('/platforms/capabilities')
+    return response.data.data
+  },
+
+  // Busca de produtos via API oficial do programa de afiliados.
+  async searchProducts(
+    marketplace: Marketplace,
+    query: string,
+    page = 1,
+    limit = 20,
+  ): Promise<MarketplaceProductSearchResult[]> {
+    const response = await apiClient.get<ApiSuccess<{ items: MarketplaceProductSearchResult[] }>>(
+      `/platforms/${marketplace}/search`,
+      { params: { q: query, page, limit } },
+    )
+    return response.data.data.items
+  },
+
+  // Coleta SOB DEMANDA de ofertas de uma PÁGINA da plataforma (sem API oficial).
+  // Aceita `url` própria OU `category`/`q` (o servidor monta a URL da plataforma).
+  // Best-effort: devolve cada oferta com o link de afiliado do usuário (se houver).
+  async browseOffers(
+    marketplace: Marketplace,
+    params: { url?: string; q?: string; category?: string; page?: number; limit?: number },
+  ): Promise<MarketplaceProductSearchResult[]> {
+    const response = await apiClient.get<ApiSuccess<{ items: MarketplaceProductSearchResult[] }>>(
+      `/platforms/${marketplace}/offers`,
+      // A coleta pode usar o navegador (páginas só-JS) → timeout maior que o padrão.
+      { params: { ...params, limit: params.limit ?? 24 }, timeout: 60_000 },
+    )
+    return response.data.data.items
+  },
+
+  // Fontes/categorias do WebScrapping (categorias curadas + suporte a busca).
+  async scrapeSources(): Promise<{
+    categories: Array<{ id: string; label: string; slug: string }>
+    sources: Array<{ marketplace: Marketplace; hasSearch: boolean; defaultUrl: string | null }>
+  }> {
+    const response = await apiClient.get<
+      ApiSuccess<{
+        categories: Array<{ id: string; label: string; slug: string }>
+        sources: Array<{ marketplace: Marketplace; hasSearch: boolean; defaultUrl: string | null }>
+      }>
+    >('/platforms/scrape-sources')
+    return response.data.data
+  },
 }
 
 export const linkConversionApi = {
   async convert(url: string): Promise<IAffiliateLink> {
     const response = await apiClient.post<ApiSuccess<IAffiliateLink>>('/link-conversion', { url })
+    return response.data.data
+  },
+
+  // Gera o link curto de afiliado (usa as credenciais da loja).
+  async shorten(url: string): Promise<{ shortUrl: string; marketplace: Marketplace }> {
+    const response = await apiClient.post<ApiSuccess<{ shortUrl: string; marketplace: Marketplace }>>(
+      '/link-conversion/shorten',
+      { url },
+    )
     return response.data.data
   },
 

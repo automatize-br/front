@@ -103,6 +103,10 @@ export interface IMagaluCredentials {
 export interface IAliExpressCredentials {
   // Identificador ESTÁVEL do afiliado (aff_short_key).
   affShortKey: string
+  // Credenciais da Affiliate Open API (busca de produtos) — opcionais.
+  apiKey?: string | null
+  apiSecret?: string | null
+  trackingId?: string | null
 }
 
 // TikTok Shop / Shein / Temu
@@ -137,6 +141,66 @@ export interface IMarketplaceNetworkView {
   status: MarketplaceAccountStatus
   lastTestAt: string | null
   credentials: Record<string, unknown>
+}
+
+// Catálogo de plataformas (visibilidade + ordem) — controlado pelo admin.
+export interface IPlatformCatalogEntry {
+  marketplace: Marketplace
+  active: boolean
+  position: number
+}
+
+// Resultado normalizado de BUSCA de produtos (API oficial). Preços em centavos.
+export interface MarketplaceProductSearchResult {
+  marketplace: Marketplace
+  externalProductId: string | null
+  title: string | null
+  price: number | null
+  originalPrice: number | null
+  currency: string | null
+  image: string | null
+  permalink: string | null
+  affiliateUrl: string | null
+  commissionRate: number | null
+  // Categorias canônicas classificadas (taxonomia) — a 1ª é a principal.
+  categories?: string[]
+  // Ambíguo/abaixo do corte → quarentena (fora do filtro por categoria).
+  categoryReview?: boolean
+}
+
+// Rótulos das categorias canônicas (taxonomia da API) — para exibir nos cards.
+export const PRODUCT_CATEGORY_LABELS: Record<string, string> = {
+  eletronicos: 'Eletrônicos',
+  celulares: 'Celulares',
+  informatica: 'Informática',
+  games: 'Games',
+  moda: 'Moda',
+  casa: 'Casa',
+  beleza: 'Beleza',
+  esportes: 'Esportes',
+  infantil: 'Infantil',
+  automotivo: 'Automotivo',
+  pets: 'Pets',
+  ferramentas: 'Ferramentas',
+  mercado: 'Mercado',
+  livros: 'Livros',
+  acessorios: 'Acessórios',
+}
+
+export type SearchSupport = 'api' | 'none'
+export type LinkGeneration = 'api' | 'deeplink' | 'manual'
+export type AutomationLevel = 'full' | 'partial' | 'manual'
+
+export interface MarketplaceCapability {
+  marketplace: Marketplace
+  search: SearchSupport
+  linkGeneration: LinkGeneration
+  automation: AutomationLevel
+  searchCredentials: Array<{ label: string; field: string }>
+  getLinkSteps: string[]
+  notes?: string[]
+  // Coleta sob demanda (webScraping): 'scrape' = pronta; 'soon' = EM BREVE.
+  browse?: 'scrape' | 'soon'
 }
 
 export interface IAffiliateLink {

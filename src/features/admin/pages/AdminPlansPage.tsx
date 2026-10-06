@@ -28,6 +28,8 @@ const LIMIT_FIELDS: { key: keyof IPlanLimits; label: string }[] = [
   { key: 'sendingGroups', label: 'Grupos de envio' },
   { key: 'monitoringGroups', label: 'Grupos monitorados' },
   { key: 'aiMessagesPerDay', label: 'Mensagens aprimoradas/dia' },
+  { key: 'dailyPerGroup', label: 'Envios por grupo/dia (anti-spam)' },
+  { key: 'messagesPerHour', label: 'Envios por hora (anti-spam)' },
 ]
 
 interface EditForm {
@@ -49,6 +51,8 @@ const EMPTY_LIMITS: Record<keyof IPlanLimits, string> = {
   sendingGroups: '0',
   monitoringGroups: '0',
   aiMessagesPerDay: '0',
+  dailyPerGroup: '0',
+  messagesPerHour: '0',
 }
 
 const EMPTY_FORM: EditForm = {
@@ -125,6 +129,8 @@ export default function AdminPlansPage() {
         sendingGroups: String(plan.limits.sendingGroups),
         monitoringGroups: String(plan.limits.monitoringGroups),
         aiMessagesPerDay: String(plan.limits.aiMessagesPerDay),
+        dailyPerGroup: String(plan.limits.dailyPerGroup ?? 0),
+        messagesPerHour: String(plan.limits.messagesPerHour ?? 0),
       },
       featuresText: plan.features.join('\n'),
     })

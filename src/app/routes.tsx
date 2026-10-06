@@ -27,6 +27,8 @@ const ReferralPage = lazy(() => import('../features/referral/pages/ReferralPage.
 const PurchasesPage = lazy(() => import('../features/store/pages/PurchasesPage.tsx'))
 const LinkConversionPage = lazy(() => import('../features/link-conversion/pages/LinkConversionPage.tsx'))
 const ProductsPage = lazy(() => import('../features/products/pages/ProductsPage.tsx'))
+const DestaquesPage = lazy(() => import('../features/products/pages/DestaquesPage.tsx'))
+const WebScrappingPage = lazy(() => import('../features/products/pages/WebScrappingPage.tsx'))
 const OffersPage = lazy(() => import('../features/offers/pages/OffersPage.tsx'))
 const AutomaticOffersPage = lazy(() => import('../features/offers/pages/AutomaticOffersPage.tsx'))
 const SegmentsPage = lazy(() => import('../features/segments/pages/SegmentsPage.tsx'))
@@ -39,6 +41,7 @@ const SchedulesPage = lazy(() => import('../features/schedules/pages/SchedulesPa
 const AdminUsersPage = lazy(() => import('../features/admin/pages/AdminUsersPage.tsx'))
 const AdminCatalogPage = lazy(() => import('../features/admin/pages/AdminCatalogPage.tsx'))
 const AdminPlansPage = lazy(() => import('../features/admin/pages/AdminPlansPage.tsx'))
+const AdminScrapeRoutesPage = lazy(() => import('../features/admin/pages/AdminScrapeRoutesPage.tsx'))
 const AdminPlaceholderPage = lazy(() => import('../features/admin/pages/AdminPlaceholderPage.tsx'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage.tsx'))
 
@@ -87,6 +90,8 @@ export default function AppRoutes() {
             <Route path="/referral" element={<ReferralPage />} />
             <Route path="/minhas-compras" element={<PurchasesPage />} />
             <Route path="/link-conversion" element={<LinkConversionPage />} />
+            <Route path="/destaques" element={<DestaquesPage />} />
+            <Route path="/webscraping" element={<WebScrappingPage />} />
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/offers" element={<OffersPage />} />
             <Route path="/offers/automatic" element={<AutomaticOffersPage />} />
@@ -104,6 +109,7 @@ export default function AppRoutes() {
                 <Route path="usuarios" element={<AdminUsersPage />} />
                 <Route path="planos" element={<AdminPlansPage />} />
                 <Route path="catalogo" element={<AdminCatalogPage />} />
+                <Route path="rotas-coleta" element={<AdminScrapeRoutesPage />} />
                 <Route path="assinaturas" element={<AdminPlaceholderPage title="Assinaturas" />} />
                 <Route path="auditoria" element={<AdminPlaceholderPage title="Auditoria" />} />
               </Route>
