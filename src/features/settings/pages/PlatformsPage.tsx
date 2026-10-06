@@ -338,7 +338,7 @@ function FieldLabel({
 }
 
 function credentialsStat(account: IMarketplaceAccountView | undefined): string {
-  if (!account) return 'Pendentes'
+  if (!account) return 'Aguardando'
   if (account.status === 'ERROR') return 'Revisar'
   if (account.status === 'EXPIRED') return 'Expiradas'
   if (account.status === 'DISCONNECTED') return 'Desconectadas'
@@ -516,7 +516,7 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
       </div>
 
       <div className="divide-y divide-line rounded-xl bg-canvas px-4">
-        <Stat icon={CalendarClock} label="Último teste" value={account?.lastTestAt ? formatDate(account.lastTestAt) : 'Nunca testado'} />
+        {account?.lastTestAt ? <Stat icon={CalendarClock} label="Último teste" value={formatDate(account.lastTestAt)} /> : null}
         <Stat icon={Tag} label="Sub IDs ativos" value={subIds === null ? '—' : `${subIds} de 5`} />
         <Stat icon={CheckCircle2} label="Credenciais" value={credentialsStat(account)} />
       </div>
@@ -857,11 +857,6 @@ export default function PlatformsPage() {
         </div>
       ) : (
         <div className="space-y-5 pb-8">
-          <NetworkCard
-            network="awin"
-            description="Conecte uma única vez o seu Publisher ID da Awin e habilite todas as lojas da rede (Casas Bahia, Americanas, KaBuM!, Centauro, Renner e outras) sem repetir a credencial."
-            account={loadingNetworks ? undefined : awinNetwork}
-          />
           <section aria-labelledby="platforms-activated-heading" className="space-y-3">
             <div className="flex items-center gap-3">
               <h2 id="platforms-activated-heading" className="text-sm font-semibold uppercase tracking-wide text-muted">
@@ -896,6 +891,11 @@ export default function PlatformsPage() {
               </div>
               <p className="text-xs text-muted">Plataformas com coleta (webScraping) prontas para uso aparecem em "Ativadas"; as demais chegam em breve.</p>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <NetworkCard
+                  network="awin"
+                  description="Conecte uma única vez o seu Publisher ID da Awin e habilite todas as lojas da rede (Casas Bahia, Americanas, KaBuM!, Centauro, Renner e outras) sem repetir a credencial."
+                  account={loadingNetworks ? undefined : awinNetwork}
+                />
                 {availableConfigs.map((config) => (
                   <PlatformCard
                     key={config.marketplace}

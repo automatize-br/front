@@ -84,14 +84,14 @@ export default function NetworkCard({ network, description, account }: NetworkCa
   })
 
   return (
-    <Card className="flex flex-col gap-4 border-primary/30 p-4">
+    <Card className="flex flex-col gap-4 p-4">
       <div className="flex items-start gap-4">
-        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+        <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl border border-line bg-surface text-primary">
           <Link2 className="size-6" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="text-base font-bold text-ink">Rede {label}</h2>
+            <h3 className="min-w-0 flex-1 truncate text-base font-bold text-ink">Rede {label}</h3>
             <Badge variant={status.variant}>{status.label}</Badge>
           </div>
           <p className="mt-1 text-sm text-muted">{description}</p>
