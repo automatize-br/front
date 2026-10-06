@@ -1,6 +1,7 @@
 // Espelha API/src/modules/admin-users (rotas /admin/users) e /admin (auditoria)
 
 import type { IUser, UserLevel, UserStatus } from './user.ts'
+import type { Marketplace } from './marketplace.ts'
 
 export interface IPaginated<T> {
   items: T[]
@@ -83,4 +84,37 @@ export interface IAdminCatalogPatch {
   coverUrl?: string | null
   checkoutUrl?: string | null
   included?: string[]
+}
+
+// --- Rotas de coleta (WebScrapping dinâmico) --------------------------------
+// Espelha API/src/modules/scrape-routes + src/enums/scrapeRoutes.ts.
+
+export type ScrapeRouteStatus = 'UNCHECKED' | 'OK' | 'EMPTY' | 'BLOCKED' | 'ERROR'
+
+export interface IAdminScrapeRoute {
+  scrapeRouteId: string
+  marketplace: Marketplace
+  url: string
+  label: string
+  active: boolean
+  position: number
+  status: ScrapeRouteStatus
+  offerCount: number | null
+  lastError: string | null
+  lastCheckedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface IAdminScrapeRouteCreate {
+  marketplace: Marketplace
+  url: string
+  label?: string
+  active?: boolean
+}
+
+export interface IAdminScrapeRouteUpdate {
+  url?: string
+  label?: string
+  active?: boolean
 }

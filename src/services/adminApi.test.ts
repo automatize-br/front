@@ -88,4 +88,44 @@ describe('adminApi', () => {
     expect(mocked.post).toHaveBeenCalledWith('/admin/catalog/products/PPP1/subscription')
     expect(result.isSubscription).toBe(true)
   })
+
+  it('listScrapeRoutes chama GET /admin/scrape-routes (com filtro opcional)', async () => {
+    mocked.get.mockResolvedValue(ok({ routes: [] }))
+    await adminApi.listScrapeRoutes()
+    expect(mocked.get).toHaveBeenCalledWith('/admin/scrape-routes')
+
+    await adminApi.listScrapeRoutes('mercadolivre')
+    expect(mocked.get).toHaveBeenCalledWith('/admin/scrape-routes?marketplace=mercadolivre')
+  })
+
+  it('createScrapeRoute chama POST /admin/scrape-routes', async () => {
+    mocked.post.mockResolvedValue(ok({ route: { scrapeRouteId: 'r1' } }))
+    const result = await adminApi.createScrapeRoute({ marketplace: 'mercadolivre', url: 'https://x.com' })
+    expect(mocked.post).toHaveBeenCalledWith('/admin/scrape-routes', { marketplace: 'mercadolivre', url: 'https://x.com' })
+    expect(result.scrapeRouteId).toBe('r1')
+  })
+
+  it('updateScrapeRoute chama PATCH /admin/scrape-routes/:id (id codificado)', async () => {
+    mocked.patch.mockResolvedValue(ok({ route: { scrapeRouteId: 'r 1' } }))
+    await adminApi.updateScrapeRoute('r 1', { active: false })
+    expect(mocked.patch).toHaveBeenCalledWith('/admin/scrape-routes/r%201', { active: false })
+  })
+
+  it('removeScrapeRoute chama DELETE /admin/scrape-routes/:id', async () => {
+    mocked.delete.mockResolvedValue(ok({ removed: true }))
+    await adminApi.removeScrapeRoute('r1')
+    expect(mocked.delete).toHaveBeenCalledWith('/admin/scrape-routes/r1')
+  })
+
+  it('checkScrapeRoute chama POST /admin/scrape-routes/:id/check', async () => {
+    mocked.post.mockResolvedValue(ok({ route: { scrapeRouteId: 'r1' } }))
+    await adminApi.checkScrapeRoute('r1')
+    expect(mocked.post).toHaveBeenCalledWith('/admin/scrape-routes/r1/check')
+  })
+
+  it('checkScrapeRoutes chama POST /admin/scrape-routes/check com a plataforma', async () => {
+    mocked.post.mockResolvedValue(ok({ routes: [] }))
+    await adminApi.checkScrapeRoutes('amazon')
+    expect(mocked.post).toHaveBeenCalledWith('/admin/scrape-routes/check', { marketplace: 'amazon' })
+  })
 })

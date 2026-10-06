@@ -6,10 +6,14 @@ import type {
   IAdminCatalogPatch,
   IAdminCatalogProduct,
   IAdminDeactivateResult,
+  IAdminScrapeRoute,
+  IAdminScrapeRouteCreate,
+  IAdminScrapeRouteUpdate,
   IAdminSubscriptionInfo,
   IAdminUserList,
   IAdminUserListParams,
 } from '../types/admin.ts'
+import type { Marketplace } from '../types/marketplace.ts'
 
 // ============================================================================
 // Admin — rotas /admin/users (exigem ADMIN ativo; validado no servidor).
@@ -141,5 +145,44 @@ export const adminApi = {
       `/admin/catalog/products/${encodeURIComponent(productCode)}`,
     )
     return response.data.data
+  },
+
+  // --- Rotas de coleta (WebScrapping dinâmico) --------------------------------
+
+  async listScrapeRoutes(marketplace?: Marketplace): Promise<IAdminScrapeRoute[]> {
+    const query = marketplace ? `?marketplace=${encodeURIComponent(marketplace)}` : ''
+    const response = await apiClient.get<ApiSuccess<{ routes: IAdminScrapeRoute[] }>>(`/admin/scrape-routes${query}`)
+    return response.data.data.routes
+  },
+
+  async createScrapeRoute(input: IAdminScrapeRouteCreate): Promise<IAdminScrapeRoute> {
+    const response = await apiClient.post<ApiSuccess<{ route: IAdminScrapeRoute }>>('/admin/scrape-routes', input)
+    return response.data.data.route
+  },
+
+  async updateScrapeRoute(id: string, patch: IAdminScrapeRouteUpdate): Promise<IAdminScrapeRoute> {
+    const response = await apiClient.patch<ApiSuccess<{ route: IAdminScrapeRoute }>>(
+      `/admin/scrape-routes/${encodeURIComponent(id)}`,
+      patch,
+    )
+    return response.data.data.route
+  },
+
+  async removeScrapeRoute(id: string): Promise<void> {
+    await apiClient.delete<ApiSuccess<{ removed: boolean }>>(`/admin/scrape-routes/${encodeURIComponent(id)}`)
+  },
+
+  async checkScrapeRoute(id: string): Promise<IAdminScrapeRoute> {
+    const response = await apiClient.post<ApiSuccess<{ route: IAdminScrapeRoute }>>(
+      `/admin/scrape-routes/${encodeURIComponent(id)}/check`,
+    )
+    return response.data.data.route
+  },
+
+  async checkScrapeRoutes(marketplace: Marketplace): Promise<IAdminScrapeRoute[]> {
+    const response = await apiClient.post<ApiSuccess<{ routes: IAdminScrapeRoute[] }>>('/admin/scrape-routes/check', {
+      marketplace,
+    })
+    return response.data.data.routes
   },
 }

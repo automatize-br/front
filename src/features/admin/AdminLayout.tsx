@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { BarChart3, Layers, Package, ScrollText, Users } from 'lucide-react'
+import { BarChart3, Layers, Link2, Package, ScrollText, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 // ============================================================================
@@ -17,6 +17,7 @@ const ADMIN_TABS: AdminTab[] = [
   { to: '/admin/usuarios', label: 'Usuários', icon: Users },
   { to: '/admin/planos', label: 'Planos', icon: Layers },
   { to: '/admin/catalogo', label: 'Catálogo', icon: Package },
+  { to: '/admin/rotas-coleta', label: 'Rotas de coleta', icon: Link2 },
   { to: '/admin/assinaturas', label: 'Assinaturas', icon: BarChart3 },
   { to: '/admin/auditoria', label: 'Auditoria', icon: ScrollText },
 ]
