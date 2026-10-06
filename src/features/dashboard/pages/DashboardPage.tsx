@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
 import { BarChart3, MessageSquare, Radio, Users, Wifi } from 'lucide-react'
 import Card from '../../../components/ui/Card.tsx'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
@@ -54,12 +53,7 @@ export default function DashboardPage() {
 
       {metrics && (
         <div>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Visão geral</h2>
-            <Link to="/metrics" className="text-sm font-semibold text-primary hover:underline">
-              Ver métricas
-            </Link>
-          </div>
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">Visão geral</h2>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {[
               { icon: Wifi, label: 'Números de WhatsApp', value: `${metrics.whatsapp.connected}/${metrics.whatsapp.limit}` },
@@ -98,9 +92,6 @@ export default function DashboardPage() {
         <p className="text-sm font-medium text-muted">
           Relatórios detalhados (comissões, cliques e conversões) chegam nas próximas fases.
         </p>
-        <Link to="/metrics" className="text-sm font-semibold text-primary hover:underline">
-          Ver métricas da operação
-        </Link>
       </Card>
     </div>
   )
