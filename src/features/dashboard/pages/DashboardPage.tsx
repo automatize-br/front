@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { BarChart3, MessageSquare, Radio, Sparkles, Users, Wifi } from 'lucide-react'
+import { BarChart3, MessageSquare, Radio, Users, Wifi } from 'lucide-react'
 import Card from '../../../components/ui/Card.tsx'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
 import { authenticationApi } from '../../../services/authenticationApi.ts'
@@ -76,20 +76,6 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
-
-      <Card className="flex items-start gap-4 border border-primary/20 bg-info p-5">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
-          <Sparkles className="size-5" aria-hidden />
-        </span>
-        <div>
-          <h2 className="text-sm font-bold text-ink">Próximos passos</h2>
-          <p className="mt-1 text-sm text-muted">
-            Plataforma, conversão de links, produtos e conexão WhatsApp chegam
-            nas próximas fases (veja <code className="rounded bg-surface px-1.5 py-0.5 text-xs">docs/PLANO_IMPLEMENTACAO.md</code>).
-            Os itens bloqueados na sidebar indicam o que está por vir.
-          </p>
-        </div>
-      </Card>
 
       {plan && (
         <div>
