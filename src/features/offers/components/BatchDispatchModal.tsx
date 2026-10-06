@@ -301,8 +301,14 @@ export default function BatchDispatchModal({
           {preview && previewEnabled && preview.times.length > 0 ? (
             <div className="rounded-lg bg-hover/60 px-3 py-2 text-[11px] text-muted">
               <span className="font-semibold text-ink">Horários previstos ({preview.times.length}):</span>{' '}
-              {preview.times.slice(0, 6).map((time) => formatTimeInSp(time.scheduledAt)).join(' · ')}
-              {preview.times.length > 6 ? ` · +${preview.times.length - 6}` : ''}
+              {(() => {
+                const unique = [...new Set(preview.times.map((time) => formatTimeInSp(time.scheduledAt)))]
+                // Lote marcado (sem intervalo): todas no MESMO horário → mostra uma vez.
+                if (unique.length === 1) {
+                  return `${unique[0]} (${preview.times.length} ${preview.times.length > 1 ? 'ofertas' : 'oferta'})`
+                }
+                return `${unique.slice(0, 6).join(' · ')}${unique.length > 6 ? ` · +${unique.length - 6}` : ''}`
+              })()}
             </div>
           ) : null}
 
