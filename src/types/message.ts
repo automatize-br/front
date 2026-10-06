@@ -64,6 +64,9 @@ export interface IMessageView {
   scheduledAt: string | null
   timezone: string
   batchId: string | null
+  // Flag explícita: true quando o disparo deu CLAIM na mensagem (já executou).
+  dispatched: boolean
+  dispatchedAt: string | null
   sentAt: string | null
   failureReason: string | null
   summary: IExecutionSummary

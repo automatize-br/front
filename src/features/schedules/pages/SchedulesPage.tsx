@@ -286,7 +286,12 @@ export default function SchedulesPage() {
                         {message.summary.total} grupo(s)
                       </td>
                       <td className="px-4 py-3">
-                        <Badge variant={badge.variant}>{badge.label}</Badge>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant={badge.variant}>{badge.label}</Badge>
+                          {message.status === 'SCHEDULED' && !message.dispatched ? (
+                            <span className="text-[11px] text-warning">não executado</span>
+                          ) : null}
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-xs text-muted">
                         ✓ {message.summary.sent} · ✗ {message.summary.failed}
