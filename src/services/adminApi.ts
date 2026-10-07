@@ -10,6 +10,7 @@ import type {
   IAdminScrapeRouteCreate,
   IAdminScrapeRouteUpdate,
   IAdminSubscriptionInfo,
+  IAdminUserCreate,
   IAdminUserList,
   IAdminUserListParams,
   IDecodoUsage,
@@ -46,6 +47,11 @@ export const adminApi = {
 
   async getUser(email: string): Promise<IUser> {
     const response = await apiClient.get<ApiSuccess<IUser>>(`/admin/users/${byEmail(email)}`)
+    return response.data.data
+  },
+
+  async createUser(input: IAdminUserCreate): Promise<IUser> {
+    const response = await apiClient.post<ApiSuccess<IUser>>('/admin/users', input)
     return response.data.data
   },
 
