@@ -18,6 +18,7 @@ import type {
 } from '../types/admin.ts'
 import type { IPlatformCatalogEntry, Marketplace } from '../types/marketplace.ts'
 import type { IAdminStoreProduct, IAdminStoreProductInput, IAdminStoreProductPatch } from '../types/adminProducts.ts'
+import type { IAdminPlan } from '../types/admin.ts'
 
 // ============================================================================
 // Admin — rotas /admin/users (exigem ADMIN ativo; validado no servidor).
@@ -272,6 +273,27 @@ export const adminApi = {
   async deleteStoreProduct(productCode: string): Promise<{ message: string }> {
     const response = await apiClient.delete<ApiSuccess<{ message: string }>>(
       `/admin/store-products/${encodeURIComponent(productCode)}`,
+    )
+    return response.data.data
+  },
+
+  // --- Mapeamento de planos com PerfectPay ---
+
+  async setPlanPerfectPayMapping(
+    planId: string,
+    perfectpayProductId: string | null,
+    perfectpayPlanCode: string | null,
+  ): Promise<IAdminPlan> {
+    const response = await apiClient.patch<ApiSuccess<IAdminPlan>>(
+      `/admin/plans/${encodeURIComponent(planId)}/perfectpay-mapping`,
+      { perfectpayProductId, perfectpayPlanCode },
+    )
+    return response.data.data
+  },
+
+  async clearPlanPerfectPayMapping(planId: string): Promise<IAdminPlan> {
+    const response = await apiClient.delete<ApiSuccess<IAdminPlan>>(
+      `/admin/plans/${encodeURIComponent(planId)}/perfectpay-mapping`,
     )
     return response.data.data
   },
