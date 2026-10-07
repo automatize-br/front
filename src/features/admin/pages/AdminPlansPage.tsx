@@ -76,9 +76,17 @@ export default function AdminPlansPage() {
     queryFn: planApi.getAllPlans,
   })
 
+  // Carrega os produtos do catálogo PerfectPay para o dropdown de mapeamento
+  const { data: catalogProducts } = useQuery({
+    queryKey: ['admin', 'catalog', 'products'],
+    queryFn: adminApi.listStoreProducts,
+  })
+
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: ['admin', 'plans'] })
-    void queryClient.invalidateQueries({ queryKey: ['plans'] })
+  }
+  function invalidateCatalog() {
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'products'] })
   }
   function onError(error: unknown) {
     toast.error(toApiError(error).message)
@@ -98,7 +106,34 @@ export default function AdminPlansPage() {
     mutationFn: adminApi.syncCatalogPlans,
     onSuccess: (result) => {
       invalidate()
-      toast.success(`Planos sincronizados (${result.synced} produto(s), ${result.linked} link(s) preenchido(s)).`)
+      invalidateCatalog()
+      toast.success(`Planos sincronizados (${result.linked} linkados).`)
+    },
+    onError,
+  })
+
+  const saveMapping = useMutation({
+    mutationFn: ({
+      planId,
+      perfectpayProductId,
+      perfectpayPlanCode,
+    }: {
+      planId: string
+      perfectpayProductId: string | null
+      perfectpayPlanCode: string | null
+    }) => adminApi.setPlanPerfectPayMapping(planId, perfectpayProductId, perfectpayPlanCode),
+    onSuccess: () => {
+      invalidate()
+      toast.success('Mapeamento atualizado.')
+    },
+    onError,
+  })
+
+  const clearMapping = useMutation({
+    mutationFn: (planId: string) => adminApi.clearPlanPerfectPayMapping(planId),
+    onSuccess: () => {
+      invalidate()
+      toast.success('Mapeamento removido.')
     },
     onError,
   })
@@ -198,6 +233,7 @@ export default function AdminPlansPage() {
                 <th className="py-2 pr-4 text-left">Valor</th>
                 <th className="py-2 pr-4 text-left">Intervalo</th>
                 <th className="py-2 pr-4 text-left">Recursos</th>
+                <th className="py-2 pr-4 text-left">Produto PerfectPay</th>
                 <th className="py-2 pr-4 text-left">Estado</th>
                 <th className="py-2 pr-4 text-left">Assinatura</th>
                 <th className="py-2 pr-4 text-right">Ações</th>
@@ -229,6 +265,40 @@ export default function AdminPlansPage() {
                     <span className="text-xs text-muted">
                       {plan.limits.whatsappConnections} zap · {plan.limits.sendingGroups} envios · {plan.limits.monitoringGroups} monit.
                     </span>
+                  </td>
+                  <td className={tableCellClass}>
+                    <div className="flex flex-col gap-1">
+                      <select
+                        className="h-9 w-full rounded-lg border border-line bg-surface px-2 text-xs text-ink focus:border-primary focus:outline-none"
+                        value={plan.perfectpayProductId ?? ''}
+                        onChange={(e) => {
+                          const selected = catalogProducts?.find((p) => p.productCode === e.target.value)
+                          if (e.target.value === '') {
+                            clearMapping.mutate(plan.planId)
+                          } else {
+                            saveMapping.mutate({
+                              planId: plan.planId,
+                              perfectpayProductId: e.target.value,
+                              perfectpayPlanCode: selected?.planCode ?? null,
+                            })
+                          }
+                        }}
+                      >
+                        <option value="">— sem mapeamento —</option>
+                        {(catalogProducts ?? [])
+                          .filter((p) => p.kind === 'plan' && p.active)
+                          .map((product) => (
+                            <option key={product.productCode} value={product.productCode}>
+                              {product.name} ({product.productCode})
+                            </option>
+                          ))}
+                      </select>
+                      {plan.perfectpayProductId && (
+                        <span className="text-[10px] text-muted">
+                          {catalogProducts?.find((p) => p.productCode === plan.perfectpayProductId)?.planCode ?? ''}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className={tableCellClass}>
                     <Badge variant={plan.active ? 'success' : 'danger'}>{plan.active ? 'Ativo' : 'Inativo'}</Badge>

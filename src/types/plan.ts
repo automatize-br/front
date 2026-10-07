@@ -33,6 +33,8 @@ export interface IPlan {
   order: number
   externalProductId: string | null
   externalPriceId: string | null
+  perfectpayProductId: string | null
+  perfectpayPlanCode: string | null
   createdAt: string
   updatedAt: string
 }
