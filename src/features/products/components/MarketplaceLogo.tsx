@@ -7,14 +7,15 @@ import { PLATFORM_LOGOS } from '../../settings/platformLogos.ts'
 // entre "Explorar ofertas" e "Minhas ofertas".
 // ============================================================================
 
-export default function MarketplaceLogo({ marketplace }: { marketplace: Marketplace }) {
+export default function MarketplaceLogo({ marketplace, className }: { marketplace: Marketplace; className?: string }) {
   const logo = PLATFORM_LOGOS[marketplace]
+  const size = className ?? 'size-4'
   return (
-    <span className="grid size-4 shrink-0 place-items-center overflow-hidden rounded">
+    <span className={`grid ${size} shrink-0 place-items-center overflow-hidden rounded`}>
       {logo ? (
-        <img src={logo} alt="" aria-hidden className="size-4 object-contain" />
+        <img src={logo} alt="" aria-hidden className={`${size} object-contain`} />
       ) : (
-        <span className="grid size-4 place-items-center rounded bg-hover text-[8px] font-bold text-muted">
+        <span className={`grid ${size} place-items-center rounded bg-hover text-[8px] font-bold text-muted`}>
           {MARKETPLACE_LABELS[marketplace].slice(0, 1)}
         </span>
       )}
