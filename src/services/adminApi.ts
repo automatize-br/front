@@ -17,6 +17,7 @@ import type {
   IScrapeProxyUsage,
 } from '../types/admin.ts'
 import type { IPlatformCatalogEntry, Marketplace } from '../types/marketplace.ts'
+import type { IAdminStoreProduct, IAdminStoreProductInput, IAdminStoreProductPatch } from '../types/adminProducts.ts'
 
 // ============================================================================
 // Admin — rotas /admin/users (exigem ADMIN ativo; validado no servidor).
@@ -239,5 +240,39 @@ export const adminApi = {
       `/admin/scrape-proxy/decodo?days=${days}`,
     )
     return response.data.data.decodo
+  },
+
+  // --- Produtos da Loja (gestão completa) ------------------------------------
+
+  async listStoreProducts(): Promise<IAdminStoreProduct[]> {
+    const response = await apiClient.get<ApiSuccess<IAdminStoreProduct[]>>('/admin/store-products')
+    return response.data.data
+  },
+
+  async createStoreProduct(input: IAdminStoreProductInput): Promise<IAdminStoreProduct> {
+    const response = await apiClient.post<ApiSuccess<IAdminStoreProduct>>('/admin/store-products', input)
+    return response.data.data
+  },
+
+  async updateStoreProduct(productCode: string, patch: IAdminStoreProductPatch): Promise<IAdminStoreProduct> {
+    const response = await apiClient.patch<ApiSuccess<IAdminStoreProduct>>(
+      `/admin/store-products/${encodeURIComponent(productCode)}`,
+      patch,
+    )
+    return response.data.data
+  },
+
+  async toggleStoreProduct(productCode: string): Promise<IAdminStoreProduct> {
+    const response = await apiClient.patch<ApiSuccess<IAdminStoreProduct>>(
+      `/admin/store-products/${encodeURIComponent(productCode)}/toggle`,
+    )
+    return response.data.data
+  },
+
+  async deleteStoreProduct(productCode: string): Promise<{ message: string }> {
+    const response = await apiClient.delete<ApiSuccess<{ message: string }>>(
+      `/admin/store-products/${encodeURIComponent(productCode)}`,
+    )
+    return response.data.data
   },
 }
