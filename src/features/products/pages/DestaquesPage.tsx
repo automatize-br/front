@@ -45,7 +45,7 @@ export default function DestaquesPage() {
   )
 
   const searchable = useMemo(
-    () => (capabilities ?? []).filter((capability) => capability.search === 'api').map((capability) => capability.marketplace),
+    () => (capabilities ?? []).filter((capability) => capability.search === 'api' && capability.marketplace !== 'shopee').map((capability) => capability.marketplace),
     [capabilities],
   )
   // Explorar página: só plataformas com coleta disponível E já conectadas (o link
