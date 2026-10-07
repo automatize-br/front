@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { AlertTriangle, Globe, PackageSearch, Search, Store } from 'lucide-react'
+import { AlertTriangle, Globe, PackageSearch, Search } from 'lucide-react'
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
@@ -10,6 +10,7 @@ import EmptyState from '../../../components/ui/EmptyState.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import ProductResultRow from '../components/ProductResultRow.tsx'
 import SendProductModal from '../components/SendProductModal.tsx'
+import MarketplaceLogo from '../components/MarketplaceLogo.tsx'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
 import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
@@ -206,7 +207,7 @@ export default function WebScrappingPage() {
                 ? 'Pronto'
                 : isAdmin
                   ? hasRoute
-                    ? 'Rota cadastrada · teste'
+                    ? 'Rota cadastrada'
                     : 'Pronto · sem afiliação'
                   : 'Configure a afiliação'
             return (
@@ -227,8 +228,8 @@ export default function WebScrappingPage() {
                       : 'border-line hover:bg-hover'
                 }`}
               >
-                <span className={`grid size-9 shrink-0 place-items-center rounded-lg bg-hover ${enabled ? 'text-primary' : 'text-muted'}`}>
-                  <Store className="size-4" aria-hidden />
+                <span className={`grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-hover ${enabled ? '' : 'opacity-45'}`}>
+                  <MarketplaceLogo marketplace={item} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-ink">{MARKETPLACE_LABELS[item]}</span>

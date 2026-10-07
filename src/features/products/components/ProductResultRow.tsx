@@ -89,10 +89,16 @@ export default function ProductResultRow({
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 text-base font-semibold text-ink">{result.title ?? 'Produto'}</p>
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
-          <span className="text-lg font-bold text-ink">{formatBRL(result.price)}</span>
-          {result.originalPrice ? (
-            <span className="text-sm text-muted line-through">{formatBRL(result.originalPrice)}</span>
-          ) : null}
+          {result.price !== null ? (
+            <>
+              <span className="text-lg font-bold text-ink">{formatBRL(result.price)}</span>
+              {result.originalPrice ? (
+                <span className="text-sm text-muted line-through">{formatBRL(result.originalPrice)}</span>
+              ) : null}
+            </>
+          ) : (
+            <span className="text-sm font-medium text-muted">Preço não informado</span>
+          )}
           {result.categoryReview ? (
             <Badge variant="neutral">categoria a revisar</Badge>
           ) : result.categories?.[0] ? (

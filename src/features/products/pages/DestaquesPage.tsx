@@ -49,11 +49,11 @@ export default function DestaquesPage() {
     [capabilities],
   )
   // Explorar página: só plataformas com coleta disponível E já conectadas (o link
-  // precisa sair com a afiliação do usuário).
+  // precisa sair com a afiliação do usuário). Shopee fica de fora aqui (usa API no modo Buscar).
   const browseable = useMemo(
     () =>
       (capabilities ?? [])
-        .filter((capability) => (capability.browse ?? 'scrape') === 'scrape' && connected.has(capability.marketplace))
+        .filter((capability) => (capability.browse ?? 'scrape') === 'scrape' && connected.has(capability.marketplace) && capability.marketplace !== 'shopee')
         .map((capability) => capability.marketplace),
     [capabilities, connected],
   )
