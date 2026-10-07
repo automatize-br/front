@@ -7,6 +7,7 @@ import {
   CalendarClock,
   Gift,
   Globe,
+  GraduationCap,
   LayoutDashboard,
   Link2,
   Menu,
@@ -48,6 +49,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     items: [
       { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
       { label: 'Loja', icon: ShoppingBag, to: '/store' },
+      { label: 'Tutoriais', icon: GraduationCap, to: '/tutoriais' },
     ],
   },
   {
