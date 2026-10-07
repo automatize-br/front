@@ -95,7 +95,6 @@ export default function StorePage() {
   })
   const { data: purchases } = useQuery({ queryKey: ['store-purchases'], queryFn: storeApi.getPurchases })
 
-  const connections = (products ?? []).filter((product) => product.kind === 'extra')
   const materials = (products ?? []).filter((product) => product.kind === 'material')
   const ownedMaterials = new Set(
     (purchases ?? [])
@@ -137,14 +136,6 @@ export default function StorePage() {
         />
       ) : (
         <>
-          {connections.length > 0 && (
-            <Section title="Conexões de WhatsApp">
-              {connections.map((product) => (
-                <ProductCard key={product.code} product={product} />
-              ))}
-            </Section>
-          )}
-
           {materials.length > 0 && (
             <Section title="Materiais para sua operação" subtitle="Cada produto é comprado separadamente.">
               {materials.map((product) => (
@@ -153,7 +144,7 @@ export default function StorePage() {
             </Section>
           )}
 
-          {connections.length === 0 && materials.length === 0 && (
+          {materials.length === 0 && (
             <EmptyState icon={Receipt} title="Loja vazia" description="Nenhum produto cadastrado ainda." />
           )}
         </>

@@ -20,6 +20,7 @@ const AutomaticDispatchPage = lazy(() => import('../features/settings/pages/Auto
 const AutomationGroupPage = lazy(() => import('../features/settings/pages/AutomationGroupPage.tsx'))
 const SubscriptionPage = lazy(() => import('../features/subscription/pages/SubscriptionPage.tsx'))
 const StorePage = lazy(() => import('../features/store/pages/StorePage.tsx'))
+const TutorialsPage = lazy(() => import('../features/tutorials/pages/TutorialsPage.tsx'))
 const ShowcasesPage = lazy(() => import('../features/showcases/pages/ShowcasesPage.tsx'))
 const MetricsPage = lazy(() => import('../features/metrics/pages/MetricsPage.tsx'))
 const AutomationsPage = lazy(() => import('../features/automations/pages/AutomationsPage.tsx'))
@@ -86,6 +87,7 @@ export default function AppRoutes() {
             <Route path="/settings/automation-group" element={<AutomationGroupPage />} />
             <Route path="/subscription" element={<SubscriptionPage />} />
             <Route path="/store" element={<StorePage />} />
+            <Route path="/tutoriais" element={<TutorialsPage />} />
             <Route path="/showcases" element={<ShowcasesPage />} />
             <Route path="/metrics" element={<MetricsPage />} />
             <Route path="/automations" element={<AutomationsPage />} />
