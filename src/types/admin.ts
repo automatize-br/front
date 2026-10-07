@@ -80,6 +80,37 @@ export interface IAdminCatalogProduct {
   checkoutUrl: string | null
 }
 
+// --- Planos internos (admin) -------------------------------------------------
+
+export interface IAdminPlan {
+  planId: string
+  name: string
+  nickname: string
+  description: string | null
+  active: boolean
+  isSubscription: boolean
+  priceCents: number
+  currency: string
+  interval: 'month' | 'year'
+  checkoutUrl: string | null
+  perfectpayProductId: string | null
+  perfectpayPlanCode: string | null
+  limits: {
+    segments: number
+    whatsappConnections: number
+    telegramConnections: number
+    automations: number
+    sendingGroups: number
+    monitoringGroups: number
+    aiMessagesPerDay: number
+    dailyPerGroup: number
+    messagesPerHour: number
+  }
+  features: string[]
+  highlight: boolean
+  order: number
+}
+
 export interface IAdminCatalogPatch {
   name?: string | null
   planCode?: string | null
