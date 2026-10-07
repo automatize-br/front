@@ -22,6 +22,18 @@ export interface IAdminUserListParams {
 
 export type IAdminUserList = IPaginated<IUser>
 
+// Criação de usuário pelo painel admin (POST /admin/users). Sem `level` = sem plano.
+export interface IAdminUserCreate {
+  name: string
+  lastName: string
+  email: string
+  password: string
+  level?: UserLevel
+  status?: UserStatus
+  /** Dias de acesso quando `level` = 'gift' (plano interno com prazo). */
+  giftDays?: number
+}
+
 export interface IAdminSubscriptionInfo {
   hasSubscription: boolean
   plan: string | null
