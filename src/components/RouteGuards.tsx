@@ -36,6 +36,10 @@ export function ProtectedRoute() {
   const location = useLocation()
 
   if (sessionStatus === 'authenticated') {
+    if (user?.mustChangePassword === true) {
+      if (!location.pathname.startsWith('/trocar-senha')) return <Navigate to="/trocar-senha" replace />
+      return <Outlet />
+    }
     const allowedWithoutPlan = NO_PLAN_ALLOWED_PATHS.some((path) => location.pathname.startsWith(path))
     if (isPlanLess(user?.level) && !allowedWithoutPlan) return <Navigate to="/subscription" replace />
     return <Outlet />

@@ -38,6 +38,7 @@ export interface IUser {
   organizationId: string | null
   status: UserStatus
   paymentStatus: string | null
+  mustChangePassword?: boolean
   giftExpiresAt: string | null
   version: number
   deletedAt: string | null

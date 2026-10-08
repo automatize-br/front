@@ -46,6 +46,7 @@ const AdminStoreProductsPage = lazy(() => import('../features/admin/pages/AdminS
 const AdminScrapeRoutesPage = lazy(() => import('../features/admin/pages/AdminScrapeRoutesPage.tsx'))
 const AdminScrapeProxyUsagePage = lazy(() => import('../features/admin/pages/AdminScrapeProxyUsagePage.tsx'))
 const AdminPlaceholderPage = lazy(() => import('../features/admin/pages/AdminPlaceholderPage.tsx'))
+const ForcePasswordChangePage = lazy(() => import('../features/authentication/pages/ForcePasswordChangePage.tsx'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage.tsx'))
 
 function PageFallback() {
@@ -77,6 +78,7 @@ export default function AppRoutes() {
 
         {/* Protegido (redireciona para /login sem sessão) */}
         <Route element={<ProtectedRoute />}>
+          <Route path="/trocar-senha" element={<ForcePasswordChangePage />} />
           <Route element={<DashboardLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/account" element={<AccountPage />} />
