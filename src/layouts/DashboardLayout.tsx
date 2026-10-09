@@ -48,7 +48,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     label: 'Visão geral',
     items: [
       { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
-      { label: 'Loja', icon: ShoppingBag, to: '/store' },
+      // { label: 'Loja', icon: ShoppingBag, to: '/store' },
       { label: 'Tutoriais', icon: GraduationCap, to: '/tutoriais' },
     ],
   },
@@ -142,10 +142,9 @@ function NavList({ variant, onNavigate }: { variant: 'rail' | 'drawer'; onNaviga
                     onClick={onNavigate}
                     title={isRail ? item.label : undefined}
                     className={({ isActive }) =>
-                      `${rowBase} transition-colors ${
-                        isActive
-                          ? 'bg-primary font-semibold text-white shadow-sm'
-                          : 'font-medium text-white/75 hover:bg-white/10 hover:text-white'
+                      `${rowBase} transition-colors ${isActive
+                        ? 'bg-primary font-semibold text-white shadow-sm'
+                        : 'font-medium text-white/75 hover:bg-white/10 hover:text-white'
                       }`
                     }
                   >
