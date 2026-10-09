@@ -103,7 +103,8 @@ export const PLAN_LABELS: Record<UserLevel, string> = {
   none: 'Sem plano',
   basic: 'Básico',
   lite: 'Lite',
-  pro: 'Pro',
+  pro: 'Assinatura',
+  assinatura: 'Assinatura',
   admin: 'Admin',
   gift: 'Gift',
 }
