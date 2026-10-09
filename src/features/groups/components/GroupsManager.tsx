@@ -75,7 +75,7 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
 
   const groups = data?.items ?? []
   const totalPages = data?.totalPages ?? 1
-  const syncTarget = accounts?.find((account) => account.whatsappAccountId === accountId) ?? accounts?.[0]
+  const syncTarget = accountId ? accounts?.find((account) => account.whatsappAccountId === accountId) : accounts?.length === 1 ? accounts?.[0] : undefined
 
   const title = isSending ? 'Grupos de Envio' : 'Grupos de Monitoramento'
   const activeCount = isSending ? (stats?.sendingActive ?? 0) : (stats?.monitoredActive ?? 0)
@@ -97,7 +97,13 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
           disabled={!syncTarget || syncTarget.status !== 'CONNECTED'}
           loading={sync.isPending}
           onClick={() => syncTarget && sync.mutate(syncTarget.whatsappAccountId)}
-          title={!syncTarget ? 'Conecte uma instância primeiro' : `Sincronizar ${syncTarget.instanceName}`}
+          title={
+            !accounts?.length
+              ? 'Conecte uma instância primeiro'
+              : !syncTarget
+                ? 'Selecione uma conta para sincronizar'
+                : `Sincronizar ${syncTarget.instanceName}`
+          }
         >
           <RefreshCw className="size-4" aria-hidden />
           Sincronizar
@@ -218,6 +224,8 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
             <tbody>
               {groups.map((group: IGroupView) => {
                 const checked = isSending ? group.sendOffers : group.monitoringEnabled
+                const account = accounts?.find((a) => a.whatsappAccountId === group.whatsappAccountId)
+                const isAccountConnected = account?.status === 'CONNECTED'
                 return (
                   <tr key={group.groupId} className="border-b border-line/60 last:border-0 hover:bg-hover/40">
                     <td className="max-w-64 px-4 py-3">
@@ -234,7 +242,7 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
                       <div className="flex justify-end">
                         <Toggle
                           checked={checked}
-                          disabled={toggle.isPending}
+                          disabled={toggle.isPending || !isAccountConnected}
                           label={`${isSending ? 'Enviar ofertas' : 'Monitorar'} em ${group.name}`}
                           onChange={(value) => toggle.mutate({ groupId: group.groupId, value })}
                         />

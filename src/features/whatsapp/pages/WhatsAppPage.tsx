@@ -164,12 +164,7 @@ function AccountCard({ account }: { account: IWhatsappAccountView }) {
       </dl>
 
       <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-        <Button
-          size="md"
-          disabled={account.status !== 'CONNECTED'}
-          loading={sync.isPending}
-          onClick={() => sync.mutate()}
-        >
+        <Button size="md" loading={sync.isPending} onClick={() => sync.mutate()}>
           <RefreshCw className="size-4" aria-hidden />
           Sincronizar grupos
         </Button>
@@ -294,13 +289,30 @@ export default function WhatsAppPage() {
             Conectar WhatsApp
           </Button>
         </Card>
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {accounts.map((account) => (
-            <AccountCard key={account.whatsappAccountId} account={account} />
-          ))}
-        </div>
-      )}
+      ) : (() => {
+        const visibleAccounts = (accounts ?? []).filter((a) => a.status === 'CONNECTED' || a.status === 'CONNECTING')
+        const hasVisible = visibleAccounts.length > 0
+        if (!hasVisible) {
+          return (
+            <Card className="flex flex-col items-center gap-3 p-12 text-center">
+              <Smartphone className="size-10 text-muted" aria-hidden />
+              <h2 className="text-sm font-bold text-ink">Nenhuma instância conectada</h2>
+              <p className="max-w-sm text-sm text-muted">Conecte um número de WhatsApp para ver suas instâncias ativas.</p>
+              <Button onClick={() => setModalOpen(true)}>
+                <Plus className="size-4" aria-hidden />
+                Conectar WhatsApp
+              </Button>
+            </Card>
+          )
+        }
+        return (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {visibleAccounts.map((account) => (
+              <AccountCard key={account.whatsappAccountId} account={account} />
+            ))}
+          </div>
+        )
+      })()}
 
       <Modal
         open={modalOpen}
