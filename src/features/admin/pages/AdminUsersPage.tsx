@@ -30,6 +30,7 @@ const LEVEL_BADGE: Record<UserLevel, 'success' | 'info' | 'warning' | 'neutral' 
   pro: 'success',
   admin: 'danger',
   gift: 'warning',
+  assinatura: 'success'
 }
 
 type ConfirmKind = 'deactivate' | 'resetFree' | 'cancelSub'
