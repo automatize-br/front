@@ -224,6 +224,8 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
             <tbody>
               {groups.map((group: IGroupView) => {
                 const checked = isSending ? group.sendOffers : group.monitoringEnabled
+                const account = accounts?.find((a) => a.whatsappAccountId === group.whatsappAccountId)
+                const isAccountConnected = account?.status === 'CONNECTED'
                 return (
                   <tr key={group.groupId} className="border-b border-line/60 last:border-0 hover:bg-hover/40">
                     <td className="max-w-64 px-4 py-3">
@@ -240,7 +242,7 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
                       <div className="flex justify-end">
                         <Toggle
                           checked={checked}
-                          disabled={toggle.isPending}
+                          disabled={toggle.isPending || !isAccountConnected}
                           label={`${isSending ? 'Enviar ofertas' : 'Monitorar'} em ${group.name}`}
                           onChange={(value) => toggle.mutate({ groupId: group.groupId, value })}
                         />
