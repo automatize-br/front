@@ -19,7 +19,6 @@ import {
   Send,
   Settings,
   ShieldCheck,
-  ShoppingBag,
   Sparkles,
   Sun,
   Store,
