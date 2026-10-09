@@ -164,12 +164,7 @@ function AccountCard({ account }: { account: IWhatsappAccountView }) {
       </dl>
 
       <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-        <Button
-          size="md"
-          disabled={account.status !== 'CONNECTED'}
-          loading={sync.isPending}
-          onClick={() => sync.mutate()}
-        >
+        <Button size="md" loading={sync.isPending} onClick={() => sync.mutate()}>
           <RefreshCw className="size-4" aria-hidden />
           Sincronizar grupos
         </Button>
