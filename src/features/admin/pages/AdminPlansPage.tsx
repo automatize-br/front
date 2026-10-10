@@ -406,45 +406,51 @@ export default function AdminPlansPage() {
               </div>
 
               {checkoutLinks && checkoutLinks.length > 0 ? (
-                <Table>
-                  <thead className={tableHeadClass}>
-                    <tr>
-                      <th className="px-3 py-2 text-left">Código</th>
-                      <th className="px-3 py-2 text-left">Seller</th>
-                      <th className="px-3 py-2 text-left">Status</th>
-                      <th className="px-3 py-2 text-right">Ações</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(checkoutLinks as ICheckoutLink[]).map((link) => (
-                      <tr key={link.checkoutLinkId} className={tableRowClass}>
-                        <td className={tableCellClass}>
-                          <code className="text-xs font-mono bg-surface px-2 py-1 rounded">{link.compositeCode}</code>
-                        </td>
-                        <td className={tableCellClass}>
-                          <span className="text-xs text-muted">{link.sellerId}</span>
-                        </td>
-                        <td className={tableCellClass}>
-                          <Badge variant={link.active ? 'success' : 'danger'}>{link.active ? 'Ativo' : 'Inativo'}</Badge>
-                        </td>
-                        <td className={`${tableCellClass} text-right`}>
-                          <button
-                            type="button"
-                            title="Remover link"
-                            onClick={() => {
-                              if (confirm(`Remover link ${link.compositeCode}?`)) {
-                                removeLink.mutate(link.checkoutLinkId)
-                              }
-                            }}
-                            className="rounded p-2 text-danger hover:bg-danger/10"
-                          >
-                            <Trash2 className="size-4" />
-                          </button>
-                        </td>
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-line">
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-muted">CÓDIGO</th>
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-muted">SELLER</th>
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-muted">STATUS</th>
+                        <th className="px-3 py-2 text-right text-xs font-semibold text-muted">AÇÕES</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </Table>
+                    </thead>
+                    <tbody>
+                      {(checkoutLinks as ICheckoutLink[]).map((link) => (
+                        <tr key={link.checkoutLinkId} className="border-b border-line/50 hover:bg-surface">
+                          <td className="px-3 py-2">
+                            <code className="text-xs font-mono bg-surface px-2 py-1 rounded border border-line">
+                              {link.compositeCode}
+                            </code>
+                          </td>
+                          <td className="px-3 py-2">
+                            <span className="text-xs text-muted">{link.sellerId}</span>
+                          </td>
+                          <td className="px-3 py-2">
+                            <Badge variant={link.active ? 'success' : 'danger'}>
+                              {link.active ? 'Ativo' : 'Inativo'}
+                            </Badge>
+                          </td>
+                          <td className="px-3 py-2 text-right">
+                            <button
+                              type="button"
+                              title="Remover link"
+                              onClick={() => {
+                                if (confirm(`Remover link ${link.compositeCode}?`)) {
+                                  removeLink.mutate(link.checkoutLinkId)
+                                }
+                              }}
+                              className="rounded p-2 text-danger hover:bg-danger/10 transition-colors"
+                            >
+                              <Trash2 className="size-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               ) : (
                 <Card className="p-8 text-center">
                   <LinkIcon className="size-12 text-muted mx-auto mb-2" />
