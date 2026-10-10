@@ -310,138 +310,155 @@ export default function AdminPlansPage() {
         title="Editar plano"
         description={editing ? PLAN_LABELS[editing.nickname] ?? editing.nickname : undefined}
         onClose={() => setEditing(null)}
-        className="max-w-6xl"
+        className="max-w-[1400px]"
       >
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* Coluna esquerda: formulário do plano */}
-          <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <InputField label="Nome" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
-              <InputField
-                label="Valor (R$)"
-                type="number"
-                step="0.01"
-                min={0}
-                value={form.priceReais}
-                onChange={(event) => setForm({ ...form, priceReais: event.target.value })}
-              />
-              <div>
-                <label htmlFor="plan-interval" className="mb-1.5 block text-sm font-medium text-ink">Intervalo</label>
-                <select
-                  id="plan-interval"
-                  className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
-                  value={form.interval}
-                  onChange={(event) => setForm({ ...form, interval: event.target.value as 'month' | 'year' })}
-                >
-                  <option value="month">Mensal</option>
-                  <option value="year">Anual</option>
-                </select>
-              </div>
-              <div className="flex items-end pb-2">
-                <label className="flex items-center gap-2 text-sm font-medium text-ink">
-                  <Toggle checked={form.highlight} onChange={(checked) => setForm({ ...form, highlight: checked })} label="Destacar plano" />
-                  Destacar
-                </label>
-              </div>
-            </div>
-
-            <InputField label="Descrição" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
-
+        <div className="space-y-6">
+          {/* Formulário do plano */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <InputField label="Nome" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+            <InputField
+              label="Valor (R$)"
+              type="number"
+              step="0.01"
+              min={0}
+              value={form.priceReais}
+              onChange={(event) => setForm({ ...form, priceReais: event.target.value })}
+            />
             <div>
-              <p className="mb-2 text-sm font-semibold text-ink">Recursos (limites do plano)</p>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {LIMIT_FIELDS.map(({ key, label }) => (
-                  <InputField
-                    key={key}
-                    label={label}
-                    type="number"
-                    min={0}
-                    value={form.limits[key]}
-                    onChange={(event) => setForm({ ...form, limits: { ...form.limits, [key]: event.target.value } })}
-                  />
-                ))}
-              </div>
+              <label htmlFor="plan-interval" className="mb-1.5 block text-sm font-medium text-ink">Intervalo</label>
+              <select
+                id="plan-interval"
+                className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+                value={form.interval}
+                onChange={(event) => setForm({ ...form, interval: event.target.value as 'month' | 'year' })}
+              >
+                <option value="month">Mensal</option>
+                <option value="year">Anual</option>
+              </select>
             </div>
-
-            <div>
-              <label htmlFor="plan-features" className="mb-1.5 block text-sm font-medium text-ink">
-                Diferenciais (um por linha)
+            <div className="flex items-end pb-2">
+              <label className="flex items-center gap-2 text-sm font-medium text-ink">
+                <Toggle checked={form.highlight} onChange={(checked) => setForm({ ...form, highlight: checked })} label="Destacar plano" />
+                Destacar
               </label>
-              <textarea
-                id="plan-features"
-                rows={5}
-                className="w-full rounded-lg border border-line-strong bg-surface p-3 text-sm text-ink focus:border-primary focus:outline-none"
-                value={form.featuresText}
-                onChange={(event) => setForm({ ...form, featuresText: event.target.value })}
-              />
-            </div>
-
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
-              <Button loading={update.isPending} onClick={saveEdit}>Salvar</Button>
             </div>
           </div>
 
-          {/* Coluna direita: gestão de links (só para plano assinatura) */}
+          <InputField label="Descrição" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
+
+          <div>
+            <p className="mb-2 text-sm font-semibold text-ink">Recursos (limites do plano)</p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {LIMIT_FIELDS.map(({ key, label }) => (
+                <InputField
+                  key={key}
+                  label={label}
+                  type="number"
+                  min={0}
+                  value={form.limits[key]}
+                  onChange={(event) => setForm({ ...form, limits: { ...form.limits, [key]: event.target.value } })}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="plan-features" className="mb-1.5 block text-sm font-medium text-ink">
+              Diferenciais (um por linha)
+            </label>
+            <textarea
+              id="plan-features"
+              rows={5}
+              className="w-full rounded-lg border border-line-strong bg-surface p-3 text-sm text-ink focus:border-primary focus:outline-none"
+              value={form.featuresText}
+              onChange={(event) => setForm({ ...form, featuresText: event.target.value })}
+            />
+          </div>
+
+          {/* Gestão de links - apenas para plano assinatura */}
           {editing?.nickname === 'assinatura' && (
-            <div className="border-l border-line pl-6 lg:border-l lg:pl-6">
+            <div className="border-t border-line pt-6">
               <div className="flex items-center gap-2 mb-3">
-                <LinkIcon className="size-4 text-primary" />
-                <h3 className="text-sm font-bold text-ink">Links de Checkout</h3>
-                {checkoutLinks && <Badge variant="info">{checkoutLinks.length}</Badge>}
+                <LinkIcon className="size-5 text-primary" />
+                <h3 className="text-base font-bold text-ink">Links de Checkout (Multi-Vendedor)</h3>
+                {checkoutLinks && <Badge variant="info">{checkoutLinks.length} link(s)</Badge>}
               </div>
-              <p className="text-xs text-muted mb-4">
+              <p className="text-sm text-muted mb-4">
                 Adicione URLs de checkout da PerfectPay. O sistema extrai o código automaticamente e reconhece vendas pelo webhook.
               </p>
 
-              <div className="space-y-2 mb-4">
+              <div className="grid gap-3 sm:grid-cols-[1fr_auto] mb-4">
                 <InputField
                   label="URL do Checkout"
                   placeholder="https://go.perfectpay.com.br/PPU58CQG61"
                   value={checkoutLinkUrl}
                   onChange={(e) => setCheckoutLinkUrl(e.target.value)}
                 />
-                <Button
-                  onClick={handleAddLink}
-                  disabled={!checkoutLinkUrl.trim() || createLink.isPending}
-                  loading={createLink.isPending}
-                  className="w-full"
-                >
-                  <Plus className="size-4" /> Adicionar Link
-                </Button>
+                <div className="flex items-end pb-2">
+                  <Button
+                    onClick={handleAddLink}
+                    disabled={!checkoutLinkUrl.trim() || createLink.isPending}
+                    loading={createLink.isPending}
+                  >
+                    <Plus className="size-4" /> Adicionar Link
+                  </Button>
+                </div>
               </div>
 
               {checkoutLinks && checkoutLinks.length > 0 ? (
-                <div className="space-y-2">
-                  {(checkoutLinks as ICheckoutLink[]).map((link) => (
-                    <div key={link.checkoutLinkId} className="flex items-center justify-between gap-2 p-2 rounded border border-line bg-surface">
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-ink truncate">{link.compositeCode}</p>
-                        <p className="text-[10px] text-muted truncate">{link.checkoutUrl ?? 'sem URL'}</p>
-                      </div>
-                      <Badge variant={link.active ? 'success' : 'danger'} className="flex-shrink-0">
-                        {link.active ? 'Ativo' : 'Inativo'}
-                      </Badge>
-                      <button
-                        type="button"
-                        title="Remover link"
-                        onClick={() => {
-                          if (confirm(`Remover link ${link.compositeCode}?`)) {
-                            removeLink.mutate(link.checkoutLinkId)
-                          }
-                        }}
-                        className="rounded p-1 text-danger hover:bg-danger/10 flex-shrink-0"
-                      >
-                        <Trash2 className="size-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                <Table>
+                  <thead className={tableHeadClass}>
+                    <tr>
+                      <th className="px-3 py-2 text-left">Código</th>
+                      <th className="px-3 py-2 text-left">Seller</th>
+                      <th className="px-3 py-2 text-left">Status</th>
+                      <th className="px-3 py-2 text-right">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(checkoutLinks as ICheckoutLink[]).map((link) => (
+                      <tr key={link.checkoutLinkId} className={tableRowClass}>
+                        <td className={tableCellClass}>
+                          <code className="text-xs font-mono bg-surface px-2 py-1 rounded">{link.compositeCode}</code>
+                        </td>
+                        <td className={tableCellClass}>
+                          <span className="text-xs text-muted">{link.sellerId}</span>
+                        </td>
+                        <td className={tableCellClass}>
+                          <Badge variant={link.active ? 'success' : 'danger'}>{link.active ? 'Ativo' : 'Inativo'}</Badge>
+                        </td>
+                        <td className={`${tableCellClass} text-right`}>
+                          <button
+                            type="button"
+                            title="Remover link"
+                            onClick={() => {
+                              if (confirm(`Remover link ${link.compositeCode}?`)) {
+                                removeLink.mutate(link.checkoutLinkId)
+                              }
+                            }}
+                            className="rounded p-2 text-danger hover:bg-danger/10"
+                          >
+                            <Trash2 className="size-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
               ) : (
-                <p className="text-xs text-muted text-center py-4">Nenhum link cadastrado</p>
+                <Card className="p-8 text-center">
+                  <LinkIcon className="size-12 text-muted mx-auto mb-2" />
+                  <p className="text-sm text-muted">Nenhum link de checkout cadastrado</p>
+                  <p className="text-xs text-muted mt-1">Adicione URLs da PerfectPay acima</p>
+                </Card>
               )}
             </div>
           )}
+
+          <div className="flex justify-end gap-2 pt-4 border-t border-line">
+            <Button variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
+            <Button loading={update.isPending} onClick={saveEdit}>Salvar</Button>
+          </div>
         </div>
       </Modal>
     </div>
