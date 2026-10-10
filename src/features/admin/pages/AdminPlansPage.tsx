@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Pencil, Star } from 'lucide-react'
+import { Pencil, Star, Plus, Trash2, Link as LinkIcon } from 'lucide-react'
 
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
@@ -13,6 +13,7 @@ import Skeleton from '../../../components/ui/Skeleton.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
 import Table, { tableCellClass, tableHeadClass, tableRowClass } from '../../../components/ui/Table.tsx'
 import { planApi } from '../../../services/planApi.ts'
+import { checkoutLinkApi, type ICheckoutLink } from '../../../services/checkoutLinkApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { formatBRL } from '../../../utils/format.ts'
 import { PLAN_LABELS } from '../../../types/plan.ts'
@@ -69,10 +70,16 @@ export default function AdminPlansPage() {
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState<IPlan | null>(null)
   const [form, setForm] = useState<EditForm>(EMPTY_FORM)
+  const [checkoutLinkForm, setCheckoutLinkForm] = useState({ productCode: '', planCode: '' })
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['admin', 'plans'],
     queryFn: planApi.getAllPlans,
+  })
+
+  const { data: checkoutLinks, refetch: refetchLinks } = useQuery({
+    queryKey: ['admin', 'checkout-links'],
+    queryFn: checkoutLinkApi.list,
   })
 
   function invalidate() {
@@ -98,6 +105,26 @@ export default function AdminPlansPage() {
     onSuccess: () => {
       invalidate()
       toast.success('Plano definido como assinatura da plataforma (os demais foram desativados).')
+    },
+    onError,
+  })
+
+  const createLink = useMutation({
+    mutationFn: (data: { productCode: string; planCode?: string | null }) =>
+      checkoutLinkApi.create({ ...data, planId: editing!.planId } as any),
+    onSuccess: () => {
+      refetchLinks()
+      toast.success('Link de checkout adicionado')
+      setCheckoutLinkForm({ productCode: '', planCode: '' })
+    },
+    onError,
+  })
+
+  const removeLink = useMutation({
+    mutationFn: (id: string) => checkoutLinkApi.remove(id),
+    onSuccess: () => {
+      refetchLinks()
+      toast.success('Link removido')
     },
     onError,
   })
@@ -190,21 +217,24 @@ export default function AdminPlansPage() {
             </thead>
             <tbody>
               {plans.map((plan) => (
-                <tr key={plan.planId} className={tableRowClass}>
-                  <td className={tableCellClass}>
-                    <div className="flex flex-col">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-ink">{plan.name}</span>
-                        {plan.highlight && <Badge variant="info">destaque</Badge>}
-                      </div>
-                      <span
-                        className={`truncate text-[11px] ${plan.checkoutUrl ? 'text-muted' : 'text-warning'}`}
-                        title={plan.checkoutUrl ?? undefined}
-                      >
-                        {plan.checkoutUrl ?? 'sem link de checkout'}
-                      </span>
+              <tr key={plan.planId} className={tableRowClass}>
+                <td className={tableCellClass}>
+                  <div className="flex flex-col">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-ink">{plan.name}</span>
+                      {plan.highlight && <Badge variant="info">destaque</Badge>}
+                      {plan.nickname === 'assinatura' && checkoutLinks && (
+                        <Badge variant="success">{checkoutLinks.length} link(s)</Badge>
+                      )}
                     </div>
-                  </td>
+                    <span
+                      className={`truncate text-[11px] ${plan.checkoutUrl ? 'text-muted' : 'text-warning'}`}
+                      title={plan.checkoutUrl ?? undefined}
+                    >
+                      {plan.checkoutUrl ?? 'sem link de checkout'}
+                    </span>
+                  </div>
+                </td>
                   <td className={`${tableCellClass} text-xs text-muted`}>{PLAN_LABELS[plan.nickname] ?? plan.nickname}</td>
                   <td className={tableCellClass}>{formatBRL(plan.priceCents)}</td>
                   <td className={tableCellClass}>
@@ -335,6 +365,87 @@ export default function AdminPlansPage() {
             <Button variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
             <Button loading={update.isPending} onClick={saveEdit}>Salvar</Button>
           </div>
+
+          {editing?.nickname === 'assinatura' && (
+            <div className="mt-6 border-t border-line pt-4">
+              <div className="flex items-center gap-2 mb-3">
+                <LinkIcon className="size-4 text-primary" />
+                <h3 className="text-sm font-bold text-ink">Links de Checkout (Multi-Vendedor)</h3>
+              </div>
+              <p className="text-xs text-muted mb-3">
+                Adicione N links de produtos da PerfectPay. Cada link tem um <code className="bg-surface px-1 rounded">productCode</code> único.
+                Quando o webhook receber uma venda, o sistema reconhece o produto e concede o plano "Assinatura".
+              </p>
+
+              <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] mb-3">
+                <InputField
+                  label="Product Code (PerfectPay)"
+                  placeholder="PPU_..."
+                  value={checkoutLinkForm.productCode}
+                  onChange={(e) => setCheckoutLinkForm({ ...checkoutLinkForm, productCode: e.target.value })}
+                />
+                <InputField
+                  label="Plan Code (opcional)"
+                  placeholder="PRO, LITE..."
+                  value={checkoutLinkForm.planCode}
+                  onChange={(e) => setCheckoutLinkForm({ ...checkoutLinkForm, planCode: e.target.value })}
+                />
+                <div className="flex items-end pb-2">
+                  <Button
+                    onClick={() => createLink.mutate(checkoutLinkForm)}
+                    disabled={!checkoutLinkForm.productCode.trim() || createLink.isPending}
+                    loading={createLink.isPending}
+                  >
+                    <Plus className="size-4" /> Adicionar
+                  </Button>
+                </div>
+              </div>
+
+              {checkoutLinks && checkoutLinks.length > 0 ? (
+                <Table>
+                  <thead className={tableHeadClass}>
+                    <tr>
+                      <th className="px-3 py-2 text-left">Código</th>
+                      <th className="px-3 py-2 text-left">Seller</th>
+                      <th className="px-3 py-2 text-left">Ativo</th>
+                      <th className="px-3 py-2 text-right">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(checkoutLinks as ICheckoutLink[]).map((link) => (
+                      <tr key={link.checkoutLinkId} className={tableRowClass}>
+                        <td className={tableCellClass}>
+                          <code className="text-xs">{link.compositeCode}</code>
+                        </td>
+                        <td className={tableCellClass}>
+                          <span className="text-xs text-muted">{link.sellerId}</span>
+                        </td>
+                        <td className={tableCellClass}>
+                          <Badge variant={link.active ? 'success' : 'danger'}>{link.active ? 'Sim' : 'Não'}</Badge>
+                        </td>
+                        <td className={`${tableCellClass} text-right`}>
+                          <button
+                            type="button"
+                            title="Remover link"
+                            onClick={() => {
+                              if (confirm(`Remover link ${link.compositeCode}?`)) {
+                                removeLink.mutate(link.checkoutLinkId)
+                              }
+                            }}
+                            className="rounded p-1 text-danger hover:bg-danger/10"
+                          >
+                            <Trash2 className="size-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              ) : (
+                <p className="text-xs text-muted text-center py-4">Nenhum link cadastrado</p>
+              )}
+            </div>
+          )}
         </div>
       </Modal>
     </div>

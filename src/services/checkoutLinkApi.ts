@@ -24,4 +24,8 @@ export const checkoutLinkApi = {
     const res = await apiClient.post<ApiSuccess<ICheckoutLink>>('/admin/checkout-links', data)
     return res.data.data
   },
+  async remove(id: string): Promise<{ deleted: boolean }> {
+    const res = await apiClient.delete<ApiSuccess<{ deleted: boolean }>>(`/admin/checkout-links/${id}`)
+    return res.data.data
+  },
 }
