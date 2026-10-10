@@ -71,6 +71,7 @@ export default function AdminPlansPage() {
   const [editing, setEditing] = useState<IPlan | null>(null)
   const [form, setForm] = useState<EditForm>(EMPTY_FORM)
   const [checkoutLinkUrl, setCheckoutLinkUrl] = useState('')
+  const [checkoutLinkName, setCheckoutLinkName] = useState('')
   const [manualCode, setManualCode] = useState('')
 
   const { data, isLoading, isError } = useQuery({
@@ -111,12 +112,13 @@ export default function AdminPlansPage() {
   })
 
   const createLink = useMutation({
-    mutationFn: (data: { productCode: string; planCode?: string | null; checkoutUrl: string }) =>
+    mutationFn: (data: { productCode: string; name?: string | null; planCode?: string | null; checkoutUrl: string }) =>
       checkoutLinkApi.create({ ...data, planId: editing!.planId } as any),
     onSuccess: () => {
       refetchLinks()
       toast.success('Link de checkout adicionado')
       setCheckoutLinkUrl('')
+      setCheckoutLinkName('')
     },
     onError,
   })
@@ -166,8 +168,9 @@ export default function AdminPlansPage() {
       return
     }
     
-    createLink.mutate({ productCode, checkoutUrl: checkoutLinkUrl })
+    createLink.mutate({ productCode, name: checkoutLinkName.trim() || null, checkoutUrl: checkoutLinkUrl })
     setCheckoutLinkUrl('')
+    setCheckoutLinkName('')
     setManualCode('')
   }
 
@@ -419,6 +422,16 @@ export default function AdminPlansPage() {
                   />
                   <p className="text-xs text-muted mt-1">Cole a URL completa do checkout</p>
                 </div>
+
+                <div>
+                  <InputField
+                    label="Nome de Referência"
+                    placeholder="Ex: João Silva - Vendedor A"
+                    value={checkoutLinkName}
+                    onChange={(e) => setCheckoutLinkName(e.target.value)}
+                  />
+                  <p className="text-xs text-muted mt-1">Identificação do vendedor ou origem do link</p>
+                </div>
                 
                 <div>
                   <InputField
@@ -445,6 +458,7 @@ export default function AdminPlansPage() {
                   <table className="w-full">
                     <thead>
                       <tr className="border-b border-line">
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-muted">NOME</th>
                         <th className="px-3 py-2 text-left text-xs font-semibold text-muted">CÓDIGO</th>
                         <th className="px-3 py-2 text-left text-xs font-semibold text-muted">SELLER</th>
                         <th className="px-3 py-2 text-left text-xs font-semibold text-muted">STATUS</th>
@@ -454,6 +468,11 @@ export default function AdminPlansPage() {
                     <tbody>
                       {(checkoutLinks as ICheckoutLink[]).map((link) => (
                         <tr key={link.checkoutLinkId} className="border-b border-line/50 hover:bg-surface">
+                          <td className="px-3 py-2">
+                            <span className="text-sm text-ink font-medium">
+                              {link.name || <span className="text-muted italic">sem nome</span>}
+                            </span>
+                          </td>
                           <td className="px-3 py-2">
                             <code className="text-xs font-mono bg-surface px-2 py-1 rounded border border-line">
                               {link.compositeCode}

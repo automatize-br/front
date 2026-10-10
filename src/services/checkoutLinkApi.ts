@@ -3,6 +3,7 @@ import type { ApiSuccess } from '../types/api.ts'
 
 export interface ICheckoutLink {
   checkoutLinkId: string
+  name: string | null
   sellerId: string
   compositeCode: string
   productCode: string
