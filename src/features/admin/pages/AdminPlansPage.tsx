@@ -415,22 +415,22 @@ export default function AdminPlansPage() {
               <div className="space-y-3 mb-4">
                 <div>
                   <InputField
-                    label="URL do Checkout"
-                    placeholder="https://go.perfectpay.com.br/PPU58CQG61"
-                    value={checkoutLinkUrl}
-                    onChange={(e) => setCheckoutLinkUrl(e.target.value)}
-                  />
-                  <p className="text-xs text-muted mt-1">Cole a URL completa do checkout</p>
-                </div>
-
-                <div>
-                  <InputField
                     label="Nome de Referência"
                     placeholder="Ex: João Silva - Vendedor A"
                     value={checkoutLinkName}
                     onChange={(e) => setCheckoutLinkName(e.target.value)}
                   />
                   <p className="text-xs text-muted mt-1">Identificação do vendedor ou origem do link</p>
+                </div>
+
+                <div>
+                  <InputField
+                    label="URL do Checkout"
+                    placeholder="https://go.perfectpay.com.br/PPU58CQG61"
+                    value={checkoutLinkUrl}
+                    onChange={(e) => setCheckoutLinkUrl(e.target.value)}
+                  />
+                  <p className="text-xs text-muted mt-1">Cole a URL completa do checkout</p>
                 </div>
                 
                 <div>
@@ -445,7 +445,7 @@ export default function AdminPlansPage() {
 
                 <Button
                   onClick={handleAddLink}
-                  disabled={!checkoutLinkUrl.trim() || createLink.isPending}
+                  disabled={!checkoutLinkName.trim() || !checkoutLinkUrl.trim() || createLink.isPending}
                   loading={createLink.isPending}
                   className="w-full"
                 >
