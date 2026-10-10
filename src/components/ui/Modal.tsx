@@ -39,7 +39,7 @@ export default function Modal({ open, title, description, onClose, children, cla
         {...(description ? { 'aria-describedby': descriptionId } : {})}
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
-        className={`w-full max-w-lg rounded-lg bg-surface p-6 shadow-pop outline-none ${className}`}
+        className={`w-full ${className.includes('max-w') ? '' : 'max-w-lg'} rounded-lg bg-surface p-6 shadow-pop outline-none ${className}`}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
