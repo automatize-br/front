@@ -10,6 +10,7 @@ interface ModalProps {
   onClose: () => void
   children: ReactNode
   className?: string
+  closeOnOverlayClick?: boolean
 }
 
 // ============================================================================
@@ -17,7 +18,7 @@ interface ModalProps {
 // empilhamento correto via `useModalLayer` (só o topo trata ESC).
 // ============================================================================
 
-export default function Modal({ open, title, description, onClose, children, className = '' }: ModalProps) {
+export default function Modal({ open, title, description, onClose, children, className = '', closeOnOverlayClick = true }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const descriptionId = useId()
@@ -28,7 +29,7 @@ export default function Modal({ open, title, description, onClose, children, cla
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
-      onClick={onClose}
+      onClick={closeOnOverlayClick ? onClose : undefined}
       role="presentation"
     >
       <div
@@ -39,7 +40,7 @@ export default function Modal({ open, title, description, onClose, children, cla
         {...(description ? { 'aria-describedby': descriptionId } : {})}
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
-        className={`w-full ${className.includes('max-w') ? '' : 'max-w-lg'} rounded-lg bg-surface p-6 shadow-pop outline-none ${className}`}
+        className={`w-full ${className.includes('max-w') ? '' : 'max-w-lg'} rounded-lg bg-surface p-6 shadow-pop outline-none max-h-[90vh] overflow-y-auto ${className}`}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>

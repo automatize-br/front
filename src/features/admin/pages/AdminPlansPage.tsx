@@ -71,6 +71,7 @@ export default function AdminPlansPage() {
   const [editing, setEditing] = useState<IPlan | null>(null)
   const [form, setForm] = useState<EditForm>(EMPTY_FORM)
   const [checkoutLinkUrl, setCheckoutLinkUrl] = useState('')
+  const [manualCode, setManualCode] = useState('')
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['admin', 'plans'],
@@ -132,22 +133,42 @@ export default function AdminPlansPage() {
   function extractProductCodeFromUrl(url: string): string | null {
     try {
       const u = new URL(url)
-      // PerfectPay URLs: https://go.perfectpay.com.br/PPU58CQG61
-      const match = u.pathname.match(/\/([A-Z0-9]{10,})$/i)
-      return match?.[1] ?? null
+      // Extrai o último segmento da URL, independente do domínio
+      // Exemplos:
+      // https://go.perfectpay.com.br/PPU58CQG61 → PPU58CQG61
+      // https://pay.perfectpay.com.br/produto/PPU58CQG61 → PPU58CQG61
+      // https://checkout.vupia.com/PPU58CQG61?ref=123 → PPU58CQG61
+      const pathSegments = u.pathname.split('/').filter(Boolean)
+      const lastSegment = pathSegments[pathSegments.length - 1]
+      
+      // Valida se parece um código (alphanumérico, 10+ caracteres)
+      if (lastSegment && /^[A-Z0-9-]{10,}$/i.test(lastSegment)) {
+        return lastSegment
+      }
+      
+      return null
     } catch {
       return null
     }
   }
 
   function handleAddLink() {
-    if (!checkoutLinkUrl.trim()) return
-    const productCode = extractProductCodeFromUrl(checkoutLinkUrl)
-    if (!productCode) {
-      toast.error('URL inválida. Use o formato: https://go.perfectpay.com.br/CODIGO')
+    if (!checkoutLinkUrl.trim()) {
+      toast.error('Informe a URL do checkout')
       return
     }
+    
+    // Usa código manual se fornecido, senão tenta extrair da URL
+    const productCode = manualCode.trim() || extractProductCodeFromUrl(checkoutLinkUrl)
+    
+    if (!productCode) {
+      toast.error('Não foi possível extrair o código da URL. Use o campo "Código Manual" abaixo.')
+      return
+    }
+    
     createLink.mutate({ productCode, checkoutUrl: checkoutLinkUrl })
+    setCheckoutLinkUrl('')
+    setManualCode('')
   }
 
   function openEdit(plan: IPlan) {
@@ -311,6 +332,7 @@ export default function AdminPlansPage() {
         description={editing ? PLAN_LABELS[editing.nickname] ?? editing.nickname : undefined}
         onClose={() => setEditing(null)}
         className="max-w-[1400px]"
+        closeOnOverlayClick={false}
       >
         <div className="space-y-6">
           {/* Formulário do plano */}
@@ -387,22 +409,35 @@ export default function AdminPlansPage() {
                 Adicione URLs de checkout da PerfectPay. O sistema extrai o código automaticamente e reconhece vendas pelo webhook.
               </p>
 
-              <div className="grid gap-3 sm:grid-cols-[1fr_auto] mb-4">
-                <InputField
-                  label="URL do Checkout"
-                  placeholder="https://go.perfectpay.com.br/PPU58CQG61"
-                  value={checkoutLinkUrl}
-                  onChange={(e) => setCheckoutLinkUrl(e.target.value)}
-                />
-                <div className="flex items-end pb-2">
-                  <Button
-                    onClick={handleAddLink}
-                    disabled={!checkoutLinkUrl.trim() || createLink.isPending}
-                    loading={createLink.isPending}
-                  >
-                    <Plus className="size-4" /> Adicionar Link
-                  </Button>
+              <div className="space-y-3 mb-4">
+                <div>
+                  <InputField
+                    label="URL do Checkout"
+                    placeholder="https://go.perfectpay.com.br/PPU58CQG61"
+                    value={checkoutLinkUrl}
+                    onChange={(e) => setCheckoutLinkUrl(e.target.value)}
+                  />
+                  <p className="text-xs text-muted mt-1">Cole a URL completa do checkout</p>
                 </div>
+                
+                <div>
+                  <InputField
+                    label="Código Manual (opcional)"
+                    placeholder="PPU58CQG61"
+                    value={manualCode}
+                    onChange={(e) => setManualCode(e.target.value)}
+                  />
+                  <p className="text-xs text-muted mt-1">Preencha apenas se a extração automática falhar</p>
+                </div>
+
+                <Button
+                  onClick={handleAddLink}
+                  disabled={!checkoutLinkUrl.trim() || createLink.isPending}
+                  loading={createLink.isPending}
+                  className="w-full"
+                >
+                  <Plus className="size-4" /> Adicionar Link
+                </Button>
               </div>
 
               {checkoutLinks && checkoutLinks.length > 0 ? (
