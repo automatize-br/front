@@ -268,7 +268,7 @@ export default function AdminPlansPage() {
                     <div className="flex items-center gap-2">
                       <span className="font-medium text-ink">{plan.name}</span>
                       {plan.highlight && <Badge variant="info">destaque</Badge>}
-                      {plan.nickname === 'assinatura' && checkoutLinks && (
+                      {plan.isSubscription && checkoutLinks && (
                         <Badge variant="success">{checkoutLinks.length} link(s)</Badge>
                       )}
                     </div>
@@ -401,7 +401,7 @@ export default function AdminPlansPage() {
           </div>
 
           {/* Gestão de links - apenas para plano assinatura */}
-          {editing?.nickname === 'assinatura' && (
+          {editing?.isSubscription && (
             <div className="border-t border-line pt-6">
               <div className="flex items-center gap-2 mb-3">
                 <LinkIcon className="size-5 text-primary" />
