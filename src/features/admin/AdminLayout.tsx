@@ -20,6 +20,7 @@ const ADMIN_TABS: AdminTab[] = [
   { to: '/admin/catalogo', label: 'Catálogo', icon: Package },
   { to: '/admin/rotas-coleta', label: 'Rotas de coleta', icon: Link2 },
   { to: '/admin/uso-proxy', label: 'Uso do proxy', icon: Gauge },
+  { to: '/admin/checkout-links', label: 'Checkout Links', icon: Link2 },
   { to: '/admin/assinaturas', label: 'Assinaturas', icon: BarChart3 },
   { to: '/admin/auditoria', label: 'Auditoria', icon: ScrollText },
 ]
