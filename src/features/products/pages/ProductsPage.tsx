@@ -150,6 +150,7 @@ export default function ProductsPage() {
   const [detailId, setDetailId] = useState<string | null>(null)
   const [sendTarget, setSendTarget] = useState<IProduct | null>(null)
   const [confirmRemove, setConfirmRemove] = useState<IProduct | null>(null)
+  const [confirmClearAll, setConfirmClearAll] = useState(false)
 
   // Debounce da busca e dos filtros numéricos (evita 1 request por tecla/arrasto)
   const search = useDebounced(searchInput)
@@ -192,6 +193,17 @@ export default function ProductsPage() {
       setConfirmRemove(null)
       setDetailId(null)
       toast.success('Oferta excluída do catálogo.')
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
+  const removeAll = useMutation({
+    mutationFn: () => productApi.removeAll(),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['products'] })
+      setConfirmClearAll(false)
+      setPage(1)
+      toast.success('Todas as ofertas foram excluídas.')
     },
     onError: (error) => toast.error(toApiError(error).message),
   })
@@ -259,11 +271,23 @@ export default function ProductsPage() {
 
   return (
     <div className="space-y-5 pb-8">
-      <div>
-        <h1 className="text-2xl font-bold text-ink">Explorar ofertas</h1>
-        <p className="mt-1 text-sm text-muted">
-          Tudo que você importou. {data ? `${data.total} resultado(s).` : 'Salve as melhores para divulgar.'}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-ink">Explorar ofertas</h1>
+          <p className="mt-1 text-sm text-muted">
+            Tudo que você importou. {data ? `${data.total} resultado(s).` : 'Salve as melhores para divulgar.'}
+          </p>
+        </div>
+        {products.length > 0 && (
+          <Button
+            variant="outline"
+            className="border-danger text-danger hover:bg-danger/5"
+            onClick={() => setConfirmClearAll(true)}
+          >
+            <Trash2 className="size-4" aria-hidden />
+            Limpar todas
+          </Button>
+        )}
       </div>
 
       {/* Busca + filtros mobile */}
@@ -444,14 +468,28 @@ export default function ProductsPage() {
                     </p>
                   )}
 
-                  <div className="mt-auto grid grid-cols-2 gap-2 pt-3">
-                    <Button variant="outline" className="min-w-0 px-2" onClick={() => toggleFavorite.mutate(product.productId)}>
-                      {product.favorite ? <BookmarkCheck className="size-4" aria-hidden /> : <Bookmark className="size-4" aria-hidden />}
-                      <span className="truncate">{product.favorite ? 'Salvo' : 'Salvar'}</span>
-                    </Button>
+                  <div className="mt-auto grid grid-cols-[1fr_auto_auto] gap-2 pt-3">
                     <Button className="min-w-0 px-2" disabled={!available} onClick={() => setSendTarget(product)}>
                       <Send className="size-4" aria-hidden />
                       <span className="truncate">Enviar</span>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="px-2"
+                      onClick={() => toggleFavorite.mutate(product.productId)}
+                      aria-label={product.favorite ? 'Remover das salvas' : 'Salvar oferta'}
+                      title={product.favorite ? 'Remover das salvas' : 'Salvar oferta'}
+                    >
+                      {product.favorite ? <BookmarkCheck className="size-4" aria-hidden /> : <Bookmark className="size-4" aria-hidden />}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="border-danger px-2 text-danger hover:bg-danger/5"
+                      onClick={() => setConfirmRemove(product)}
+                      aria-label="Excluir oferta"
+                      title="Excluir oferta"
+                    >
+                      <Trash2 className="size-4" aria-hidden />
                     </Button>
                   </div>
                 </div>
@@ -569,6 +607,17 @@ export default function ProductsPage() {
         loading={remove.isPending}
         onConfirm={() => confirmRemove && remove.mutate(confirmRemove.productId)}
         onClose={() => setConfirmRemove(null)}
+      />
+
+      <AlertDialog
+        open={confirmClearAll}
+        title="Limpar todas as ofertas?"
+        description={`Isso remove TODAS as ${products.length} ofertas do seu catálogo. Essa ação não pode ser desfeita.`}
+        confirmLabel="Limpar todas"
+        variant="danger"
+        loading={removeAll.isPending}
+        onConfirm={() => removeAll.mutate()}
+        onClose={() => setConfirmClearAll(false)}
       />
 
       {sendTarget && <SendProductModal product={sendTarget} onClose={() => setSendTarget(null)} />}

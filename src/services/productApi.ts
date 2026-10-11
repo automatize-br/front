@@ -38,6 +38,17 @@ export const productApi = {
     const response = await apiClient.delete<ApiSuccess<{ message: string }>>(`/products/${productId}`)
     return response.data.data
   },
+
+  async removeAll(): Promise<{ deleted: number }> {
+    const response = await apiClient.delete<ApiSuccess<{ deleted: number }>>('/products')
+    return response.data.data
+  },
+
+  /** Remove TODAS das salvas (desfavorita) — mantém no catálogo. */
+  async clearSaved(): Promise<{ removed: number }> {
+    const response = await apiClient.delete<ApiSuccess<{ removed: number }>>('/products/saved')
+    return response.data.data
+  },
 }
 
 export const segmentApi = {
