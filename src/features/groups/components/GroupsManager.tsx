@@ -225,7 +225,6 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
               {groups.map((group: IGroupView) => {
                 const checked = isSending ? group.sendOffers : group.monitoringEnabled
                 const account = accounts?.find((a) => a.whatsappAccountId === group.whatsappAccountId)
-                const isAccountConnected = account?.status === 'CONNECTED'
                 return (
                   <tr key={group.groupId} className="border-b border-line/60 last:border-0 hover:bg-hover/40">
                     <td className="max-w-64 px-4 py-3">
@@ -235,6 +234,9 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
                       {group.status === 'INACTIVE' && (
                         <span className="text-[11px] font-semibold text-warning">inativo</span>
                       )}
+                      {!account && (
+                        <span className="text-[11px] font-semibold text-danger">conta removida</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-muted">{group.accountName}</td>
                     {isSending && <td className="px-4 py-3 text-muted">{group.participantCount}</td>}
@@ -242,7 +244,7 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
                       <div className="flex justify-end">
                         <Toggle
                           checked={checked}
-                          disabled={toggle.isPending || !isAccountConnected}
+                          disabled={toggle.isPending}
                           label={`${isSending ? 'Enviar ofertas' : 'Monitorar'} em ${group.name}`}
                           onChange={(value) => toggle.mutate({ groupId: group.groupId, value })}
                         />
