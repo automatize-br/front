@@ -113,7 +113,7 @@ export default function AdminPlansPage() {
 
   const createLink = useMutation({
     mutationFn: (data: { productCode: string; name?: string | null; planCode?: string | null; checkoutUrl: string }) =>
-      checkoutLinkApi.create({ ...data, planId: editing!.planId } as any),
+      checkoutLinkApi.create({ ...data, planId: editing!.planId }),
     onSuccess: () => {
       refetchLinks()
       toast.success('Link de checkout adicionado')
