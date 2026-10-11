@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/s/:slug", "destination": "/api/shortlinks/:slug" },
+    { "source": "/s/:slug", "destination": "https://api.vupia.com.br/api/v1/shortlinks/:slug" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [
