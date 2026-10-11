@@ -15,6 +15,7 @@ import {
   PackageSearch,
   Radio,
   Moon,
+  Scissors,
   Search,
   Send,
   Settings,
@@ -68,6 +69,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
       { label: 'Minhas ofertas', icon: BookmarkCheck, to: '/offers' },
       { label: 'Ofertas automáticas', icon: Sparkles, to: '/offers/automatic', comingSoon: true },
       { label: 'Conversão de Link', icon: Link2, to: '/link-conversion' },
+      { label: 'Links curtos', icon: Scissors, to: '/shortlinks' },
     ],
   },
   {
