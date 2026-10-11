@@ -268,8 +268,10 @@ export default function AdminPlansPage() {
                     <div className="flex items-center gap-2">
                       <span className="font-medium text-ink">{plan.name}</span>
                       {plan.highlight && <Badge variant="info">destaque</Badge>}
-                      {plan.nickname === 'assinatura' && checkoutLinks && (
-                        <Badge variant="success">{checkoutLinks.length} link(s)</Badge>
+                      {checkoutLinks && (checkoutLinks as ICheckoutLink[]).some((link) => link.planId === plan.planId) && (
+                        <Badge variant="success">
+                          {(checkoutLinks as ICheckoutLink[]).filter((link) => link.planId === plan.planId).length} link(s)
+                        </Badge>
                       )}
                     </div>
                     <span
@@ -400,13 +402,18 @@ export default function AdminPlansPage() {
             />
           </div>
 
-          {/* Gestão de links - apenas para plano assinatura */}
-          {editing?.nickname === 'assinatura' && (
+          {/* Gestão de links/códigos — liberada para TODOS os planos locais.
+              O nome do plano é o que decide o evento (ex.: 'assinatura'). */}
+          {editing && (
             <div className="border-t border-line pt-6">
               <div className="flex items-center gap-2 mb-3">
                 <LinkIcon className="size-5 text-primary" />
                 <h3 className="text-base font-bold text-ink">Links de Checkout (Multi-Vendedor)</h3>
-                {checkoutLinks && <Badge variant="info">{checkoutLinks.length} link(s)</Badge>}
+                {checkoutLinks && (
+                  <Badge variant="info">
+                    {(checkoutLinks as ICheckoutLink[]).filter((link) => link.planId === editing.planId).length} link(s)
+                  </Badge>
+                )}
               </div>
               <p className="text-sm text-muted mb-4">
                 Adicione URLs de checkout da PerfectPay. O sistema extrai o código automaticamente e reconhece vendas pelo webhook.
@@ -453,7 +460,7 @@ export default function AdminPlansPage() {
                 </Button>
               </div>
 
-              {checkoutLinks && checkoutLinks.length > 0 ? (
+              {checkoutLinks && (checkoutLinks as ICheckoutLink[]).some((link) => link.planId === editing.planId) ? (
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead>
@@ -466,7 +473,7 @@ export default function AdminPlansPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {(checkoutLinks as ICheckoutLink[]).map((link) => (
+                      {(checkoutLinks as ICheckoutLink[]).filter((link) => link.planId === editing.planId).map((link) => (
                         <tr key={link.checkoutLinkId} className="border-b border-line/50 hover:bg-surface">
                           <td className="px-3 py-2">
                             <span className="text-sm text-ink font-medium">
