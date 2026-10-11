@@ -1,6 +1,5 @@
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { Unlink } from 'lucide-react'
-import Button from '../components/ui/Button.tsx'
 import Card from '../components/ui/Card.tsx'
 
 // Página amigável para links curtos inválidos/expirados (o encurtador redireciona
@@ -22,13 +21,14 @@ export default function LinkNotFoundPage() {
             : 'O link que você abriu não está mais disponível. Ele pode ter sido removido ou o endereço está incompleto.'}
         </p>
         <p className="mt-3 text-xs text-muted">
-          Se você recebeu este link de uma oferta, ela pode ter saído do ar. Que tal descobrir novas promoções?
+          Se você recebeu este link de uma oferta, ela pode ter saído do ar.
         </p>
-        <Link to="/" className="mt-6 block">
-          <Button size="lg" fullWidth>
-            Ver ofertas na Vupia
-          </Button>
-        </Link>
+        <a
+          href="https://www.vupia.com.br"
+          className="mt-6 inline-block text-base font-semibold text-primary hover:underline"
+        >
+          www.vupia.com.br
+        </a>
       </Card>
     </div>
   )
