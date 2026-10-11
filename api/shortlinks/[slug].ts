@@ -18,13 +18,25 @@ export default async function handler(req: Request): Promise<Response> {
     return new Response('Link não encontrado', { status: 404 })
   }
 
+  // Repassa IP real + cliente para a API (dedupe de clique único e analytics).
+  // O XFF na Vercel é sobrescrito pela plataforma (não forjável pelo cliente).
+  const forward = new Headers()
+  const xff = req.headers.get('x-forwarded-for')
+  if (xff) forward.set('x-forwarded-for', xff)
+  const realIp = req.headers.get('x-real-ip')
+  if (realIp) forward.set('x-real-ip', realIp)
+  const ua = req.headers.get('user-agent')
+  if (ua) forward.set('user-agent', ua)
+  const referer = req.headers.get('referer')
+  if (referer) forward.set('referer', referer)
+
   const apiBase = (process.env.SHORTLINK_API_URL || 'https://api.vupia.com.br').replace(/\/+$/, '')
   let apiRes: Response
   try {
     apiRes = await fetch(`${apiBase}/api/v1/shortlinks/${slug}`, {
       method: 'GET',
       redirect: 'manual',
-      headers: { 'x-forwarded-for': req.headers.get('x-forwarded-for') ?? '' },
+      headers: forward,
     })
   } catch {
     return new Response('Serviço indisponível', { status: 502 })
