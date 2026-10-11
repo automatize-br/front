@@ -14,6 +14,7 @@ import {
   Search,
   Send,
   Sparkles,
+  Trash2,
 } from 'lucide-react'
 import AlertDialog from '../../../components/ui/AlertDialog.tsx'
 import Button from '../../../components/ui/Button.tsx'
@@ -67,6 +68,8 @@ export default function OffersPage() {
   const [sendTarget, setSendTarget] = useState<IProduct | null>(null)
   const [editTarget, setEditTarget] = useState<IProduct | null>(null)
   const [confirmRemove, setConfirmRemove] = useState<IProduct | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<IProduct | null>(null)
+  const [confirmClearAll, setConfirmClearAll] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [randomOpen, setRandomOpen] = useState(false)
 
@@ -94,6 +97,31 @@ export default function OffersPage() {
       setConfirmRemove(null)
       setDetailId(null)
       toast.success('Oferta removida das salvas.')
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
+  // Excluir do catálogo (de vez) — diferente de "remover das salvas".
+  const remove = useMutation({
+    mutationFn: (productId: string) => productApi.remove(productId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['products'] })
+      setConfirmDelete(null)
+      setDetailId(null)
+      toast.success('Oferta excluída do catálogo.')
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
+  // "Limpar todas" AQUI = remover das SALVAS (não exclui do catálogo) — respeita o escopo.
+  const clearSaved = useMutation({
+    mutationFn: () => productApi.clearSaved(),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['products'] })
+      setConfirmClearAll(false)
+      setSelectedIds(new Set())
+      setPage(1)
+      toast.success('Todas as ofertas foram removidas das salvas.')
     },
     onError: (error) => toast.error(toApiError(error).message),
   })
@@ -130,11 +158,23 @@ export default function OffersPage() {
 
   return (
     <div className="space-y-5 pb-8">
-      <div>
-        <h1 className="text-2xl font-bold text-ink">Minhas ofertas</h1>
-        <p className="mt-1 text-sm text-muted">
-          Suas ofertas salvas, prontas para enviar aos grupos. {data ? `${data.total} salva(s).` : ''}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-ink">Minhas ofertas</h1>
+          <p className="mt-1 text-sm text-muted">
+            Suas ofertas salvas, prontas para enviar aos grupos. {data ? `${data.total} salva(s).` : ''}
+          </p>
+        </div>
+        {products.length > 0 && (
+          <Button
+            variant="outline"
+            className="border-danger text-danger hover:bg-danger/5"
+            onClick={() => setConfirmClearAll(true)}
+          >
+            <Trash2 className="size-4" aria-hidden />
+            Limpar todas
+          </Button>
+        )}
       </div>
 
       <Card className="p-4">
@@ -311,18 +351,28 @@ export default function OffersPage() {
                     </p>
                   )}
 
-                  <div className="mt-auto grid grid-cols-[1fr_auto] gap-2 pt-3">
+                  <div className="mt-auto grid grid-cols-[1fr_auto_auto] gap-2 pt-3">
                     <Button className="min-w-0 px-2" disabled={!available} onClick={() => setSendTarget(product)}>
                       <Send className="size-4" aria-hidden />
                       <span className="truncate">Enviar</span>
                     </Button>
                     <Button
                       variant="outline"
-                      className="border-danger text-danger hover:bg-danger/5"
+                      className="px-2"
                       onClick={() => setConfirmRemove(product)}
                       aria-label="Remover das salvas"
+                      title="Remover das salvas"
                     >
                       <BookmarkX className="size-4" aria-hidden />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="border-danger px-2 text-danger hover:bg-danger/5"
+                      onClick={() => setConfirmDelete(product)}
+                      aria-label="Excluir do catálogo"
+                      title="Excluir do catálogo"
+                    >
+                      <Trash2 className="size-4" aria-hidden />
                     </Button>
                   </div>
                 </div>
@@ -448,6 +498,32 @@ export default function OffersPage() {
         loading={unsave.isPending}
         onConfirm={() => confirmRemove && unsave.mutate(confirmRemove.productId)}
         onClose={() => setConfirmRemove(null)}
+      />
+
+      <AlertDialog
+        open={confirmDelete !== null}
+        title="Excluir do catálogo?"
+        description={
+          confirmDelete
+            ? `"${confirmDelete.title}" será excluída do seu catálogo. Você poderá adicioná-la novamente depois.`
+            : undefined
+        }
+        confirmLabel="Excluir"
+        variant="danger"
+        loading={remove.isPending}
+        onConfirm={() => confirmDelete && remove.mutate(confirmDelete.productId)}
+        onClose={() => setConfirmDelete(null)}
+      />
+
+      <AlertDialog
+        open={confirmClearAll}
+        title="Limpar todas as salvas?"
+        description={`Isso remove as ${products.length} ofertas das SALVAS. Elas continuam no catálogo — você pode salvá-las novamente em Explorar ofertas.`}
+        confirmLabel="Limpar todas"
+        variant="danger"
+        loading={clearSaved.isPending}
+        onConfirm={() => clearSaved.mutate()}
+        onClose={() => setConfirmClearAll(false)}
       />
 
       {sendTarget && <SendProductModal product={sendTarget} onClose={() => setSendTarget(null)} />}
