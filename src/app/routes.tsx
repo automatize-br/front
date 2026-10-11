@@ -50,6 +50,7 @@ const AdminPlaceholderPage = lazy(() => import('../features/admin/pages/AdminPla
 const AdminCheckoutLinksPage = lazy(() => import('../features/admin/pages/AdminCheckoutLinksPage.tsx'))
 const ForcePasswordChangePage = lazy(() => import('../features/authentication/pages/ForcePasswordChangePage.tsx'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage.tsx'))
+const LinkNotFoundPage = lazy(() => import('../pages/LinkNotFoundPage.tsx'))
 
 function PageFallback() {
   return (
@@ -129,6 +130,7 @@ export default function AppRoutes() {
           </Route>
         </Route>
 
+        <Route path="/link-nao-encontrado" element={<LinkNotFoundPage />} />
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
