@@ -28,6 +28,7 @@ const ReferralPage = lazy(() => import('../features/referral/pages/ReferralPage.
 const PurchasesPage = lazy(() => import('../features/store/pages/PurchasesPage.tsx'))
 const LinkConversionPage = lazy(() => import('../features/link-conversion/pages/LinkConversionPage.tsx'))
 const LinkShortenerPage = lazy(() => import('../features/link-conversion/pages/LinkShortenerPage.tsx'))
+const ShortLinksPage = lazy(() => import('../features/shortlinks/pages/ShortLinksPage.tsx'))
 const ProductsPage = lazy(() => import('../features/products/pages/ProductsPage.tsx'))
 const DestaquesPage = lazy(() => import('../features/products/pages/DestaquesPage.tsx'))
 const WebScrappingPage = lazy(() => import('../features/products/pages/WebScrappingPage.tsx'))
@@ -47,8 +48,10 @@ const AdminStoreProductsPage = lazy(() => import('../features/admin/pages/AdminS
 const AdminScrapeRoutesPage = lazy(() => import('../features/admin/pages/AdminScrapeRoutesPage.tsx'))
 const AdminScrapeProxyUsagePage = lazy(() => import('../features/admin/pages/AdminScrapeProxyUsagePage.tsx'))
 const AdminPlaceholderPage = lazy(() => import('../features/admin/pages/AdminPlaceholderPage.tsx'))
+const AdminCheckoutLinksPage = lazy(() => import('../features/admin/pages/AdminCheckoutLinksPage.tsx'))
 const ForcePasswordChangePage = lazy(() => import('../features/authentication/pages/ForcePasswordChangePage.tsx'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage.tsx'))
+const LinkNotFoundPage = lazy(() => import('../pages/LinkNotFoundPage.tsx'))
 
 function PageFallback() {
   return (
@@ -98,6 +101,7 @@ export default function AppRoutes() {
             <Route path="/minhas-compras" element={<PurchasesPage />} />
             <Route path="/link-conversion" element={<LinkConversionPage />} />
             <Route path="/link-shortener" element={<LinkShortenerPage />} />
+            <Route path="/shortlinks" element={<ShortLinksPage />} />
             <Route path="/destaques" element={<DestaquesPage />} />
             <Route path="/webscraping" element={<WebScrappingPage />} />
             <Route path="/products" element={<ProductsPage />} />
@@ -120,6 +124,7 @@ export default function AppRoutes() {
                 <Route path="catalogo" element={<AdminCatalogPage />} />
                 <Route path="rotas-coleta" element={<AdminScrapeRoutesPage />} />
                 <Route path="uso-proxy" element={<AdminScrapeProxyUsagePage />} />
+                <Route path="checkout-links" element={<AdminCheckoutLinksPage />} />
                 <Route path="assinaturas" element={<AdminPlaceholderPage title="Assinaturas" />} />
                 <Route path="auditoria" element={<AdminPlaceholderPage title="Auditoria" />} />
               </Route>
@@ -127,6 +132,7 @@ export default function AppRoutes() {
           </Route>
         </Route>
 
+        <Route path="/link-nao-encontrado" element={<LinkNotFoundPage />} />
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

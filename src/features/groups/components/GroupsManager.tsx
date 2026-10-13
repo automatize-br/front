@@ -75,7 +75,7 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
 
   const groups = data?.items ?? []
   const totalPages = data?.totalPages ?? 1
-  const syncTarget = accounts?.find((account) => account.whatsappAccountId === accountId) ?? accounts?.[0]
+  const syncTarget = accountId ? accounts?.find((account) => account.whatsappAccountId === accountId) : accounts?.length === 1 ? accounts?.[0] : undefined
 
   const title = isSending ? 'Grupos de Envio' : 'Grupos de Monitoramento'
   const activeCount = isSending ? (stats?.sendingActive ?? 0) : (stats?.monitoredActive ?? 0)
@@ -97,7 +97,13 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
           disabled={!syncTarget || syncTarget.status !== 'CONNECTED'}
           loading={sync.isPending}
           onClick={() => syncTarget && sync.mutate(syncTarget.whatsappAccountId)}
-          title={!syncTarget ? 'Conecte uma instância primeiro' : `Sincronizar ${syncTarget.instanceName}`}
+          title={
+            !accounts?.length
+              ? 'Conecte uma instância primeiro'
+              : !syncTarget
+                ? 'Selecione uma conta para sincronizar'
+                : `Sincronizar ${syncTarget.instanceName}`
+          }
         >
           <RefreshCw className="size-4" aria-hidden />
           Sincronizar
@@ -218,6 +224,7 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
             <tbody>
               {groups.map((group: IGroupView) => {
                 const checked = isSending ? group.sendOffers : group.monitoringEnabled
+                const account = accounts?.find((a) => a.whatsappAccountId === group.whatsappAccountId)
                 return (
                   <tr key={group.groupId} className="border-b border-line/60 last:border-0 hover:bg-hover/40">
                     <td className="max-w-64 px-4 py-3">
@@ -226,6 +233,9 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
                       </p>
                       {group.status === 'INACTIVE' && (
                         <span className="text-[11px] font-semibold text-warning">inativo</span>
+                      )}
+                      {!account && (
+                        <span className="text-[11px] font-semibold text-danger">conta removida</span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-muted">{group.accountName}</td>

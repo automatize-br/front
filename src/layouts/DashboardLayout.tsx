@@ -82,7 +82,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     label: 'Ferramentas',
     items: [
       { label: 'Converter links', icon: Link2, to: '/link-conversion' },
-      { label: 'Encurtar links', icon: Scissors, to: '/link-shortener' },
+      { label: 'Encurtar links', icon: Scissors, to: '/shortlinks' },
       { label: 'Monitoramento', icon: Radio, to: '/monitoring-groups', comingSoon: true },
     ],
   },

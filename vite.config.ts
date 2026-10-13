@@ -26,6 +26,14 @@ export default defineConfig({
         target: 'http://localhost:2222',
         changeOrigin: true,
       },
+      // Dev: /s/:slug → API (encurtador). A rota real é uma Edge Function da
+      // Vercel; em dev replicamos via proxy. Restrito a "/s/" (com barra) para
+      // NÃO capturar /settings, /shortlinks, /sending-groups (que são do SPA).
+      '/s/': {
+        target: 'http://localhost:2222',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/s\//, '/api/v1/shortlinks/'),
+      },
     },
   },
 })

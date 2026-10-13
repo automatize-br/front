@@ -42,6 +42,8 @@ export const whatsappApi = {
   async sync(whatsappAccountId: string): Promise<{ created: number; updated: number; total: number }> {
     const response = await apiClient.post<ApiSuccess<{ created: number; updated: number; total: number }>>(
       `/whatsapp/accounts/${whatsappAccountId}/sync`,
+      {},
+      { timeout: 60_000 },
     )
     return response.data.data
   },

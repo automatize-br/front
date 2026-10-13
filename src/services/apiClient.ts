@@ -7,8 +7,8 @@ import type { ApiFailure, NormalizedApiError } from '../types/api.ts'
 // Base: VITE_API_URL (produção) ou proxy do Vite '/api' → localhost:2222 (dev)
 export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1'
 
-// timeout evita requisições penduradas (rede lenta/instável) travando a UI
-const apiClient = axios.create({ baseURL: API_BASE_URL, timeout: 15_000 })
+// timeout 30s global; sync de grupos pode levar mais (Uazapi lento)
+const apiClient = axios.create({ baseURL: API_BASE_URL, timeout: 30_000 })
 
 // Attach do Bearer token em toda requisição
 apiClient.interceptors.request.use((config) => {

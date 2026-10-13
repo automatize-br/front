@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Pencil, Star } from 'lucide-react'
+import { Pencil, Star, Plus, Trash2, Link as LinkIcon } from 'lucide-react'
 
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
@@ -13,6 +13,7 @@ import Skeleton from '../../../components/ui/Skeleton.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
 import Table, { tableCellClass, tableHeadClass, tableRowClass } from '../../../components/ui/Table.tsx'
 import { planApi } from '../../../services/planApi.ts'
+import { checkoutLinkApi, type ICheckoutLink } from '../../../services/checkoutLinkApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { formatBRL } from '../../../utils/format.ts'
 import { PLAN_LABELS } from '../../../types/plan.ts'
@@ -69,10 +70,18 @@ export default function AdminPlansPage() {
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState<IPlan | null>(null)
   const [form, setForm] = useState<EditForm>(EMPTY_FORM)
+  const [checkoutLinkUrl, setCheckoutLinkUrl] = useState('')
+  const [checkoutLinkName, setCheckoutLinkName] = useState('')
+  const [manualCode, setManualCode] = useState('')
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['admin', 'plans'],
     queryFn: planApi.getAllPlans,
+  })
+
+  const { data: checkoutLinks, refetch: refetchLinks } = useQuery({
+    queryKey: ['admin', 'checkout-links'],
+    queryFn: checkoutLinkApi.list,
   })
 
   function invalidate() {
@@ -101,6 +110,69 @@ export default function AdminPlansPage() {
     },
     onError,
   })
+
+  const createLink = useMutation({
+    mutationFn: (data: { productCode: string; name?: string | null; planCode?: string | null; checkoutUrl: string }) =>
+      checkoutLinkApi.create({ ...data, planId: editing!.planId }),
+    onSuccess: () => {
+      refetchLinks()
+      toast.success('Link de checkout adicionado')
+      setCheckoutLinkUrl('')
+      setCheckoutLinkName('')
+    },
+    onError,
+  })
+
+  const removeLink = useMutation({
+    mutationFn: (id: string) => checkoutLinkApi.remove(id),
+    onSuccess: () => {
+      refetchLinks()
+      toast.success('Link removido')
+    },
+    onError,
+  })
+
+  function extractProductCodeFromUrl(url: string): string | null {
+    try {
+      const u = new URL(url)
+      // Extrai o último segmento da URL, independente do domínio
+      // Exemplos:
+      // https://go.perfectpay.com.br/PPU58CQG61 → PPU58CQG61
+      // https://pay.perfectpay.com.br/produto/PPU58CQG61 → PPU58CQG61
+      // https://checkout.vupia.com/PPU58CQG61?ref=123 → PPU58CQG61
+      const pathSegments = u.pathname.split('/').filter(Boolean)
+      const lastSegment = pathSegments[pathSegments.length - 1]
+      
+      // Valida se parece um código (alphanumérico, 10+ caracteres)
+      if (lastSegment && /^[A-Z0-9-]{10,}$/i.test(lastSegment)) {
+        return lastSegment
+      }
+      
+      return null
+    } catch {
+      return null
+    }
+  }
+
+  function handleAddLink() {
+    if (!checkoutLinkUrl.trim()) {
+      toast.error('Informe a URL do checkout')
+      return
+    }
+    
+    // Usa código manual se fornecido, senão tenta extrair da URL
+    const productCode = manualCode.trim() || extractProductCodeFromUrl(checkoutLinkUrl)
+    
+    if (!productCode) {
+      toast.error('Não foi possível extrair o código da URL. Use o campo "Código Manual" abaixo.')
+      return
+    }
+    
+    createLink.mutate({ productCode, name: checkoutLinkName.trim() || null, checkoutUrl: checkoutLinkUrl })
+    setCheckoutLinkUrl('')
+    setCheckoutLinkName('')
+    setManualCode('')
+  }
 
   function openEdit(plan: IPlan) {
     setEditing(plan)
@@ -190,21 +262,26 @@ export default function AdminPlansPage() {
             </thead>
             <tbody>
               {plans.map((plan) => (
-                <tr key={plan.planId} className={tableRowClass}>
-                  <td className={tableCellClass}>
-                    <div className="flex flex-col">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-ink">{plan.name}</span>
-                        {plan.highlight && <Badge variant="info">destaque</Badge>}
-                      </div>
-                      <span
-                        className={`truncate text-[11px] ${plan.checkoutUrl ? 'text-muted' : 'text-warning'}`}
-                        title={plan.checkoutUrl ?? undefined}
-                      >
-                        {plan.checkoutUrl ?? 'sem link de checkout'}
-                      </span>
+              <tr key={plan.planId} className={tableRowClass}>
+                <td className={tableCellClass}>
+                  <div className="flex flex-col">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-ink">{plan.name}</span>
+                      {plan.highlight && <Badge variant="info">destaque</Badge>}
+                      {checkoutLinks && (checkoutLinks as ICheckoutLink[]).some((link) => link.planId === plan.planId) && (
+                        <Badge variant="success">
+                          {(checkoutLinks as ICheckoutLink[]).filter((link) => link.planId === plan.planId).length} link(s)
+                        </Badge>
+                      )}
                     </div>
-                  </td>
+                    <span
+                      className={`truncate text-[11px] ${plan.checkoutUrl ? 'text-muted' : 'text-warning'}`}
+                      title={plan.checkoutUrl ?? undefined}
+                    >
+                      {plan.checkoutUrl ?? 'sem link de checkout'}
+                    </span>
+                  </div>
+                </td>
                   <td className={`${tableCellClass} text-xs text-muted`}>{PLAN_LABELS[plan.nickname] ?? plan.nickname}</td>
                   <td className={tableCellClass}>{formatBRL(plan.priceCents)}</td>
                   <td className={tableCellClass}>
@@ -259,9 +336,11 @@ export default function AdminPlansPage() {
         title="Editar plano"
         description={editing ? PLAN_LABELS[editing.nickname] ?? editing.nickname : undefined}
         onClose={() => setEditing(null)}
-        className="max-h-[85vh] overflow-y-auto"
+        className="max-w-[1400px]"
+        closeOnOverlayClick={false}
       >
-        <div className="space-y-4">
+        <div className="space-y-6">
+          {/* Formulário do plano */}
           <div className="grid gap-4 sm:grid-cols-2">
             <InputField label="Nome" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
             <InputField
@@ -294,14 +373,6 @@ export default function AdminPlansPage() {
 
           <InputField label="Descrição" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
 
-          <InputField
-            label="Link de checkout (plano de assinatura)"
-            placeholder="https://go.perfectpay.com.br/..."
-            value={form.checkoutUrl}
-            onChange={(event) => setForm({ ...form, checkoutUrl: event.target.value })}
-            hint="Usado no cadastro/login quando este é o plano de assinatura."
-          />
-
           <div>
             <p className="mb-2 text-sm font-semibold text-ink">Recursos (limites do plano)</p>
             <div className="grid gap-3 sm:grid-cols-3">
@@ -331,7 +402,127 @@ export default function AdminPlansPage() {
             />
           </div>
 
-          <div className="flex justify-end gap-2">
+          {/* Gestão de links/códigos — liberada para TODOS os planos locais.
+              O nome do plano é o que decide o evento (ex.: 'assinatura'). */}
+          {editing && (
+            <div className="border-t border-line pt-6">
+              <div className="flex items-center gap-2 mb-3">
+                <LinkIcon className="size-5 text-primary" />
+                <h3 className="text-base font-bold text-ink">Links de Checkout (Multi-Vendedor)</h3>
+                {checkoutLinks && (
+                  <Badge variant="info">
+                    {(checkoutLinks as ICheckoutLink[]).filter((link) => link.planId === editing.planId).length} link(s)
+                  </Badge>
+                )}
+              </div>
+              <p className="text-sm text-muted mb-4">
+                Adicione URLs de checkout da PerfectPay. O sistema extrai o código automaticamente e reconhece vendas pelo webhook.
+              </p>
+
+              <div className="space-y-3 mb-4">
+                <div>
+                  <InputField
+                    label="Nome de Referência"
+                    placeholder="Ex: João Silva - Vendedor A"
+                    value={checkoutLinkName}
+                    onChange={(e) => setCheckoutLinkName(e.target.value)}
+                  />
+                  <p className="text-xs text-muted mt-1">Identificação do vendedor ou origem do link</p>
+                </div>
+
+                <div>
+                  <InputField
+                    label="URL do Checkout"
+                    placeholder="https://go.perfectpay.com.br/PPU58CQG61"
+                    value={checkoutLinkUrl}
+                    onChange={(e) => setCheckoutLinkUrl(e.target.value)}
+                  />
+                  <p className="text-xs text-muted mt-1">Cole a URL completa do checkout</p>
+                </div>
+                
+                <div>
+                  <InputField
+                    label="Código Manual (opcional)"
+                    placeholder="PPU58CQG61"
+                    value={manualCode}
+                    onChange={(e) => setManualCode(e.target.value)}
+                  />
+                  <p className="text-xs text-muted mt-1">Preencha apenas se a extração automática falhar</p>
+                </div>
+
+                <Button
+                  onClick={handleAddLink}
+                  disabled={!checkoutLinkName.trim() || !checkoutLinkUrl.trim() || createLink.isPending}
+                  loading={createLink.isPending}
+                  className="w-full"
+                >
+                  <Plus className="size-4" /> Adicionar Link
+                </Button>
+              </div>
+
+              {checkoutLinks && (checkoutLinks as ICheckoutLink[]).some((link) => link.planId === editing.planId) ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-line">
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-muted">NOME</th>
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-muted">CÓDIGO</th>
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-muted">SELLER</th>
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-muted">STATUS</th>
+                        <th className="px-3 py-2 text-right text-xs font-semibold text-muted">AÇÕES</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(checkoutLinks as ICheckoutLink[]).filter((link) => link.planId === editing.planId).map((link) => (
+                        <tr key={link.checkoutLinkId} className="border-b border-line/50 hover:bg-surface">
+                          <td className="px-3 py-2">
+                            <span className="text-sm text-ink font-medium">
+                              {link.name || <span className="text-muted italic">sem nome</span>}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2">
+                            <code className="text-xs font-mono bg-surface px-2 py-1 rounded border border-line">
+                              {link.compositeCode}
+                            </code>
+                          </td>
+                          <td className="px-3 py-2">
+                            <span className="text-xs text-muted">{link.sellerId}</span>
+                          </td>
+                          <td className="px-3 py-2">
+                            <Badge variant={link.active ? 'success' : 'danger'}>
+                              {link.active ? 'Ativo' : 'Inativo'}
+                            </Badge>
+                          </td>
+                          <td className="px-3 py-2 text-right">
+                            <button
+                              type="button"
+                              title="Remover link"
+                              onClick={() => {
+                                if (confirm(`Remover link ${link.compositeCode}?`)) {
+                                  removeLink.mutate(link.checkoutLinkId)
+                                }
+                              }}
+                              className="rounded p-2 text-danger hover:bg-danger/10 transition-colors"
+                            >
+                              <Trash2 className="size-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <Card className="p-8 text-center">
+                  <LinkIcon className="size-12 text-muted mx-auto mb-2" />
+                  <p className="text-sm text-muted">Nenhum link de checkout cadastrado</p>
+                  <p className="text-xs text-muted mt-1">Adicione URLs da PerfectPay acima</p>
+                </Card>
+              )}
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 pt-4 border-t border-line">
             <Button variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
             <Button loading={update.isPending} onClick={saveEdit}>Salvar</Button>
           </div>

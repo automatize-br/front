@@ -54,9 +54,19 @@ const STATUS_BADGES: Record<WhatsappAccountStatus, { label: string; variant: 'su
   EXPIRED: { label: 'Expirado', variant: 'danger' },
 }
 
+// Ordem de exibição (conectadas primeiro).
+const STATUS_ORDER: Record<WhatsappAccountStatus, number> = {
+  CONNECTED: 0,
+  CONNECTING: 1,
+  DISCONNECTED: 2,
+  ERROR: 3,
+  EXPIRED: 4,
+}
+
 function AccountCard({ account }: { account: IWhatsappAccountView }) {
   const queryClient = useQueryClient()
   const [confirmRemove, setConfirmRemove] = useState(false)
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false)
 
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: ['whatsapp-accounts'] })
@@ -76,8 +86,9 @@ function AccountCard({ account }: { account: IWhatsappAccountView }) {
   const disconnect = useMutation({
     mutationFn: () => whatsappApi.disconnect(account.whatsappAccountId),
     onSuccess: () => {
+      setConfirmDisconnect(false)
       invalidate()
-      toast.success('Instância desconectada.')
+      toast.success('Instância desconectada e removida (grupos incluídos).')
     },
     onError: (error) => toast.error(toApiError(error).message),
   })
@@ -164,45 +175,54 @@ function AccountCard({ account }: { account: IWhatsappAccountView }) {
       </dl>
 
       <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-        <Button
-          size="md"
-          disabled={account.status !== 'CONNECTED'}
-          loading={sync.isPending}
-          onClick={() => sync.mutate()}
-        >
+        <Button size="md" loading={sync.isPending} onClick={() => sync.mutate()}>
           <RefreshCw className="size-4" aria-hidden />
           Sincronizar grupos
         </Button>
         {account.status === 'CONNECTED' || account.status === 'CONNECTING' ? (
-          <Button size="md" variant="outline" loading={disconnect.isPending} onClick={() => disconnect.mutate()}>
-            <Unplug className="size-4" aria-hidden />
-            Desconectar
-          </Button>
+          // Desconectar REMOVE a instância + grupos (libera a vaga) → confirma antes.
+          !confirmDisconnect ? (
+            <Button size="md" variant="outline" onClick={() => setConfirmDisconnect(true)}>
+              <Unplug className="size-4" aria-hidden />
+              Desconectar
+            </Button>
+          ) : (
+            <>
+              <Button size="md" variant="danger" loading={disconnect.isPending} onClick={() => disconnect.mutate()}>
+                Confirmar desconexão
+              </Button>
+              <Button size="md" variant="ghost" onClick={() => setConfirmDisconnect(false)}>
+                Cancelar
+              </Button>
+            </>
+          )
         ) : (
           <Button size="md" variant="outline" loading={reconnect.isPending} onClick={() => reconnect.mutate()}>
             <Zap className="size-4" aria-hidden />
             Reconectar
           </Button>
         )}
-        {!confirmRemove ? (
-          <Button
-            size="md"
-            variant="outline"
-            className="border-danger text-danger hover:bg-danger/5"
-            onClick={() => setConfirmRemove(true)}
-          >
-            <Trash2 className="size-4" aria-hidden />
-            Remover
-          </Button>
-        ) : (
-          <>
-            <Button size="md" variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>
-              Confirmar remoção
+        {account.status !== 'CONNECTED' && account.status !== 'CONNECTING' && (
+          !confirmRemove ? (
+            <Button
+              size="md"
+              variant="outline"
+              className="border-danger text-danger hover:bg-danger/5"
+              onClick={() => setConfirmRemove(true)}
+            >
+              <Trash2 className="size-4" aria-hidden />
+              Remover
             </Button>
-            <Button size="md" variant="ghost" onClick={() => setConfirmRemove(false)}>
-              Cancelar
-            </Button>
-          </>
+          ) : (
+            <>
+              <Button size="md" variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>
+                Confirmar remoção
+              </Button>
+              <Button size="md" variant="ghost" onClick={() => setConfirmRemove(false)}>
+                Cancelar
+              </Button>
+            </>
+          )
         )}
       </div>
     </Card>
@@ -259,7 +279,7 @@ export default function WhatsAppPage() {
             Conecte e gerencie suas instâncias de WhatsApp.{' '}
             {effectiveLimit > 0 && (
               <span className="font-semibold text-ink">
-                {usedCount} de {effectiveLimit} {effectiveLimit === 1 ? 'número' : 'números'} em uso.
+                {usedCount} de {effectiveLimit} {effectiveLimit === 1 ? 'número' : 'números'} cadastrado{effectiveLimit === 1 ? '' : 's'}.
               </span>
             )}
           </p>
@@ -295,10 +315,14 @@ export default function WhatsAppPage() {
           </Button>
         </Card>
       ) : (
+        // Mostra TODAS as contas (inclusive desconectadas/em erro) — o usuário
+        // precisa vê-las para reconectar ou remover (a remoção libera a vaga).
         <div className="grid gap-4 lg:grid-cols-2">
-          {accounts.map((account) => (
-            <AccountCard key={account.whatsappAccountId} account={account} />
-          ))}
+          {[...(accounts ?? [])]
+            .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status])
+            .map((account) => (
+              <AccountCard key={account.whatsappAccountId} account={account} />
+            ))}
         </div>
       )}
 
