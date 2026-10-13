@@ -5,7 +5,7 @@ import { CheckCircle2, ExternalLink, Play, Search } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
 
 // ============================================================================
-// Tutoriais — videoaulas reais (HostVSL) organizadas em playlist com progresso.
+// Tutoriais — videoaulas reais (HostVSL e YouTube) organizadas em playlist com progresso.
 // Port do mock: FRONTEND-MOCK/src/features/platform/tutorials-page.tsx
 // ============================================================================
 
@@ -33,8 +33,8 @@ const lessons: Lesson[] = [
   {
     id: 2,
     title: 'Como Fazer Integração com a Shopee',
-    duration: '5:30 min',
-    seconds: 330,
+    duration: '5:35 min',
+    seconds: 335,
     description: 'Conecte suas ofertas da Shopee à Vupia em dois passos simples.',
     steps: [
       {
@@ -50,8 +50,8 @@ const lessons: Lesson[] = [
   {
     id: 3,
     title: 'Como Fazer Integração com o Mercado Livre',
-    duration: '5:14 min',
-    seconds: 314,
+    duration: '5:15 min',
+    seconds: 315,
     description: 'Conecte suas ofertas do Mercado Livre à Vupia.',
     steps: [
       {
@@ -68,8 +68,8 @@ const lessons: Lesson[] = [
   {
     id: 4,
     title: 'Como Fazer Integração com a Amazon',
-    duration: '4:30 min',
-    seconds: 270,
+    duration: '4:34 min',
+    seconds: 274,
     description: 'Conecte suas ofertas da Amazon à Vupia.',
     steps: [
       {
@@ -78,8 +78,21 @@ const lessons: Lesson[] = [
       },
     ],
   },
-  { id: 5, title: 'Como Criar Sua Primeira Automação', duration: '6:22 min', seconds: 382, description: 'Monte sua primeira automação e coloque suas ofertas para rodar.' },
-  { id: 6, title: 'Como Criar Templates', duration: '4:17 min', seconds: 257, description: 'Crie templates para padronizar e agilizar suas divulgações.' },
+  {
+    id: 5,
+    title: 'Como Fazer Integração com o AliExpress',
+    duration: '5:35 min',
+    seconds: 335,
+    description: 'Conecte suas ofertas do AliExpress à Vupia.',
+    steps: [
+      {
+        title: 'Acesse o Portal de Afiliados do AliExpress e faça login.',
+        links: [{ label: 'portals.aliexpress.com', url: 'https://portals.aliexpress.com/' }],
+      },
+    ],
+  },
+  { id: 6, title: 'Como Criar Sua Primeira Automação', duration: '6:22 min', seconds: 382, description: 'Monte sua primeira automação e coloque suas ofertas para rodar.' },
+  { id: 7, title: 'Como Criar Templates', duration: '4:17 min', seconds: 257, description: 'Crie templates para padronizar e agilizar suas divulgações.' },
 ]
 
 const hostvslPlayers: Partial<Record<number, HostvslPlayer>> = {
@@ -88,32 +101,19 @@ const hostvslPlayers: Partial<Record<number, HostvslPlayer>> = {
     dataVideo:
       'https://prod-hostvsl.b-cdn.net/bf740540-7398-4153-9db7-a41a6866c02d/0ad73c8a-3916-4d64-a7f3-27104444d726/videoInformations.js?VIDEO_ORIGIN=ORIGINAL',
   },
-  2: {
-    playerId: 'vid-03401a77-9590-4773-819f-3ab6d98091a3',
-    dataVideo:
-      'https://prod-hostvsl.b-cdn.net/bf740540-7398-4153-9db7-a41a6866c02d/03401a77-9590-4773-819f-3ab6d98091a3/videoInformations.js?VIDEO_ORIGIN=ORIGINAL',
-  },
-  3: {
-    playerId: 'vid-daae8958-b495-46ad-91f5-21916a2d0f59',
-    dataVideo:
-      'https://prod-hostvsl.b-cdn.net/bf740540-7398-4153-9db7-a41a6866c02d/daae8958-b495-46ad-91f5-21916a2d0f59/videoInformations.js?VIDEO_ORIGIN=ORIGINAL',
-  },
-  4: {
-    playerId: 'vid-2ca0eaa1-6b8d-4775-a1de-0d4525ad80e0',
-    dataVideo:
-      'https://prod-hostvsl.b-cdn.net/bf740540-7398-4153-9db7-a41a6866c02d/2ca0eaa1-6b8d-4775-a1de-0d4525ad80e0/videoInformations.js?VIDEO_ORIGIN=ORIGINAL',
-  },
-  5: {
+  6: {
     playerId: 'vid-aafb1dc5-2f18-4251-bfb4-30ce96f2f41e',
     dataVideo:
       'https://prod-hostvsl.b-cdn.net/bf740540-7398-4153-9db7-a41a6866c02d/aafb1dc5-2f18-4251-bfb4-30ce96f2f41e/videoInformations.js?VIDEO_ORIGIN=ORIGINAL',
   },
-  6: {
+  7: {
     playerId: 'vid-660a98fb-f991-4376-bbda-38a05b41f6bd',
     dataVideo:
       'https://prod-hostvsl.b-cdn.net/bf740540-7398-4153-9db7-a41a6866c02d/660a98fb-f991-4376-bbda-38a05b41f6bd/videoInformations.js?VIDEO_ORIGIN=ORIGINAL',
   },
 }
+
+const youtubeVideos: Partial<Record<number, string>> = { 2: 'o44z5AsUSBU', 3: 'xN6-hU1_Zt8', 4: 'wCcPMBWKKXk', 5: 'CzPsEGw3UhE' }
 
 function hostvslDoc(player: HostvslPlayer) {
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}hostvsl-player{display:block;width:100%;height:100%}</style></head><body><hostvsl-player id="${player.playerId}" data-video="${player.dataVideo}"></hostvsl-player><script async src="https://script-prod.b-cdn.net/V0.700/hostvsl-player.js"></script></body></html>`
@@ -132,6 +132,7 @@ export default function TutorialsPage() {
 
   const active = lessons.find((lesson) => lesson.id === activeId) ?? lessons[0]
   const activePlayer = active ? hostvslPlayers[active.id] : undefined
+  const activeYoutube = active ? youtubeVideos[active.id] : undefined
 
   const remaining = useMemo(
     () => lessons.filter((lesson) => !completed.has(lesson.id)).reduce((total, lesson) => total + lesson.seconds, 0),
@@ -171,7 +172,17 @@ export default function TutorialsPage() {
         {/* Player */}
         <section className="min-w-0">
           <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
-            {activePlayer ? (
+            {activeYoutube ? (
+              <iframe
+                key={active.id}
+                title={active.title}
+                className="block aspect-video w-full border-0 bg-black"
+                src={`https://www.youtube-nocookie.com/embed/${activeYoutube}?rel=0`}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            ) : activePlayer ? (
               <iframe
                 key={active.id}
                 title={active.title}
