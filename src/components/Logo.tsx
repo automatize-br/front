@@ -1,6 +1,6 @@
 // ============================================================================
-// Logo Vupia — marca em duas partes: o "v" (framboesa) e o wordmark "vupia".
-// variant: 'color' (fundos claros) | 'white' (fundos escuros/ameixa).
+// Logo Vupia — imagens oficiais em /public (webp).
+// variant: 'color' alterna conforme o tema; 'white' para fundos escuros.
 // ============================================================================
 
 type LogoSize = 'sm' | 'md' | 'lg'
@@ -12,31 +12,10 @@ interface LogoProps {
   className?: string
 }
 
-const MARK_SIZE: Record<LogoSize, string> = {
-  sm: 'size-5',
-  md: 'size-6',
-  lg: 'size-8',
-}
-
-const TEXT_SIZE: Record<LogoSize, string> = {
-  sm: 'text-lg',
-  md: 'text-xl',
-  lg: 'text-2xl',
-}
-
-// Marca: "v" chevron arredondado (framboesa nos dois fundos)
-export function VupiaMark({ className = '' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
-      <path
-        d="M4.8 6.8 12 17.6l7.2-10.8"
-        stroke="currentColor"
-        strokeWidth="4.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
+const HEIGHT: Record<LogoSize, string> = {
+  sm: 'h-6',
+  md: 'h-7',
+  lg: 'h-9',
 }
 
 export default function Logo({
@@ -46,16 +25,16 @@ export default function Logo({
   className = '',
 }: LogoProps) {
   return (
-    <span className={`flex items-center gap-2 ${className}`}>
-      <VupiaMark className={`${MARK_SIZE[size]} shrink-0 text-primary`} />
-      {showWordmark && (
-        <span
-          className={`${TEXT_SIZE[size]} font-bold lowercase leading-none tracking-tight ${
-            variant === 'white' ? 'text-white' : 'text-primary'
-          }`}
-        >
-          vupia
-        </span>
+    <span className={`flex items-center ${className}`}>
+      {showWordmark === false ? (
+        <img src="/logo.webp" alt="Vupia" className={`${HEIGHT[size]} w-auto shrink-0`} />
+      ) : variant === 'white' ? (
+        <img src="/logo-extended.webp" alt="Vupia" className={`${HEIGHT[size]} w-auto`} />
+      ) : (
+        <>
+          <img src="/logo-extended-dark.webp" alt="Vupia" className={`${HEIGHT[size]} w-auto dark:hidden`} />
+          <img src="/logo-extended.webp" alt="Vupia" className={`${HEIGHT[size]} hidden w-auto dark:block`} />
+        </>
       )}
     </span>
   )
