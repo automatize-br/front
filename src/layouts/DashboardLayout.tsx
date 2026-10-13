@@ -15,6 +15,7 @@ import {
   PackageSearch,
   Radio,
   Moon,
+  Scissors,
   Search,
   Send,
   Settings,
@@ -55,6 +56,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     label: 'Conexões',
     items: [
       { label: 'WhatsApp', icon: Send, to: '/whatsapp' },
+      { label: 'Meus grupos', icon: Users, to: '/sending-groups' },
       { label: 'Plataformas', icon: Link2, to: '/settings/platforms' },
     ],
   },
@@ -62,21 +64,26 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     label: 'Ofertas',
     items: [
       { label: 'Vitrines', icon: Store, to: '/showcases', comingSoon: true },
-      { label: 'Destaques', icon: PackageSearch, to: '/destaques' },
+      { label: 'Ofertas da Loja', icon: PackageSearch, to: '/destaques' },
       { label: 'Buscar na Web', icon: Globe, to: '/webscraping' },
       { label: 'Explorar ofertas', icon: Package, to: '/products' },
       { label: 'Minhas ofertas', icon: BookmarkCheck, to: '/offers' },
       { label: 'Ofertas automáticas', icon: Sparkles, to: '/offers/automatic', comingSoon: true },
-      { label: 'Conversão de Link', icon: Link2, to: '/link-conversion' },
     ],
   },
   {
     label: 'Envios',
     items: [
-      { label: 'Meus grupos', icon: Users, to: '/sending-groups' },
-      { label: 'Monitoramento', icon: Radio, to: '/monitoring-groups', comingSoon: true },
       { label: 'Envio manual', icon: Send, to: '/messages' },
       { label: 'Próximos envios', icon: CalendarClock, to: '/schedules' },
+    ],
+  },
+  {
+    label: 'Ferramentas',
+    items: [
+      { label: 'Converter links', icon: Link2, to: '/link-conversion' },
+      { label: 'Encurtar links', icon: Scissors, to: '/link-shortener' },
+      { label: 'Monitoramento', icon: Radio, to: '/monitoring-groups', comingSoon: true },
     ],
   },
   {

@@ -1,38 +1,18 @@
-import ambassadorHero from '../../assets/ambassador-hero.jpg'
-import videoCover from '../../assets/referral-video-cover.jpg'
-
-// ============================================================================
-// Configuração central do módulo "Indique e Ganhe".
-// URLs reais devem ser informadas pela equipe; enquanto uma URL não estiver
-// disponível, o botão correspondente fica desabilitado com aviso de configuração
-// pendente — nunca usar links fictícios.
-// ============================================================================
-
 export const REFERRAL_CONFIG = {
-  // Vídeo explicativo (ainda não configurado — a capa já está pronta).
-  referralVideoUrl: '',
-  referralVideoPoster: videoCover,
+  referralVideoYoutubeId: 'HDmIzfGExiA',
 
-  // Links reais da Perfect Pay (pendentes de configuração).
-  perfectPaySignupUrl: '',
-  perfectPayAffiliateUrl: '',
+  perfectPaySignupUrl: 'https://app.perfectpay.com.br/refer/REFPPU15CGKJ1E',
+  perfectPayAffiliateUrl: 'https://app.perfectpay.com.br/afilie/PPPBFIBR',
 
-  // Atendimento do programa de embaixadores (WhatsApp do suporte).
-  ambassadorContactPhone: '5511900000000', // provisório — definir o oficial
+  supportManagerName: 'Victor Paiva',
+  supportPhone: '5524974058195',
+  supportPhoneLabel: '+55 24 97405-8195',
+  supportMessage: 'Olá, Victor! Preciso de ajuda com o cadastro ou a afiliação à Vupia na Perfect Pay.',
 
-  // Arte do hero de embaixadores.
-  ambassadorHeroImage: ambassadorHero,
-
-  // Base do simulador de comissão.
-  exampleProductPriceCents: 19700, // R$ 197,00
-  standardCommissionPercent: 30,
+  exampleProductPriceCents: 25500,
+  standardCommissionPercent: 40,
 } as const
 
-export const AMBASSADOR_MESSAGES = {
-  conhecer: 'Olá! Quero conhecer o programa de embaixadores da Vupia.',
-  apresentar: 'Olá! Quero participar do programa de embaixadores da Vupia. Estes são os links dos meus perfis:',
-} as const
-
-export function ambassadorContactUrl(message: string): string {
-  return `https://wa.me/${REFERRAL_CONFIG.ambassadorContactPhone}?text=${encodeURIComponent(message)}`
+export function supportWhatsAppUrl(): string {
+  return `https://wa.me/${REFERRAL_CONFIG.supportPhone}?text=${encodeURIComponent(REFERRAL_CONFIG.supportMessage)}`
 }

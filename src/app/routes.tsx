@@ -27,6 +27,7 @@ const AutomationsPage = lazy(() => import('../features/automations/pages/Automat
 const ReferralPage = lazy(() => import('../features/referral/pages/ReferralPage.tsx'))
 const PurchasesPage = lazy(() => import('../features/store/pages/PurchasesPage.tsx'))
 const LinkConversionPage = lazy(() => import('../features/link-conversion/pages/LinkConversionPage.tsx'))
+const LinkShortenerPage = lazy(() => import('../features/link-conversion/pages/LinkShortenerPage.tsx'))
 const ProductsPage = lazy(() => import('../features/products/pages/ProductsPage.tsx'))
 const DestaquesPage = lazy(() => import('../features/products/pages/DestaquesPage.tsx'))
 const WebScrappingPage = lazy(() => import('../features/products/pages/WebScrappingPage.tsx'))
@@ -96,6 +97,7 @@ export default function AppRoutes() {
             <Route path="/referral" element={<ReferralPage />} />
             <Route path="/minhas-compras" element={<PurchasesPage />} />
             <Route path="/link-conversion" element={<LinkConversionPage />} />
+            <Route path="/link-shortener" element={<LinkShortenerPage />} />
             <Route path="/destaques" element={<DestaquesPage />} />
             <Route path="/webscraping" element={<WebScrappingPage />} />
             <Route path="/products" element={<ProductsPage />} />
