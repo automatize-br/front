@@ -104,7 +104,6 @@ export default function ProductResultRow({
           ) : result.categories?.[0] ? (
             <Badge variant="info">{PRODUCT_CATEGORY_LABELS[result.categories[0]] ?? result.categories[0]}</Badge>
           ) : null}
-          {result.commissionRate ? <Badge variant="success">{result.commissionRate.toFixed(1)}% comissão</Badge> : null}
           {result.affiliateUrl ? null : <Badge variant="warning">sem afiliado</Badge>}
         </div>
       </div>

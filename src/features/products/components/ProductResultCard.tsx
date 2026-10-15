@@ -72,9 +72,6 @@ export default function ProductResultCard({
     result.originalPrice && result.price !== null && result.originalPrice > result.price
       ? Math.round((1 - result.price / result.originalPrice) * 100)
       : null
-  const commissionValue =
-    result.commissionRate && result.price !== null ? Math.round((result.price * result.commissionRate) / 100) : null
-
   return (
     <div role="listitem" className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
       <div className="relative aspect-square bg-canvas">
@@ -121,14 +118,6 @@ export default function ProductResultCard({
               <span className="text-sm text-muted">Preço não informado</span>
             )}
           </div>
-          {result.commissionRate ? (
-            <div className="text-right">
-              <span className="block text-[11px] text-muted">Comissão</span>
-              <span className="text-sm font-semibold text-primary">
-                {result.commissionRate.toFixed(0)}%{commissionValue !== null ? ` · ${formatBRL(commissionValue)}` : ''}
-              </span>
-            </div>
-          ) : null}
         </div>
 
         <div className="mt-auto grid grid-cols-[1fr_auto_auto] gap-2 pt-1">

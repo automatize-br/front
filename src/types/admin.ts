@@ -230,6 +230,25 @@ export interface IAuditLogParams {
   userId?: string
 }
 
+// Evento cru da PerfectPay — PAYLOAD COMPLETO de entrada (diagnóstico, admin-only).
+export interface IPerfectpayEvent {
+  perfectpayEventId: string
+  providerEventKey: string
+  code: string | null
+  saleStatusEnum: number | null
+  saleStatusDetail: string | null
+  status: string
+  error?: string | null
+  failureCount?: number
+  needsReview?: boolean
+  attempts?: number
+  // `payload` = allowlist; `rawPayload` = corpo cru do postback SEM `token` (contém PII).
+  payload: unknown
+  rawPayload: unknown
+  createdAt: string
+  updatedAt?: string
+}
+
 // --- E-mails (envio manual por templates) -----------------------------------
 export interface IEmailTemplate {
   key: string
