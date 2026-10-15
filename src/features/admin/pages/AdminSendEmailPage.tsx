@@ -21,6 +21,7 @@ export default function AdminSendEmailPage() {
   const [to, setTo] = useState('')
   const [vars, setVars] = useState<Record<string, string>>({})
   const [userSearch, setUserSearch] = useState('')
+  const [appendText, setAppendText] = useState('')
   const [previewHtml, setPreviewHtml] = useState<string | null>(null)
 
   const { data: templates } = useQuery({ queryKey: ['admin', 'email-templates'], queryFn: adminApi.listEmailTemplates })
@@ -32,14 +33,28 @@ export default function AdminSendEmailPage() {
     enabled: userSearch.trim().length >= 2,
   })
 
+  function withAppendText(html: string): string {
+    const extra = appendText.trim()
+    if (!extra) return html
+    const safe = extra.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')
+    const block = `<div style="max-width:560px;margin:16px auto 0;padding:16px 24px;background:#fff;border:1px solid #efe4e2;border-radius:12px;color:#241B23;font-size:15px;line-height:24px;">${safe}</div>`
+    return html.includes('</body>') ? html.replace('</body>', `${block}</body>`) : html + block
+  }
+
   const preview = useMutation({
     mutationFn: () => adminApi.previewEmail(templateKey, vars),
-    onSuccess: (data) => setPreviewHtml(data.html),
+    onSuccess: (data) => setPreviewHtml(withAppendText(data.html)),
     onError: (error) => toast.error(toApiError(error).message),
   })
 
   const send = useMutation({
-    mutationFn: () => adminApi.sendTemplatedEmail({ to: to.trim(), templateKey, variables: vars }),
+    mutationFn: () =>
+      adminApi.sendTemplatedEmail({
+        to: to.trim(),
+        templateKey,
+        variables: vars,
+        ...(appendText.trim() ? { appendText } : {}),
+      }),
     onSuccess: (result) => {
       if (result.success) toast.success('E-mail enviado!')
       else toast.error(result.message)
@@ -131,6 +146,16 @@ export default function AdminSendEmailPage() {
             </div>
           </div>
         )}
+
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-muted">Texto adicional (opcional)</label>
+          <textarea
+            className="h-24 w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none"
+            placeholder="Aparece após o conteúdo padrão do e-mail."
+            value={appendText}
+            onChange={(event) => setAppendText(event.target.value)}
+          />
+        </div>
 
         <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
           <Button
