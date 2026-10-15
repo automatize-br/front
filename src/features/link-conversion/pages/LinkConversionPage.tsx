@@ -13,11 +13,6 @@ import { toApiError } from '../../../services/apiClient.ts'
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 import type { IAffiliateLink } from '../../../types/marketplace.ts'
 
-// ============================================================================
-// Conversão de Link — cola a URL do produto → recebe a URL de afiliado.
-// Ações: copiar, salvar como produto, histórico de conversões.
-// ============================================================================
-
 // Valida http/https (o backend não valida a URL da imagem; evitamos erro silencioso).
 function isHttpUrl(value: string): boolean {
   try {
@@ -28,7 +23,6 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
-/** Host mudou (indício de que o link colado era curto/de outra loja). */
 function hostChanged(a: string, b: string): boolean {
   try {
     return new URL(a).hostname.toLowerCase() !== new URL(b).hostname.toLowerCase()
@@ -92,11 +86,13 @@ function ResultCard({ result }: { result: IAffiliateLink }) {
         affiliateUrl: result.affiliateUrl,
         ...(result.externalProductId ? { externalProductId: result.externalProductId } : {}),
         ...(image ? { images: [image] } : {}),
+        favorite: true,
       })
     },
-    onSuccess: () => {
+    onSuccess: async (product) => {
+      if (!product.favorite) await productApi.update(product.productId, { favorite: true }).catch(() => undefined)
       void queryClient.invalidateQueries({ queryKey: ['products'] })
-      toast.success('Produto salvo no catálogo!')
+      toast.success('Oferta salva em Minhas ofertas!')
       setImageUrl('')
     },
     onError: (error) => toast.error(toApiError(error).message),
@@ -162,7 +158,7 @@ function ResultCard({ result }: { result: IAffiliateLink }) {
       <div className="mt-4 flex flex-wrap gap-2">
         <Button loading={saveProduct.isPending} onClick={() => saveProduct.mutate()}>
           <PackagePlus className="size-4" aria-hidden />
-          Salvar produto
+          Salvar em Minhas ofertas
         </Button>
         <Button variant="outline" loading={shorten.isPending} onClick={() => shorten.mutate()} disabled={Boolean(shortUrl)}>
           <Link2 className="size-4" aria-hidden />

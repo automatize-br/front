@@ -72,7 +72,6 @@ export const messageApi = {
     return response.data.data
   },
 
-  // ENVIO EM LOTE: várias ofertas — agora / horário marcado / aleatório (06:00–18:00).
   async dispatchBatch(input: {
     whatsappAccountId: string
     templateId?: string
@@ -85,6 +84,8 @@ export const messageApi = {
     day?: string
     seed?: string
     windowStart?: number
+    windowFrom?: string
+    windowTo?: string
   }): Promise<{
     batchId: string
     mode: string
@@ -111,6 +112,8 @@ export const messageApi = {
     day?: string
     seed?: string
     windowStart?: number
+    windowFrom?: string
+    windowTo?: string
   }): Promise<{
     mode: string
     seed: string | null

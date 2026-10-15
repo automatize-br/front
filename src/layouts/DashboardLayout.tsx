@@ -22,7 +22,6 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
-  Store,
   Users,
   X,
 } from 'lucide-react'
@@ -42,14 +41,12 @@ interface NavItem {
   comingSoon?: boolean
 }
 
-// Navegação reorganizada no padrão do mock (Vupia). Rotas preservadas.
 const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Visão geral',
     items: [
       { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
       // { label: 'Loja', icon: ShoppingBag, to: '/store' },
-      { label: 'Tutoriais', icon: GraduationCap, to: '/tutoriais' },
     ],
   },
   {
@@ -63,7 +60,6 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Ofertas',
     items: [
-      { label: 'Vitrines', icon: Store, to: '/showcases', comingSoon: true },
       { label: 'Ofertas da Loja', icon: PackageSearch, to: '/destaques' },
       { label: 'Buscar na Web', icon: Globe, to: '/webscraping' },
       { label: 'Explorar ofertas', icon: Package, to: '/products' },
@@ -91,28 +87,28 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     items: [{ label: 'Métricas', icon: BarChart3, to: '/metrics', comingSoon: true }],
   },
   {
-    label: 'Suporte',
-    items: [
-      { label: 'Indique e Ganhe', icon: Gift, to: '/referral' },
-    ],
-  },
-  {
     label: 'Configurações',
     items: [{ label: 'Configurações', icon: Settings, to: '/settings' }],
   },
 ]
 
-// Seção extra visível apenas para ADMIN
+const SUPPORT_SECTION: { label: string; items: NavItem[] } = {
+  label: 'Suporte',
+  items: [
+    { label: 'Tutoriais', icon: GraduationCap, to: '/tutoriais' },
+    { label: 'Indique e Ganhe', icon: Gift, to: '/referral' },
+  ],
+}
+
 const ADMIN_SECTION: { label: string; items: NavItem[] } = {
   label: 'Administração',
   items: [{ label: 'Painel Admin', icon: ShieldCheck, to: '/admin' }],
 }
 
-/** Navegação compartilhada entre a sidebar (rail/desktop) e a gaveta mobile. */
 function NavList({ variant, onNavigate }: { variant: 'rail' | 'drawer'; onNavigate?: () => void }) {
   const isRail = variant === 'rail'
   const user = useAuthenticationStore((state) => state.user)
-  const sections = user?.level === 'admin' ? [...NAV_SECTIONS, ADMIN_SECTION] : NAV_SECTIONS
+  const sections = user?.level === 'admin' ? [...NAV_SECTIONS, ADMIN_SECTION, SUPPORT_SECTION] : [...NAV_SECTIONS, SUPPORT_SECTION]
   return (
     <nav className="flex-1 overflow-y-auto px-2 py-3">
       {sections.map((section) => (
@@ -192,7 +188,6 @@ export default function DashboardLayout() {
         <NavList variant="rail" />
       </aside>
 
-      {/* Gaveta mobile */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
           <button
@@ -213,9 +208,7 @@ export default function DashboardLayout() {
         </div>
       )}
 
-      {/* Coluna principal */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Topbar (ameixa) */}
         <header className="flex h-14 shrink-0 items-center gap-3 bg-plum px-4">
           <button
             type="button"
@@ -259,8 +252,6 @@ export default function DashboardLayout() {
           </div>
         </header>
 
-        {/* Conteúdo no padrão do mock: "workspace" arredondado sobre o fundo da
-            sidebar (painel claro, largura maior e centralizado). */}
         <main className="flex-1 overflow-y-auto bg-plum p-2 sm:p-3">
           <div className="min-h-full rounded-2xl bg-canvas lg:rounded-[28px]">
             <div className="mx-auto w-full max-w-[1440px] px-4 pb-8 pt-5 sm:px-6 sm:pt-6">
