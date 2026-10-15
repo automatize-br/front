@@ -462,10 +462,12 @@ export default function OffersPage() {
                 <Pencil className="size-4" aria-hidden />
                 Editar anúncio
               </Button>
-              <Button variant="outline" disabled title="Disponível em breve (Ofertas automáticas)">
-                <Sparkles className="size-4" aria-hidden />
-                Criar automação
-              </Button>
+              <Link to="/offers/automatic">
+                <Button variant="outline" fullWidth>
+                  <Sparkles className="size-4" aria-hidden />
+                  Criar automação
+                </Button>
+              </Link>
               <a href={safeExternalUrl(detail.affiliateUrl ?? detail.originalUrl)} target="_blank" rel="noopener noreferrer">
                 <Button variant="ghost" fullWidth>
                   <ExternalLink className="size-4" aria-hidden />
