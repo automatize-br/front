@@ -17,6 +17,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import AlertDialog from '../../../components/ui/AlertDialog.tsx'
+import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import EmptyState from '../../../components/ui/EmptyState.tsx'
@@ -32,6 +33,7 @@ import { productApi } from '../../../services/productApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
+import { isAutoOfferProduct } from '../../../types/product.ts'
 import { formatBRL } from '../../../utils/format.ts'
 
 // ============================================================================
@@ -326,6 +328,11 @@ export default function OffersPage() {
                   <span className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
                     <MarketplaceLogo marketplace={product.marketplace} />
                     {MARKETPLACE_LABELS[product.marketplace]}
+                    {isAutoOfferProduct(product) && (
+                      <Badge variant="info" className="px-1.5 py-0 text-[9px] font-bold">
+                        Automática
+                      </Badge>
+                    )}
                   </span>
                   <button
                     type="button"
@@ -411,6 +418,12 @@ export default function OffersPage() {
                 <Package className="size-12 text-muted/50" aria-hidden />
               )}
             </div>
+
+            {isAutoOfferProduct(detail) && (
+              <Badge variant="info" className="w-fit">
+                Automática · Ofertas automáticas
+              </Badge>
+            )}
 
             <div className="flex items-baseline gap-2">
               {detail.currentPrice !== null && <b className="text-2xl text-ink">{formatBRL(detail.currentPrice)}</b>}
