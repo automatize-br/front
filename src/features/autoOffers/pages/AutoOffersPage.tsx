@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Eye, Sparkles, Wand2 } from 'lucide-react'
+import { Eye, Loader2, Sparkles, Wand2 } from 'lucide-react'
 import AlertDialog from '../../../components/ui/AlertDialog.tsx'
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
@@ -21,7 +21,7 @@ import {
   OFFER_CRITERIA,
   OFFER_CRITERIA_LABELS,
 } from '../../../types/autoOffer.ts'
-import type { AutoOfferWeekday, IAutoOffer, IAutoOfferFound, OfferCriterion } from '../../../types/autoOffer.ts'
+import type { AutoOfferWeekday, IAutoOffer, OfferCriterion } from '../../../types/autoOffer.ts'
 import { categoryLabel, composeFormValidationError, labelForMarketplace, labelForWeekday, toggleInList } from '../helpers.ts'
 import ChipGroup from '../components/ChipGroup.tsx'
 import MultiSelect from '../../../components/ui/MultiSelect.tsx'
@@ -58,7 +58,8 @@ export default function AutoOffersPage() {
   const [days, setDays] = useState<AutoOfferWeekday[]>([])
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
-  const [preview, setPreview] = useState<IAutoOfferFound[] | null>(null)
+  const [previewId, setPreviewId] = useState<string | null>(null)
+  const [previewElapsed, setPreviewElapsed] = useState(0)
   const [confirmDelete, setConfirmDelete] = useState<IAutoOffer | null>(null)
   const [confirmRun, setConfirmRun] = useState<IAutoOffer | null>(null)
   const [confirmClear, setConfirmClear] = useState<IAutoOffer | null>(null)
@@ -85,7 +86,7 @@ export default function AutoOffersPage() {
   const maxActive = list?.maxActive ?? 2
 
   // Limpa a prévia quando qualquer filtro de busca muda
-  const resetPreview = () => setPreview(null)
+  const resetPreview = () => setPreviewId(null)
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['auto-offers'] })
@@ -123,7 +124,7 @@ export default function AutoOffersPage() {
       setCurated([])
       setMarketplaces([])
       setGroupIds([])
-      setPreview(null)
+      setPreviewId(null)
       setStartDate('')
       setEndDate('')
       toast.success('Oferta automática criada! Ela começa ativa.')
@@ -166,16 +167,40 @@ export default function AutoOffersPage() {
     onError: (error) => toast.error(toApiError(error).message),
   })
 
-  const previewMutation = useMutation({
-    mutationFn: () => autoOfferApi.preview({ categories, ...(marketplaces.length ? { marketplaces } : {}), offersPerCategory, criterion }),
-    onMutate: () => setPreview(null),
+  // Preview ASSÍNCRONO: dispara o job e faz polling até DONE/FAILED (a busca pode
+  // levar minutos — o usuário vê claramente que a plataforma está trabalhando).
+  const startPreview = useMutation({
+    mutationFn: () =>
+      autoOfferApi.startPreview({ categories, ...(marketplaces.length ? { marketplaces } : {}), offersPerCategory, criterion }),
+    onMutate: () => setPreviewId(null),
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: ['auto-offers', 'capabilities'] })
-      setPreview(result.offers)
-      if (result.offers.length === 0) toast.warning('Nenhuma oferta encontrada (filtros ou orçamento de busca esgotado).')
+      setPreviewElapsed(0)
+      setPreviewId(result.previewId)
     },
     onError: (error) => toast.error(toApiError(error).message),
   })
+
+  const { data: previewStatus } = useQuery({
+    queryKey: ['auto-offers', 'preview', previewId],
+    queryFn: () => autoOfferApi.getPreview(previewId as string),
+    enabled: Boolean(previewId),
+    refetchInterval: (query) => ((query.state.data?.status ?? 'PENDING') === 'PENDING' ? 2500 : false),
+  })
+
+  // Derivado da query (sem setState síncrono em effect).
+  const previewing = Boolean(previewId) && (previewStatus?.status ?? 'PENDING') === 'PENDING'
+  const previewOffers = previewStatus?.status === 'DONE' ? (previewStatus.offers ?? []) : null
+  const previewError =
+    previewStatus?.status === 'FAILED' ? previewStatus.error || 'Não foi possível buscar as ofertas.' : null
+
+  // Cronômetro enquanto a plataforma trabalha (setState só dentro do interval).
+  useEffect(() => {
+    if (!previewId) return
+    const startedAt = Date.now()
+    const timer = setInterval(() => setPreviewElapsed(Math.floor((Date.now() - startedAt) / 1000)), 1000)
+    return () => clearInterval(timer)
+  }, [previewId])
 
   const validationError = composeFormValidationError({
     name,
@@ -300,12 +325,16 @@ export default function AutoOffersPage() {
         <div className="mt-4 flex items-center gap-3">
           <Button
             variant="outline"
-            loading={previewMutation.isPending}
-            disabled={(canonical.length + curated.length) === 0 || (capabilities?.searchBudget.remaining ?? 1) <= 0}
-            onClick={() => previewMutation.mutate()}
+            loading={startPreview.isPending || previewing}
+            disabled={
+              (canonical.length + curated.length) === 0 ||
+              (capabilities?.searchBudget.remaining ?? 1) <= 0 ||
+              previewing
+            }
+            onClick={() => startPreview.mutate()}
           >
             <Eye className="size-4" aria-hidden />
-            Pré-visualizar ofertas
+            {previewing ? 'Buscando…' : 'Pré-visualizar ofertas'}
           </Button>
           {capabilities && (
             <span className="text-xs text-muted">
@@ -316,7 +345,31 @@ export default function AutoOffersPage() {
           )}
         </div>
 
-        {preview && <OfferPreview offers={preview} />}
+        {previewing && (
+          <div
+            className="mt-4 flex items-start gap-3 rounded-xl border-2 border-primary/50 bg-primary/5 p-4 shadow-sm"
+            role="status"
+            aria-live="polite"
+          >
+            <Loader2 className="mt-0.5 size-6 shrink-0 animate-spin text-primary" aria-hidden />
+            <div>
+              <p className="text-sm font-bold text-primary">⏳ Estamos trabalhando na sua solicitação…</p>
+              <p className="mt-0.5 text-xs text-muted">
+                A plataforma está buscando as melhores ofertas para você. <strong className="text-ink">Isso pode levar
+                alguns minutos — não feche esta página.</strong> Tempo decorrido:{' '}
+                <span className="font-semibold text-ink">{previewElapsed}s</span>
+              </p>
+            </div>
+          </div>
+        )}
+
+        {previewError && (
+          <div className="mt-4 rounded-xl border border-danger/40 bg-danger/5 p-4 text-sm text-danger" role="alert">
+            {previewError}
+          </div>
+        )}
+
+        {previewOffers && <OfferPreview offers={previewOffers} />}
       </Card>
 
       {/* Card — agenda */}

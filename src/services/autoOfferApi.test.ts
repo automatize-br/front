@@ -53,18 +53,23 @@ describe('autoOfferApi', () => {
     expect(mocked.post).toHaveBeenCalledWith('/auto-offers/x1/toggle', { enabled: false })
   })
 
-  it('runNow e preview têm timeout estendido (busca ao vivo)', async () => {
+  it('runNow tem timeout estendido; startPreview devolve previewId; getPreview faz polling', async () => {
     mocked.post.mockResolvedValue(ok({ message: 'ok' }))
     await autoOfferApi.runNow('x1')
     expect(mocked.post).toHaveBeenCalledWith('/auto-offers/x1/run-now', {}, { timeout: 60_000 })
 
-    mocked.post.mockResolvedValue(ok({ offers: [] }))
-    await autoOfferApi.preview({ categories: CREATE.categories, offersPerCategory: 2 })
-    expect(mocked.post).toHaveBeenCalledWith(
-      '/auto-offers/preview',
-      { categories: CREATE.categories, offersPerCategory: 2 },
-      { timeout: 60_000 },
-    )
+    mocked.post.mockResolvedValue(ok({ previewId: 'p1' }))
+    expect(await autoOfferApi.startPreview({ categories: CREATE.categories, offersPerCategory: 2 })).toEqual({
+      previewId: 'p1',
+    })
+    expect(mocked.post).toHaveBeenCalledWith('/auto-offers/preview', {
+      categories: CREATE.categories,
+      offersPerCategory: 2,
+    })
+
+    mocked.get.mockResolvedValue(ok({ status: 'DONE', offers: [], error: null }))
+    expect(await autoOfferApi.getPreview('p1')).toEqual({ status: 'DONE', offers: [], error: null })
+    expect(mocked.get).toHaveBeenCalledWith('/auto-offers/preview/p1')
   })
 
   it('clearOffers devolve { removed } e remove devolve { message }', async () => {
