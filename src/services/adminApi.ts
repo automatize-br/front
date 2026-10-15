@@ -75,6 +75,7 @@ export const adminApi = {
     to: string
     templateKey: string
     variables: Record<string, string>
+    appendText?: string
   }): Promise<{ success: boolean; message: string }> {
     const response = await apiClient.post<{ success: boolean; message: string }>('/emails/send-templated', input)
     return response.data
