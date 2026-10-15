@@ -57,15 +57,23 @@ export const autoOfferApi = {
     return response.data.data
   },
 
-  async preview(payload: {
+  // Preview ASSÍNCRONO: dispara o job e devolve o `previewId` (polling em `getPreview`).
+  async startPreview(payload: {
     categories: IAutoOffer['categories']
     marketplaces?: string[]
     offersPerCategory?: number
     criterion?: string
-  }): Promise<{ offers: IAutoOfferFound[] }> {
-    const response = await apiClient.post<ApiSuccess<{ offers: IAutoOfferFound[] }>>('/auto-offers/preview', payload, {
-      timeout: 60_000,
-    })
+  }): Promise<{ previewId: string }> {
+    const response = await apiClient.post<ApiSuccess<{ previewId: string }>>('/auto-offers/preview', payload)
+    return response.data.data
+  },
+
+  async getPreview(
+    previewId: string,
+  ): Promise<{ status: 'PENDING' | 'DONE' | 'FAILED'; offers: IAutoOfferFound[] | null; error: string | null }> {
+    const response = await apiClient.get<
+      ApiSuccess<{ status: 'PENDING' | 'DONE' | 'FAILED'; offers: IAutoOfferFound[] | null; error: string | null }>
+    >(`/auto-offers/preview/${previewId}`)
     return response.data.data
   },
 
