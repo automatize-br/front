@@ -40,6 +40,8 @@ interface NavItem {
   to: string
   /** Ainda não disponível → renderiza desativado com o selo "EM BREVE". */
   comingSoon?: boolean
+  /** Selo "Beta" ao lado do rótulo (letras menores/finas). */
+  beta?: boolean
 }
 
 // Navegação reorganizada no padrão do mock (Vupia). Rotas preservadas.
@@ -68,7 +70,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
       { label: 'Buscar na Web', icon: Globe, to: '/webscraping' },
       { label: 'Explorar ofertas', icon: Package, to: '/products' },
       { label: 'Minhas ofertas', icon: BookmarkCheck, to: '/offers' },
-      { label: 'Ofertas automáticas', icon: Sparkles, to: '/offers/automatic', comingSoon: true },
+      { label: 'Ofertas automáticas', icon: Sparkles, to: '/offers/automatic', beta: true },
     ],
   },
   {
@@ -156,6 +158,11 @@ function NavList({ variant, onNavigate }: { variant: 'rail' | 'drawer'; onNaviga
                   >
                     <Icon className="size-4 shrink-0" aria-hidden />
                     {label}
+                    {item.beta && (
+                      <span className={`shrink-0 rounded-full bg-white/15 px-1.5 py-0.5 text-[8px] font-normal tracking-wide text-white/70 ${isRail ? 'hidden lg:inline' : ''}`}>
+                        Beta
+                      </span>
+                    )}
                   </NavLink>
                 </li>
               )

@@ -17,6 +17,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import AlertDialog from '../../../components/ui/AlertDialog.tsx'
+import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import EmptyState from '../../../components/ui/EmptyState.tsx'
@@ -32,6 +33,7 @@ import { productApi } from '../../../services/productApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
+import { isAutoOfferProduct } from '../../../types/product.ts'
 import { formatBRL } from '../../../utils/format.ts'
 
 // ============================================================================
@@ -326,6 +328,11 @@ export default function OffersPage() {
                   <span className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
                     <MarketplaceLogo marketplace={product.marketplace} />
                     {MARKETPLACE_LABELS[product.marketplace]}
+                    {isAutoOfferProduct(product) && (
+                      <Badge variant="info" className="px-1.5 py-0 text-[9px] font-bold">
+                        Automática
+                      </Badge>
+                    )}
                   </span>
                   <button
                     type="button"
@@ -412,6 +419,12 @@ export default function OffersPage() {
               )}
             </div>
 
+            {isAutoOfferProduct(detail) && (
+              <Badge variant="info" className="w-fit">
+                Automática · Ofertas automáticas
+              </Badge>
+            )}
+
             <div className="flex items-baseline gap-2">
               {detail.currentPrice !== null && <b className="text-2xl text-ink">{formatBRL(detail.currentPrice)}</b>}
               {detail.originalPrice !== null && detail.originalPrice > (detail.currentPrice ?? 0) && (
@@ -462,10 +475,12 @@ export default function OffersPage() {
                 <Pencil className="size-4" aria-hidden />
                 Editar anúncio
               </Button>
-              <Button variant="outline" disabled title="Disponível em breve (Ofertas automáticas)">
-                <Sparkles className="size-4" aria-hidden />
-                Criar automação
-              </Button>
+              <Link to="/offers/automatic">
+                <Button variant="outline" fullWidth>
+                  <Sparkles className="size-4" aria-hidden />
+                  Criar automação
+                </Button>
+              </Link>
               <a href={safeExternalUrl(detail.affiliateUrl ?? detail.originalUrl)} target="_blank" rel="noopener noreferrer">
                 <Button variant="ghost" fullWidth>
                   <ExternalLink className="size-4" aria-hidden />
