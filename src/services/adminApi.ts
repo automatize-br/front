@@ -98,6 +98,15 @@ export const adminApi = {
     return response.data.data
   },
 
+  // Edita perfil (nome/sobrenome/e-mail/senha) — admin.
+  async updateUser(
+    email: string,
+    input: { name?: string; lastName?: string; email?: string; password?: string },
+  ): Promise<IUser> {
+    const response = await apiClient.put<ApiSuccess<IUser>>(`/admin/users/${byEmail(email)}`, input)
+    return response.data.data
+  },
+
   async updateLevel(email: string, level: UserLevel, giftDays?: number): Promise<IUser> {
     const response = await apiClient.put<ApiSuccess<IUser>>(`/admin/users/${byEmail(email)}/level`, {
       level,
