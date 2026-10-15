@@ -181,18 +181,29 @@ export default function AutoOffersPage() {
     onError: (error) => toast.error(toApiError(error).message),
   })
 
-  const { data: previewStatus } = useQuery({
+  const {
+    data: previewStatus,
+    isError: previewPollFailed,
+    error: previewPollError,
+  } = useQuery({
     queryKey: ['auto-offers', 'preview', previewId],
     queryFn: () => autoOfferApi.getPreview(previewId as string),
     enabled: Boolean(previewId),
-    refetchInterval: (query) => ((query.state.data?.status ?? 'PENDING') === 'PENDING' ? 2500 : false),
+    // Para o polling em erro (nunca fica em loop infinito) ou quando concluir.
+    refetchInterval: (query) =>
+      query.state.status === 'error' ? false : (query.state.data?.status ?? 'PENDING') === 'PENDING' ? 2500 : false,
   })
 
   // Derivado da query (sem setState síncrono em effect).
-  const previewing = Boolean(previewId) && (previewStatus?.status ?? 'PENDING') === 'PENDING'
+  const previewing = Boolean(previewId) && !previewPollFailed && (previewStatus?.status ?? 'PENDING') === 'PENDING'
   const previewOffers = previewStatus?.status === 'DONE' ? (previewStatus.offers ?? []) : null
-  const previewError =
-    previewStatus?.status === 'FAILED' ? previewStatus.error || 'Não foi possível buscar as ofertas.' : null
+  const previewError = previewId
+    ? previewStatus?.status === 'FAILED'
+      ? previewStatus.error || 'Não foi possível buscar as ofertas.'
+      : previewPollFailed
+        ? toApiError(previewPollError).message
+        : null
+    : null
 
   // Cronômetro enquanto a plataforma trabalha (setState só dentro do interval).
   useEffect(() => {
