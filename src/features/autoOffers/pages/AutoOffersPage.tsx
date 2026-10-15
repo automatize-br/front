@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Eraser, Eye, Play, Sparkles, Trash2, Wand2 } from 'lucide-react'
+import { Eye, Sparkles, Wand2 } from 'lucide-react'
 import AlertDialog from '../../../components/ui/AlertDialog.tsx'
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
@@ -10,43 +10,31 @@ import EmptyState from '../../../components/ui/EmptyState.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import Select from '../../../components/ui/Select.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
-import Toggle from '../../../components/ui/Toggle.tsx'
 import { autoOfferApi } from '../../../services/autoOfferApi.ts'
 import { planApi } from '../../../services/planApi.ts'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { templateApi } from '../../../services/messageApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
-import { MARKETPLACE_LABELS, PRODUCT_CATEGORY_LABELS } from '../../../types/marketplace.ts'
 import type { Marketplace } from '../../../types/marketplace.ts'
-import { formatBRL } from '../../../utils/format.ts'
 import {
   AUTO_OFFER_WEEKDAYS,
-  AUTO_OFFER_WEEKDAY_LABELS,
   OFFER_CRITERIA,
   OFFER_CRITERIA_LABELS,
 } from '../../../types/autoOffer.ts'
 import type { AutoOfferWeekday, IAutoOffer, IAutoOfferFound, OfferCriterion } from '../../../types/autoOffer.ts'
+import { categoryLabel, composeFormValidationError, labelForMarketplace, labelForWeekday, toggleInList } from '../helpers.ts'
+import ChipGroup from '../components/ChipGroup.tsx'
+import OfferPreview from '../components/OfferPreview.tsx'
+import AutoOfferRow, { AutoOfferList } from '../components/AutoOfferRow.tsx'
 
 // ============================================================================
 // Ofertas Automáticas (Beta) — busca ao vivo nas plataformas afiliadas, salva
 // as 2–3 melhores por categoria (em "Minhas ofertas") e dispara nos grupos
-// escolhidos. Máx. 2 automações ativas.
+// escolhidos. Máx. 2 automações ativas. Presentational parts em ../components
+// e lógica pura em ../helpers (testais).
 // ============================================================================
 
 const TZ = 'America/Sao_Paulo'
-
-function categoryLabel(id: string): string {
-  return PRODUCT_CATEGORY_LABELS[id] ?? id.charAt(0).toUpperCase() + id.slice(1)
-}
-
-function shortDateTime(iso: string | null): string {
-  if (!iso) return '—'
-  return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso))
-}
-
-function toggle<T>(list: T[], value: T): T[] {
-  return list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
-}
 
 export default function AutoOffersPage() {
   const queryClient = useQueryClient()
@@ -94,6 +82,9 @@ export default function AutoOffersPage() {
   const categories = useMemo(() => ({ canonical, curated }), [canonical, curated])
   const activeCount = list?.activeCount ?? 0
   const maxActive = list?.maxActive ?? 2
+
+  // Limpa a prévia quando qualquer filtro de busca muda
+  const resetPreview = () => setPreview(null)
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['auto-offers'] })
@@ -185,30 +176,20 @@ export default function AutoOffersPage() {
     onError: (error) => toast.error(toApiError(error).message),
   })
 
-  const validationError =
-    name.trim().length < 1
-      ? 'Informe um nome.'
-      : name.trim().length > 80
-        ? 'O nome deve ter até 80 caracteres.'
-        : (canonical.length + curated.length) === 0
-          ? 'Escolha ao menos uma categoria.'
-          : windowStart.length < 4 || windowEnd.length < 4
-            ? 'Informe os horários da janela (HH:MM).'
-            : windowStart >= windowEnd
-              ? 'O horário de início deve ser antes do fim.'
-              : minInterval < 1 || maxInterval < 1 || minInterval > 1440 || maxInterval > 1440
-                ? 'Intervalo entre 1 e 1440 minutos.'
-                : minInterval > maxInterval
-                  ? 'O intervalo mínimo não pode ser maior que o máximo.'
-                  : repeatDays < 0 || repeatDays > 30
-                    ? 'Evitar repetidos: entre 0 e 30 dias.'
-                    : dailyPerGroup && (Number(dailyPerGroup) < 1 || Number(dailyPerGroup) > 1000)
-                      ? 'Ofertas/dia por grupo: entre 1 e 1000.'
-                      : startDate && endDate && startDate > endDate
-                        ? 'A data de término deve ser depois do início.'
-                        : sendingLimit !== null && groupIds.length > sendingLimit
-                          ? `Selecione no máximo ${sendingLimit} grupo(s) — limite do seu plano.`
-                          : null
+  const validationError = composeFormValidationError({
+    name,
+    categoriesCount: canonical.length + curated.length,
+    windowStart,
+    windowEnd,
+    minInterval,
+    maxInterval,
+    repeatDays,
+    dailyPerGroup,
+    startDate,
+    endDate,
+    selectedGroups: groupIds.length,
+    sendingLimit,
+  })
 
   const missing =
     connected.length === 0
@@ -252,7 +233,7 @@ export default function AutoOffersPage() {
               label="Ofertas por categoria"
               value={String(offersPerCategory)}
               onChange={(event) => {
-                setPreview(null)
+                resetPreview()
                 setOffersPerCategory(Number(event.target.value))
               }}
               options={[{ value: '2', label: '2' }, { value: '3', label: '3' }]}
@@ -261,7 +242,7 @@ export default function AutoOffersPage() {
               label="Priorizar"
               value={criterion}
               onChange={(event) => {
-                setPreview(null)
+                resetPreview()
                 setCriterion(event.target.value as OfferCriterion)
               }}
               options={OFFER_CRITERIA.map((value) => ({ value, label: OFFER_CRITERIA_LABELS[value] }))}
@@ -272,74 +253,47 @@ export default function AutoOffersPage() {
         {/* Categorias canônicas */}
         <div className="mt-4">
           <p className="mb-1.5 text-sm font-medium text-ink">Categorias (catálogo)</p>
-          <div className="flex flex-wrap gap-1.5">
-            {(capabilities?.categories.canonical ?? []).map((id) => (
-              <button
-                key={`c-${id}`}
-                type="button"
-                onClick={() => {
-                  setPreview(null)
-                  setCanonical((current) => toggle(current, id))
-                }}
-                aria-pressed={canonical.includes(id)}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-                  canonical.includes(id) ? 'border-primary bg-primary text-white' : 'border-line-strong text-muted hover:border-primary/50'
-                }`}
-              >
-                {categoryLabel(id)}
-              </button>
-            ))}
-          </div>
+          <ChipGroup
+            options={capabilities?.categories.canonical ?? []}
+            selected={canonical}
+            onToggle={(id) => {
+              resetPreview()
+              setCanonical(toggleInList(canonical, id))
+            }}
+            getLabel={categoryLabel}
+            testId="chips-canonical"
+          />
         </div>
 
         {/* Categorias curadas */}
         <div className="mt-3">
           <p className="mb-1.5 text-sm font-medium text-ink">Categorias (busca na web)</p>
-          <div className="flex flex-wrap gap-1.5">
-            {(capabilities?.categories.curated ?? []).map((id) => (
-              <button
-                key={`k-${id}`}
-                type="button"
-                onClick={() => {
-                  setPreview(null)
-                  setCurated((current) => toggle(current, id))
-                }}
-                aria-pressed={curated.includes(id)}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-                  curated.includes(id) ? 'border-primary bg-primary text-white' : 'border-line-strong text-muted hover:border-primary/50'
-                }`}
-              >
-                {categoryLabel(id)}
-              </button>
-            ))}
-          </div>
+          <ChipGroup
+            options={capabilities?.categories.curated ?? []}
+            selected={curated}
+            onToggle={(id) => {
+              resetPreview()
+              setCurated(toggleInList(curated, id))
+            }}
+            getLabel={categoryLabel}
+            testId="chips-curated"
+          />
         </div>
 
         {/* Plataformas afiliadas */}
         <div className="mt-4">
           <p className="mb-1.5 text-sm font-medium text-ink">Plataformas (vazio = todas as afiliadas)</p>
-          {(capabilities?.marketplaces ?? []).length === 0 ? (
-            <p className="text-sm text-muted">Nenhuma plataforma afiliada — conecte em Configurações → Plataformas.</p>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {(capabilities?.marketplaces ?? []).map((marketplace) => (
-                <button
-                  key={marketplace}
-                  type="button"
-                  onClick={() => {
-                    setPreview(null)
-                    setMarketplaces((current) => toggle(current, marketplace))
-                  }}
-                  aria-pressed={marketplaces.includes(marketplace)}
-                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-                    marketplaces.includes(marketplace) ? 'border-primary bg-primary text-white' : 'border-line-strong text-muted hover:border-primary/50'
-                  }`}
-                >
-                  {MARKETPLACE_LABELS[marketplace]}
-                </button>
-              ))}
-            </div>
-          )}
+          <ChipGroup
+            options={capabilities?.marketplaces ?? []}
+            selected={marketplaces}
+            onToggle={(value) => {
+              resetPreview()
+              setMarketplaces(toggleInList(marketplaces, value))
+            }}
+            getLabel={labelForMarketplace}
+            emptyMessage="Nenhuma plataforma afiliada — conecte em Configurações → Plataformas."
+            testId="chips-marketplaces"
+          />
         </div>
 
         <div className="mt-4 flex items-center gap-3">
@@ -361,26 +315,7 @@ export default function AutoOffersPage() {
           )}
         </div>
 
-        {preview && (
-          <div className="mt-3 rounded-xl bg-canvas p-4">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
-              Ofertas que seriam usadas ({preview.length})
-            </p>
-            {preview.length === 0 ? (
-              <p className="text-sm text-muted">Nenhuma oferta corresponde.</p>
-            ) : (
-              <ul className="space-y-1.5">
-                {preview.map((offer) => (
-                  <li key={offer.key} className="flex items-center justify-between gap-2 text-sm">
-                    <span className="min-w-0 flex-1 truncate text-ink">{offer.title}</span>
-                    <Badge variant="neutral">{MARKETPLACE_LABELS[offer.marketplace]}</Badge>
-                    {offer.currentPrice !== null && <b className="text-ink">{formatBRL(offer.currentPrice)}</b>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
+        {preview && <OfferPreview offers={preview} />}
       </Card>
 
       {/* Card — agenda */}
@@ -403,21 +338,7 @@ export default function AutoOffersPage() {
 
         <div className="mt-4">
           <p className="mb-1.5 text-sm font-medium text-ink">Dias da semana (vazio = todos)</p>
-          <div className="flex flex-wrap gap-1.5">
-            {AUTO_OFFER_WEEKDAYS.map((day) => (
-              <button
-                key={day}
-                type="button"
-                onClick={() => setDays((current) => toggle(current, day))}
-                aria-pressed={days.includes(day)}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-                  days.includes(day) ? 'border-primary bg-primary text-white' : 'border-line-strong text-muted hover:border-primary/50'
-                }`}
-              >
-                {AUTO_OFFER_WEEKDAY_LABELS[day]}
-              </button>
-            ))}
-          </div>
+          <ChipGroup options={AUTO_OFFER_WEEKDAYS} selected={days} onToggle={(value) => setDays(toggleInList(days, value))} getLabel={labelForWeekday} testId="chips-days" />
         </div>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -452,21 +373,13 @@ export default function AutoOffersPage() {
           {accountGroups.length === 0 ? (
             <p className="text-sm text-muted">Nenhum grupo nesta conta. Sincronize em "Meus grupos".</p>
           ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {accountGroups.map((group) => (
-                <button
-                  key={group.groupId}
-                  type="button"
-                  onClick={() => setGroupIds((current) => toggle(current, group.groupId))}
-                  aria-pressed={groupIds.includes(group.groupId)}
-                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-                    groupIds.includes(group.groupId) ? 'border-primary bg-primary text-white' : 'border-line-strong text-muted hover:border-primary/50'
-                  }`}
-                >
-                  {group.name}
-                </button>
-              ))}
-            </div>
+            <ChipGroup
+              options={accountGroups.map((group) => group.groupId)}
+              selected={groupIds}
+              onToggle={(value) => setGroupIds(toggleInList(groupIds, value))}
+              getLabel={(id) => accountGroups.find((group) => group.groupId === id)?.name ?? id}
+              testId="chips-groups"
+            />
           )}
           <p className="mt-1 text-xs text-muted">Os grupos escolhidos aqui recebem as ofertas mesmo sem "Enviar Ofertas" ativo.</p>
         </div>
@@ -501,80 +414,24 @@ export default function AutoOffersPage() {
         ) : (list?.items ?? []).length === 0 ? (
           <EmptyState icon={Sparkles} title="Nenhuma automação" description="Crie a primeira automação acima." />
         ) : (
-          <Card className="divide-y divide-line">
-            {(list?.items ?? []).map((autoOffer) => {
-              const last = autoOffer.lastExecution
-              const statusBadge = last
-                ? last.status === 'COMPLETED'
-                  ? { variant: 'success' as const, label: `Última: concluída (${last.scheduledCount} agendada${last.scheduledCount === 1 ? '' : 's'})` }
-                  : last.status === 'PARTIAL'
-                    ? { variant: 'warning' as const, label: 'Última: parcial' }
-                    : last.status === 'FAILED'
-                      ? { variant: 'danger' as const, label: 'Última: falhou' }
-                      : last.status === 'RUNNING'
-                        ? { variant: 'info' as const, label: 'Última: executando' }
-                        : { variant: 'neutral' as const, label: 'Última: pulada' }
-                : null
-              return (
-              <div key={autoOffer.autoOfferId} className="flex flex-wrap items-center justify-between gap-3 p-4">
-                <div className="flex min-w-0 items-center gap-3">
-                  <Toggle
-                    checked={autoOffer.enabled}
-                    disabled={toggleEnabled.isPending || (!autoOffer.enabled && activeCount >= maxActive)}
-                    onChange={(checked) => toggleEnabled.mutate({ id: autoOffer.autoOfferId, enabled: checked })}
-                    label={`Ativar ${autoOffer.name}`}
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-ink">{autoOffer.name}</p>
-                    <p className="text-xs text-muted">
-                      {[...(autoOffer.categories.canonical ?? []), ...(autoOffer.categories.curated ?? [])].map(categoryLabel).join(', ') || '—'}
-                      {' · '}
-                      {autoOffer.offersPerCategory} por categoria · {autoOffer.groupIds.length} grupo(s)
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-muted">
-                      Próxima: {shortDateTime(autoOffer.nextRunAt)}
-                      {autoOffer.enabled && activeCount >= maxActive ? ' · teto de ativas atingido' : ''}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1">
-                  {statusBadge && <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>}
-                  <Badge variant={autoOffer.enabled ? 'success' : 'neutral'}>{autoOffer.enabled ? 'Ativa' : 'Inativa'}</Badge>
-                  <button
-                    type="button"
-                    title="Executar agora"
-                    aria-label={`Executar agora ${autoOffer.name}`}
-                    disabled={!autoOffer.enabled || runNow.isPending}
-                    className="rounded-lg p-2 text-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
-                    onClick={() => setConfirmRun(autoOffer)}
-                  >
-                    <Play className="size-4" aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    title="Limpar ofertas salvas"
-                    aria-label={`Limpar ofertas salvas de ${autoOffer.name}`}
-                    disabled={clearOffers.isPending}
-                    className="rounded-lg p-2 text-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
-                    onClick={() => setConfirmClear(autoOffer)}
-                  >
-                    <Eraser className="size-4" aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    title="Excluir"
-                    aria-label={`Excluir ${autoOffer.name}`}
-                    disabled={remove.isPending}
-                    className="rounded-lg p-2 text-muted transition-colors hover:bg-danger/10 hover:text-danger focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
-                    onClick={() => setConfirmDelete(autoOffer)}
-                  >
-                    <Trash2 className="size-4" aria-hidden />
-                  </button>
-                </div>
-              </div>
-              )
-            })}
-          </Card>
+          <AutoOfferList>
+            {(list?.items ?? []).map((autoOffer) => (
+              <AutoOfferRow
+                key={autoOffer.autoOfferId}
+                autoOffer={autoOffer}
+                activeCount={activeCount}
+                maxActive={maxActive}
+                togglePending={toggleEnabled.isPending}
+                runPending={runNow.isPending}
+                clearPending={clearOffers.isPending}
+                removePending={remove.isPending}
+                onToggle={(checked) => toggleEnabled.mutate({ id: autoOffer.autoOfferId, enabled: checked })}
+                onRun={() => setConfirmRun(autoOffer)}
+                onClear={() => setConfirmClear(autoOffer)}
+                onDelete={() => setConfirmDelete(autoOffer)}
+              />
+            ))}
+          </AutoOfferList>
         )}
       </div>
 

@@ -35,6 +35,11 @@ export interface IProduct {
   updatedAt: string
 }
 
+/** Oferta salva AUTOMATICAMENTE pelo módulo Ofertas Automáticas (metadata.source). */
+export function isAutoOfferProduct(product: Pick<IProduct, 'metadata'>): boolean {
+  return product.metadata !== null && product.metadata['source'] === 'autoOffers'
+}
+
 export interface IProductCreate {
   marketplace: Marketplace
   title: string
