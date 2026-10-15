@@ -46,6 +46,52 @@ function formatDateTime(iso: string): string {
   return Number.isNaN(date.getTime()) ? iso : date.toLocaleString('pt-BR')
 }
 
+/** Evento da PerfectPay referenciado no metadata da auditoria (se houver). */
+function perfectpayEventIdOf(metadata: unknown): string | null {
+  if (!metadata || typeof metadata !== 'object') return null
+  const id = (metadata as Record<string, unknown>)['perfectpayEventId']
+  return typeof id === 'string' && id ? id : null
+}
+
+const JSON_BOX = 'overflow-x-auto rounded-lg border border-line bg-surface p-3 text-[11px] leading-4 text-muted'
+
+/** Carrega (sob demanda) o PAYLOAD COMPLETO de entrada do evento da PerfectPay. */
+function PerfectpayPayload({ eventId }: { eventId: string }) {
+  const [enabled, setEnabled] = useState(false)
+  const { data, isFetching, isError } = useQuery({
+    queryKey: ['admin', 'perfectpay-event', eventId],
+    queryFn: () => adminApi.getPerfectpayEvent(eventId),
+    enabled,
+  })
+
+  return (
+    <div className="mt-3">
+      <Button variant="outline" onClick={() => setEnabled(true)} disabled={enabled && isFetching}>
+        {enabled && isFetching ? 'Carregando payload…' : 'Ver payload completo (PerfectPay)'}
+      </Button>
+      {isError ? <p className="mt-2 text-xs text-danger">Não foi possível carregar o payload.</p> : null}
+      {data ? (
+        <div className="mt-3 space-y-3">
+          <p className="text-xs text-muted">
+            code: <code className="font-mono">{data.code ?? '—'}</code> · status: {data.saleStatusEnum ?? '—'} (
+            {data.saleStatusDetail ?? '—'}) · estado: {data.status} · motivo: {data.error ?? '—'}
+          </p>
+          <div>
+            <p className="mb-1 text-xs font-semibold text-muted">payload (allowlist, sem PII sensível)</p>
+            <pre className={JSON_BOX}>{JSON.stringify(data.payload, null, 2)}</pre>
+          </div>
+          <div>
+            <p className="mb-1 text-xs font-semibold text-muted">
+              rawPayload — entrada crua do postback (sem token) · contém PII (nome/CPF/telefone)
+            </p>
+            <pre className={JSON_BOX}>{JSON.stringify(data.rawPayload, null, 2)}</pre>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 export default function AdminLogsPage() {
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
@@ -178,13 +224,16 @@ export default function AdminLogsPage() {
                       {open && (
                         <tr className="border-b border-line/60 bg-canvas/40">
                           <td colSpan={6} className="px-4 py-3">
-                            <pre className="overflow-x-auto rounded-lg border border-line bg-surface p-3 text-[11px] leading-4 text-muted">
+                            <pre className={JSON_BOX}>
                               {JSON.stringify(
                                 { before: log.before, after: log.after, metadata: log.metadata, ip: log.ip, userAgent: log.userAgent },
                                 null,
                                 2,
                               )}
                             </pre>
+                            {perfectpayEventIdOf(log.metadata) ? (
+                              <PerfectpayPayload eventId={perfectpayEventIdOf(log.metadata) as string} />
+                            ) : null}
                           </td>
                         </tr>
                       )}

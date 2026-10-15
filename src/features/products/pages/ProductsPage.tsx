@@ -25,7 +25,6 @@ import Popover from '../../../components/ui/Popover.tsx'
 import Select from '../../../components/ui/Select.tsx'
 import Sheet from '../../../components/ui/Sheet.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
-import Slider from '../../../components/ui/Slider.tsx'
 import { productApi } from '../../../services/productApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { MARKETPLACES, MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
@@ -41,10 +40,10 @@ import SendProductModal from '../components/SendProductModal.tsx'
 // detalhes (Sheet) e "Salvar" (favorito). Preços em CENTAVOS (formatBRL ÷100).
 // ============================================================================
 
+// Comissões fora de escopo nesta plataforma → opções/ordenação por comissão omitidas.
 const SORT_OPTIONS = [
   { value: 'recent', label: 'Mais recentes' },
   { value: 'discount_desc', label: 'Maior desconto' },
-  { value: 'commission_desc', label: 'Maior comissão' },
   { value: 'price_asc', label: 'Menor preço' },
   { value: 'price_desc', label: 'Maior preço' },
 ] as const
@@ -112,20 +111,6 @@ function FilterFields(props: FilterFieldsProps) {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <div className="mb-1.5 flex items-center justify-between text-sm">
-            <span className="font-medium text-ink">Comissão mínima</span>
-            <span className="text-muted">{props.minCommission > 0 ? `${props.minCommission}%` : 'Sem mínimo'}</span>
-          </div>
-          <Slider
-            min={0}
-            max={100}
-            step={1}
-            value={props.minCommission}
-            aria-label="Comissão mínima"
-            onChange={props.onCommission}
-          />
-        </div>
         <Select
           aria-label="Ordenar por"
           className="h-11 self-end"
@@ -461,13 +446,6 @@ export default function ProductsPage() {
                       <s className="text-[11px] text-muted">{formatBRL(product.originalPrice)}</s>
                     )}
                   </div>
-                  {product.commissionPercent !== null && (
-                    <p className="mt-1 text-xs text-muted">
-                      Comissão <b className="text-primary">{product.commissionPercent}%</b>
-                      {product.commissionValue !== null ? ` (${formatBRL(product.commissionValue)})` : ''}
-                    </p>
-                  )}
-
                   <div className="mt-auto grid grid-cols-[1fr_auto_auto] gap-2 pt-3">
                     <Button className="min-w-0 px-2" disabled={!available} onClick={() => setSendTarget(product)}>
                       <Send className="size-4" aria-hidden />
@@ -545,14 +523,6 @@ export default function ProductsPage() {
               <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-2 px-3 py-2">
                 <dt className="text-muted">Plataforma</dt>
                 <dd className="font-medium text-ink">{MARKETPLACE_LABELS[detail.marketplace]}</dd>
-              </div>
-              <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-2 px-3 py-2">
-                <dt className="text-muted">Comissão</dt>
-                <dd className="font-medium text-ink">
-                  {detail.commissionPercent !== null
-                    ? `${detail.commissionPercent}%${detail.commissionValue !== null ? ` (${formatBRL(detail.commissionValue)})` : ''}`
-                    : 'Não informada'}
-                </dd>
               </div>
               <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-2 px-3 py-2">
                 <dt className="text-muted">Disponibilidade</dt>

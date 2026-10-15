@@ -15,6 +15,7 @@ import type {
   IAdminUserListParams,
   IAuditLogList,
   IAuditLogParams,
+  IPerfectpayEvent,
   IEmailTemplate,
   IDecodoUsage,
   IScrapeProxyUsage,
@@ -63,6 +64,14 @@ export const adminApi = {
     const serialized = query.toString()
     const response = await apiClient.get<ApiSuccess<IAuditLogList>>(`/admin/audit-logs${serialized ? `?${serialized}` : ''}`)
     return response.data.data
+  },
+
+  // PAYLOAD COMPLETO (entrada crua) de um evento PerfectPay — diagnóstico (admin-only).
+  async getPerfectpayEvent(perfectpayEventId: string): Promise<IPerfectpayEvent> {
+    const response = await apiClient.get<ApiSuccess<{ event: IPerfectpayEvent }>>(
+      `/integrations/perfectpay/events/${encodeURIComponent(perfectpayEventId)}`,
+    )
+    return response.data.data.event
   },
 
   // E-mails — envio manual por template (admin-only).
