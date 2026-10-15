@@ -24,6 +24,7 @@ import {
 import type { AutoOfferWeekday, IAutoOffer, IAutoOfferFound, OfferCriterion } from '../../../types/autoOffer.ts'
 import { categoryLabel, composeFormValidationError, labelForMarketplace, labelForWeekday, toggleInList } from '../helpers.ts'
 import ChipGroup from '../components/ChipGroup.tsx'
+import MultiSelect from '../../../components/ui/MultiSelect.tsx'
 import OfferPreview from '../components/OfferPreview.tsx'
 import AutoOfferRow, { AutoOfferList } from '../components/AutoOfferRow.tsx'
 
@@ -373,12 +374,14 @@ export default function AutoOffersPage() {
           {accountGroups.length === 0 ? (
             <p className="text-sm text-muted">Nenhum grupo nesta conta. Sincronize em "Meus grupos".</p>
           ) : (
-            <ChipGroup
-              options={accountGroups.map((group) => group.groupId)}
+            <MultiSelect
+              label="Grupos de destino"
+              options={accountGroups.map((group) => ({ value: group.groupId, label: group.name }))}
               selected={groupIds}
-              onToggle={(value) => setGroupIds(toggleInList(groupIds, value))}
-              getLabel={(id) => accountGroups.find((group) => group.groupId === id)?.name ?? id}
-              testId="chips-groups"
+              onChange={setGroupIds}
+              placeholder="Selecione os grupos…"
+              searchPlaceholder="Buscar grupo…"
+              testId="multiselect-groups"
             />
           )}
           <p className="mt-1 text-xs text-muted">Os grupos escolhidos aqui recebem as ofertas mesmo sem "Enviar Ofertas" ativo.</p>
