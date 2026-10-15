@@ -4,11 +4,6 @@ import { CheckCircle2, ExternalLink, Play, Search } from 'lucide-react'
 
 import Button from '../../../components/ui/Button.tsx'
 
-// ============================================================================
-// Tutoriais — videoaulas reais (HostVSL e YouTube) organizadas em playlist com progresso.
-// Port do mock: FRONTEND-MOCK/src/features/platform/tutorials-page.tsx
-// ============================================================================
-
 interface Step {
   title: string
   links?: { label: string; url?: string }[]
@@ -162,14 +157,13 @@ export default function TutorialsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl">
-      <header className="px-1 pt-6 sm:px-3 sm:pt-7">
+    <div>
+      <header>
         <h1 className="text-2xl font-bold text-ink sm:text-3xl">Tutoriais</h1>
         <p className="mt-1.5 max-w-2xl text-sm text-muted">Aprenda a usar a Vupia passo a passo.</p>
       </header>
 
-      <div className="grid gap-5 py-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        {/* Player */}
+      <div className="grid gap-5 pt-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section className="min-w-0">
           <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
             {activeYoutube ? (
@@ -202,7 +196,6 @@ export default function TutorialsPage() {
             )}
           </div>
 
-          {/* Detalhes da aula ativa */}
           <div className="min-w-0">
             <p className="mt-5 text-xs font-bold uppercase tracking-wide text-primary">
               Aula {String(active.id).padStart(2, '0')} · {active.duration}
@@ -257,7 +250,6 @@ export default function TutorialsPage() {
           </div>
         </section>
 
-        {/* Playlist */}
         <aside className="flex min-w-0 flex-col rounded-lg border border-line bg-surface p-4 sm:p-5 lg:h-0 lg:min-h-full">
           <div className="flex items-baseline justify-between gap-2">
             <p className="text-base font-bold text-ink">
