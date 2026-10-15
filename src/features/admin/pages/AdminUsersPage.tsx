@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Ban, ChevronLeft, ChevronRight, CreditCard, Eye, Plus, RotateCcw, Search, UserCog, UserX } from 'lucide-react'
+import { Ban, ChevronLeft, ChevronRight, CreditCard, Eye, Pencil, Plus, RotateCcw, Search, UserCog, UserX } from 'lucide-react'
 
 import AlertDialog from '../../../components/ui/AlertDialog.tsx'
 import Badge from '../../../components/ui/Badge.tsx'
@@ -81,6 +81,8 @@ export default function AdminUsersPage() {
   const [paymentTarget, setPaymentTarget] = useState<IUser | null>(null)
   const [paymentValue, setPaymentValue] = useState('active')
   const [detailTarget, setDetailTarget] = useState<IUser | null>(null)
+  const [editTarget, setEditTarget] = useState<IUser | null>(null)
+  const [editForm, setEditForm] = useState({ name: '', lastName: '', email: '', password: '' })
   const [confirm, setConfirm] = useState<{ kind: ConfirmKind; user: IUser } | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false)
@@ -167,6 +169,17 @@ export default function AdminUsersPage() {
       invalidate()
       setCreateOpen(false)
       toast.success('Usuário criado.')
+    },
+    onError,
+  })
+
+  const saveProfile = useMutation({
+    mutationFn: ({ email, input }: { email: string; input: { name: string; lastName: string; email: string; password?: string } }) =>
+      adminApi.updateUser(email, input),
+    onSuccess: () => {
+      invalidate()
+      setEditTarget(null)
+      toast.success('Dados do usuário atualizados.')
     },
     onError,
   })
@@ -261,6 +274,11 @@ export default function AdminUsersPage() {
   function openPayment(user: IUser) {
     setPaymentTarget(user)
     setPaymentValue(user.paymentStatus ?? 'active')
+  }
+
+  function openEdit(user: IUser) {
+    setEditTarget(user)
+    setEditForm({ name: user.name, lastName: user.lastName, email: user.email, password: '' })
   }
 
   function openCreate() {
@@ -470,6 +488,15 @@ export default function AdminUsersPage() {
                             onClick={() => setDetailTarget(user)}
                           >
                             <Eye className="size-4" aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            title="Editar dados"
+                            aria-label={`Editar dados de ${user.email}`}
+                            className="rounded-lg p-2 text-primary hover:bg-info"
+                            onClick={() => openEdit(user)}
+                          >
+                            <Pencil className="size-4" aria-hidden />
                           </button>
                           <button
                             type="button"
@@ -732,6 +759,69 @@ export default function AdminUsersPage() {
             </Button>
           </div>
         </div>
+      </Modal>
+
+      <Modal
+        open={editTarget !== null}
+        title="Editar dados do usuário"
+        description={editTarget ? editTarget.email : undefined}
+        onClose={() => setEditTarget(null)}
+      >
+        {editTarget && (
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (!editForm.name.trim() || !editForm.lastName.trim() || !editForm.email.trim()) {
+                toast.error('Nome, sobrenome e e-mail são obrigatórios.')
+                return
+              }
+              saveProfile.mutate({
+                email: editTarget.email,
+                input: {
+                  name: editForm.name.trim(),
+                  lastName: editForm.lastName.trim(),
+                  email: editForm.email.trim(),
+                  ...(editForm.password ? { password: editForm.password } : {}),
+                },
+              })
+            }}
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              <InputField
+                label="Nome"
+                value={editForm.name}
+                onChange={(event) => setEditForm((form) => ({ ...form, name: event.target.value }))}
+              />
+              <InputField
+                label="Sobrenome"
+                value={editForm.lastName}
+                onChange={(event) => setEditForm((form) => ({ ...form, lastName: event.target.value }))}
+              />
+            </div>
+            <InputField
+              label="E-mail"
+              type="email"
+              value={editForm.email}
+              onChange={(event) => setEditForm((form) => ({ ...form, email: event.target.value }))}
+            />
+            <InputField
+              label="Nova senha (opcional)"
+              type="password"
+              placeholder="Deixe em branco para manter a atual"
+              value={editForm.password}
+              onChange={(event) => setEditForm((form) => ({ ...form, password: event.target.value }))}
+            />
+            <div className="flex justify-end gap-2 border-t border-line pt-4">
+              <Button type="button" variant="ghost" onClick={() => setEditTarget(null)}>
+                Cancelar
+              </Button>
+              <Button type="submit" loading={saveProfile.isPending}>
+                Salvar
+              </Button>
+            </div>
+          </form>
+        )}
       </Modal>
 
       <Modal open={detailTarget !== null} title="Detalhes do usuário" onClose={() => setDetailTarget(null)}>

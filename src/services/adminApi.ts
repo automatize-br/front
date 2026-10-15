@@ -13,6 +13,9 @@ import type {
   IAdminUserCreate,
   IAdminUserList,
   IAdminUserListParams,
+  IAuditLogList,
+  IAuditLogParams,
+  IEmailTemplate,
   IDecodoUsage,
   IScrapeProxyUsage,
 } from '../types/admin.ts'
@@ -47,6 +50,44 @@ export const adminApi = {
     return response.data.data
   },
 
+  // Auditoria (logs) — admin-only. Busca + filtros + paginação.
+  async listAuditLogs(params: IAuditLogParams = {}): Promise<IAuditLogList> {
+    const query = new URLSearchParams()
+    if (params.page) query.set('page', String(params.page))
+    if (params.limit) query.set('limit', String(params.limit))
+    if (params.scope) query.set('scope', params.scope)
+    if (params.action) query.set('action', params.action)
+    if (params.severity) query.set('severity', params.severity)
+    if (params.search) query.set('search', params.search)
+    if (params.userId) query.set('userId', params.userId)
+    const serialized = query.toString()
+    const response = await apiClient.get<ApiSuccess<IAuditLogList>>(`/admin/audit-logs${serialized ? `?${serialized}` : ''}`)
+    return response.data.data
+  },
+
+  // E-mails — envio manual por template (admin-only).
+  async listEmailTemplates(): Promise<IEmailTemplate[]> {
+    const response = await apiClient.get<ApiSuccess<IEmailTemplate[]>>('/emails/catalog')
+    return response.data.data
+  },
+
+  async sendTemplatedEmail(input: {
+    to: string
+    templateKey: string
+    variables: Record<string, string>
+  }): Promise<{ success: boolean; message: string }> {
+    const response = await apiClient.post<{ success: boolean; message: string }>('/emails/send-templated', input)
+    return response.data
+  },
+
+  async previewEmail(templateKey: string, variables: Record<string, string>): Promise<{ html: string }> {
+    const response = await apiClient.post<ApiSuccess<{ html: string }>>(
+      `/emails/preview/${encodeURIComponent(templateKey)}`,
+      variables,
+    )
+    return response.data.data
+  },
+
   async getUser(email: string): Promise<IUser> {
     const response = await apiClient.get<ApiSuccess<IUser>>(`/admin/users/${byEmail(email)}`)
     return response.data.data
@@ -54,6 +95,15 @@ export const adminApi = {
 
   async createUser(input: IAdminUserCreate): Promise<IUser> {
     const response = await apiClient.post<ApiSuccess<IUser>>('/admin/users', input)
+    return response.data.data
+  },
+
+  // Edita perfil (nome/sobrenome/e-mail/senha) — admin.
+  async updateUser(
+    email: string,
+    input: { name?: string; lastName?: string; email?: string; password?: string },
+  ): Promise<IUser> {
+    const response = await apiClient.put<ApiSuccess<IUser>>(`/admin/users/${byEmail(email)}`, input)
     return response.data.data
   },
 
