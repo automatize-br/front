@@ -10,12 +10,6 @@ import { messageApi, templateApi } from '../../../services/messageApi.ts'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 
-// ============================================================================
-// BatchDispatchModal — envio de VÁRIAS ofertas de uma vez.
-//   • Destino: todos os grupos ativos OU grupos escolhidos.
-//   • Quando:  Agora · Horário marcado · Aleatório (06:00–18:00).
-// ============================================================================
-
 type TargetMode = 'all' | 'selected'
 type WhenMode = 'now' | 'scheduled' | 'random'
 
@@ -29,13 +23,17 @@ function minLocalDateTime(): string {
   return date.toISOString().slice(0, 16)
 }
 
-/** Ainda há janela útil hoje (06:00–18:00, Brasília)? Senão força "Amanhã". */
-function canDispatchToday(): boolean {
+function canDispatchToday(windowTo: string): boolean {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).formatToParts(new Date())
   const get = (type: string): number => Number(parts.find((part) => part.type === type)?.value ?? '0')
-  return get('hour') * 60 + get('minute') + 2 <= 17 * 60 + 59
+  return get('hour') * 60 + get('minute') + 2 <= toMinutes(windowTo) - 1
+}
+
+function toMinutes(time: string): number {
+  const [hours, minutes] = time.split(':').map(Number)
+  return (hours ?? 0) * 60 + (minutes ?? 0)
 }
 
 function formatTimeInSp(iso: string): string {
@@ -63,8 +61,11 @@ export default function BatchDispatchModal({
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([])
   const [when, setWhen] = useState<WhenMode>('now')
   const [scheduleAt, setScheduleAt] = useState('')
-  // Recalcula a cada render (o modal pode cruzar as 18h aberto)
-  const canToday = canDispatchToday()
+  const [windowFrom, setWindowFrom] = useState('06:00')
+  const [windowTo, setWindowTo] = useState('18:00')
+  const validWindow = /^\d{2}:\d{2}$/.test(windowFrom) && /^\d{2}:\d{2}$/.test(windowTo) && windowFrom < windowTo
+  // Recalcula a cada render (o modal pode cruzar o fim da janela aberto)
+  const canToday = canDispatchToday(validWindow ? windowTo : '18:00')
   const [day, setDay] = useState<'today' | 'tomorrow'>(canToday ? 'today' : 'tomorrow')
   // Se "hoje" saiu da janela com o modal aberto, o efetivo vira "Amanhã"
   const effectiveDay = day === 'today' && !canToday ? 'tomorrow' : day
@@ -95,11 +96,13 @@ export default function BatchDispatchModal({
   const noTarget = mode === 'selected' && selectedGroupIds.length === 0
   const overLimit = mode === 'selected' && sendingLimit !== null && selectedGroupIds.length > sendingLimit
   const missingSchedule = when === 'scheduled' && !scheduleAt
-  const blocked = noTarget || overLimit || missingSchedule
+  const invalidWindow = when === 'random' && !validWindow
+  const blocked = noTarget || overLimit || missingSchedule || invalidWindow
 
-  // Prévia (dry-run): horários previstos. No modo aleatório devolve a seed.
   const previewEnabled =
-    Boolean(effectiveAccount) && productIds.length > 0 && (when === 'random' || (when === 'scheduled' && Boolean(scheduleAt)))
+    Boolean(effectiveAccount) &&
+    productIds.length > 0 &&
+    ((when === 'random' && validWindow) || (when === 'scheduled' && Boolean(scheduleAt)))
   const { data: preview } = useQuery({
     queryKey: [
       'batch-preview',
@@ -110,6 +113,8 @@ export default function BatchDispatchModal({
       when,
       scheduleAt,
       effectiveDay,
+      windowFrom,
+      windowTo,
     ],
     queryFn: () =>
       messageApi.previewBatch({
@@ -120,7 +125,7 @@ export default function BatchDispatchModal({
         mode: when,
         ...(when === 'scheduled' ? { scheduledAt: new Date(scheduleAt).toISOString() } : {}),
         ...(when === 'random'
-          ? { day: dayKeyFromOffset(effectiveDay === 'today' ? 0 : 1), seed }
+          ? { day: dayKeyFromOffset(effectiveDay === 'today' ? 0 : 1), seed, windowFrom, windowTo }
           : {}),
       }),
     enabled: previewEnabled,
@@ -140,6 +145,8 @@ export default function BatchDispatchModal({
           ? {
               day: dayKeyFromOffset(effectiveDay === 'today' ? 0 : 1),
               seed,
+              windowFrom,
+              windowTo,
               ...(typeof preview?.windowStart === 'number' ? { windowStart: preview.windowStart } : {}),
             }
           : {}),
@@ -226,7 +233,6 @@ export default function BatchDispatchModal({
             </div>
           </div>
 
-          {/* Quando */}
           <div className="rounded-lg border border-line p-4">
             <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
               <CalendarClock className="size-4 text-primary" aria-hidden />
@@ -267,7 +273,7 @@ export default function BatchDispatchModal({
             ) : null}
 
             {when === 'random' ? (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 flex flex-wrap items-center gap-2">
                 {(['today', 'tomorrow'] as const).map((option) => {
                   const disabled = option === 'today' && !canToday
                   return (
@@ -285,6 +291,28 @@ export default function BatchDispatchModal({
                     </button>
                   )
                 })}
+                <div className="flex items-center gap-2 sm:ml-auto">
+                  <label className="flex items-center gap-1.5 text-sm text-muted" htmlFor="bd-window-from">
+                    De
+                    <input
+                      id="bd-window-from"
+                      type="time"
+                      value={windowFrom}
+                      onChange={(event) => setWindowFrom(event.target.value)}
+                      className="h-9 rounded-lg border border-line-strong bg-surface px-2 text-sm text-ink focus:border-primary focus:outline-none"
+                    />
+                  </label>
+                  <label className="flex items-center gap-1.5 text-sm text-muted" htmlFor="bd-window-to">
+                    Até
+                    <input
+                      id="bd-window-to"
+                      type="time"
+                      value={windowTo}
+                      onChange={(event) => setWindowTo(event.target.value)}
+                      className="h-9 rounded-lg border border-line-strong bg-surface px-2 text-sm text-ink focus:border-primary focus:outline-none"
+                    />
+                  </label>
+                </div>
               </div>
             ) : null}
 
@@ -294,7 +322,7 @@ export default function BatchDispatchModal({
                 ? 'As ofertas serão disparadas imediatamente.'
                 : when === 'scheduled'
                   ? 'Todas as ofertas serão enviadas no horário marcado (Brasília).'
-                  : 'Cada oferta recebe um horário sorteado entre 06:00 e 18:00 (Brasília).'}
+                  : `Cada oferta recebe um horário sorteado entre ${windowFrom || '--:--'} e ${windowTo || '--:--'} (Brasília).`}
             </p>
           </div>
 
@@ -312,7 +340,6 @@ export default function BatchDispatchModal({
             </div>
           ) : null}
 
-          {/* Destino */}
           <div className="rounded-lg border border-line p-4">
             <h3 className="text-sm font-bold text-ink">Enviar para</h3>
             <div role="radiogroup" aria-label="Enviar para" className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -352,6 +379,11 @@ export default function BatchDispatchModal({
           {overLimit ? (
             <p aria-live="polite" className="rounded-lg bg-warning/10 px-3 py-2 text-[11px] font-medium text-warning">
               Você selecionou {selectedGroupIds.length} grupos, mas seu plano envia até {sendingLimit}. Reduza a seleção.
+            </p>
+          ) : null}
+          {invalidWindow ? (
+            <p aria-live="polite" className="rounded-lg bg-warning/10 px-3 py-2 text-[11px] font-medium text-warning">
+              O horário "De" precisa ser antes do "Até".
             </p>
           ) : null}
           {missingSchedule ? (

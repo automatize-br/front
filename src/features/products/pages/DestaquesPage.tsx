@@ -15,11 +15,6 @@ import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 import type { Marketplace, MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
 
-// ============================================================================
-// Ofertas da Loja — busca anúncios nas plataformas com API oficial
-// (Shopee/AliExpress/Amazon). Ações: copiar link, salvar no catálogo e enviar.
-// ============================================================================
-
 const QUICK_TERMS = ['fone de ouvido', 'smartwatch', 'air fryer', 'tênis', 'perfume']
 
 const DEFAULT_BROWSE_URLS: Partial<Record<Marketplace, string>> = {
@@ -116,7 +111,7 @@ export default function DestaquesPage() {
       <div>
         <h1 className="text-2xl font-bold text-ink">Ofertas da Loja</h1>
         <p className="mt-1 text-sm text-muted">
-          Encontre anúncios nas suas plataformas e salve/enviar direto para os grupos. O link sai com a sua afiliação.
+          Cole o link de uma loja do Mercado Livre, Amazon ou AliExpress e os produtos dela.
         </p>
       </div>
 
