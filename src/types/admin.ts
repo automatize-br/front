@@ -195,3 +195,44 @@ export interface IDecodoUsage {
   ratePerGb: number
 }
 
+
+// --- Auditoria (logs) --------------------------------------------------------
+export interface IAuditLog {
+  auditLogId: string
+  scope: string
+  action: string
+  severity: string
+  userId: string | null
+  actor: string | null
+  before: unknown
+  after: unknown
+  metadata: unknown
+  ip: string | null
+  userAgent: string | null
+  createdAt: string
+}
+
+export interface IAuditLogList {
+  items: IAuditLog[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+}
+
+export interface IAuditLogParams {
+  page?: number
+  limit?: number
+  scope?: string
+  action?: string
+  severity?: string
+  search?: string
+  userId?: string
+}
+
+// --- E-mails (envio manual por templates) -----------------------------------
+export interface IEmailTemplate {
+  key: string
+  subject: string
+  vars: string[]
+}
