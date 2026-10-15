@@ -1,11 +1,16 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 import { Check, ChevronDown, Search } from 'lucide-react'
 
 // ============================================================================
 // MultiSelect — dropdown que permite selecionar VÁRIOS itens (com busca e
 // "selecionar todos/limpar"). Substitui a parede de chips quando a lista é
 // grande (ex.: grupos de destino). Fecha ao clicar fora.
+//
+// Acessibilidade (teclado): o gatilho abre com Enter/Espaço/↓; com o painel
+// aberto, a busca recebe o foco e navega-se com ↑/↓/Home/End, Enter/Espaço
+// alterna a opção ativa e Escape fecha. Opções têm `role=option` +
+// `aria-selected` e são referenciadas por `aria-activedescendant`.
 // ============================================================================
 
 export interface MultiSelectOption {
@@ -44,7 +49,10 @@ export default function MultiSelect({
 }) {
   const [open, setOpen] = useState(false)
   const [term, setTerm] = useState('')
+  const [active, setActive] = useState(0)
   const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
   const listId = useId()
 
   const selectedSet = useMemo(() => new Set(selected), [selected])
@@ -62,10 +70,59 @@ export default function MultiSelect({
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [open])
 
+  useEffect(() => {
+    if (!open) return
+    listRef.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView?.({ block: 'nearest' })
+  }, [active, open])
+
   function toggleValue(value: string): void {
     onChange(selectedSet.has(value) ? selected.filter((item) => item !== value) : [...selected, value])
   }
 
+  function openPanel(): void {
+    setTerm('')
+    setActive(Math.max(0, options.findIndex((option) => selectedSet.has(option.value))))
+    setOpen(true)
+  }
+
+  function closePanel(): void {
+    setOpen(false)
+    triggerRef.current?.focus()
+  }
+
+  function onTriggerKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
+    if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      openPanel()
+    } else if (event.key === 'Escape') {
+      setOpen(false)
+    }
+  }
+
+  function onSearchKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      setActive((index) => Math.min(index + 1, filtered.length - 1))
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      setActive((index) => Math.max(index - 1, 0))
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      setActive(0)
+    } else if (event.key === 'End') {
+      event.preventDefault()
+      setActive(Math.max(0, filtered.length - 1))
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      const option = filtered[active]
+      if (option) toggleValue(option.value)
+    } else if (event.key === 'Escape') {
+      event.preventDefault()
+      closePanel()
+    }
+  }
+
+  const activeId = open && filtered[active] ? `${listId}-${active}` : undefined
   const selectedLabels = options.filter((option) => selectedSet.has(option.value)).map((option) => option.label)
   const summary =
     selected.length === 0
@@ -77,14 +134,14 @@ export default function MultiSelect({
   return (
     <div ref={rootRef} className={`relative w-full ${className}`} data-testid={testId}>
       <button
+        ref={triggerRef}
         type="button"
         aria-label={label}
         aria-haspopup="listbox"
         aria-expanded={open}
-        onClick={() => {
-          setTerm('')
-          setOpen((value) => !value)
-        }}
+        aria-controls={listId}
+        onClick={() => (open ? setOpen(false) : openPanel())}
+        onKeyDown={onTriggerKeyDown}
         className={`flex min-h-11 w-full items-center gap-2 rounded-lg border bg-surface px-3 py-2 text-left text-sm text-ink transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 ${
           open ? 'border-primary' : 'border-line-strong'
         }`}
@@ -100,10 +157,18 @@ export default function MultiSelect({
             <input
               autoFocus
               type="text"
+              role="combobox"
               aria-label={searchPlaceholder}
+              aria-expanded="true"
+              aria-controls={listId}
+              aria-activedescendant={activeId}
               placeholder={searchPlaceholder}
               value={term}
-              onChange={(event) => setTerm(event.target.value)}
+              onChange={(event) => {
+                setTerm(event.target.value)
+                setActive(0)
+              }}
+              onKeyDown={onSearchKeyDown}
               className="h-9 w-full rounded-md border border-line-strong bg-surface pl-8 pr-2 text-sm text-ink placeholder:text-muted/70 focus:border-primary focus:outline-none"
             />
           </div>
@@ -115,26 +180,33 @@ export default function MultiSelect({
               Limpar
             </button>
           </div>
-          <ul id={listId} role="listbox" aria-multiselectable="true" aria-label={label} className="max-h-72 overflow-y-auto p-1">
+          <ul ref={listRef} id={listId} role="listbox" aria-multiselectable="true" aria-label={label} className="max-h-72 overflow-y-auto p-1">
             {filtered.length === 0 ? (
-              <li className="px-3 py-2 text-sm text-muted">{emptyMessage}</li>
+              <li role="presentation" className="px-3 py-2 text-sm text-muted">
+                {emptyMessage}
+              </li>
             ) : (
-              filtered.map((option) => {
-                const active = selectedSet.has(option.value)
+              filtered.map((option, index) => {
+                const isSelected = selectedSet.has(option.value)
                 return (
                   <li
                     key={option.value}
+                    id={`${listId}-${index}`}
+                    data-index={index}
                     role="option"
-                    aria-selected={active}
+                    aria-selected={isSelected}
+                    onPointerEnter={() => setActive(index)}
                     onClick={() => toggleValue(option.value)}
-                    className="flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-ink hover:bg-hover"
+                    className={`flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-ink ${
+                      index === active ? 'bg-hover' : ''
+                    }`}
                   >
                     <span
                       className={`flex size-4 shrink-0 items-center justify-center rounded border ${
-                        active ? 'border-primary bg-primary text-white' : 'border-line-strong'
+                        isSelected ? 'border-primary bg-primary text-white' : 'border-line-strong'
                       }`}
                     >
-                      {active ? <Check className="size-3" aria-hidden /> : null}
+                      {isSelected ? <Check className="size-3" aria-hidden /> : null}
                     </span>
                     {option.icon}
                     <span className="min-w-0 flex-1">
