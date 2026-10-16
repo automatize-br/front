@@ -49,9 +49,9 @@ interface DispatchForm {
 
 const AVOID_REPEAT_OPTIONS = [
   { value: '', label: 'Desligado (evita só 6h)' },
-  { value: '1', label: '1 dia' },
+  { value: '1', label: '24 horas (1 dia)' },
   { value: '7', label: '7 dias' },
-  { value: '30', label: '30 dias (recomendado)' },
+  { value: '30', label: '30 dias' },
 ]
 
 function fromRule(rule: IAutomationRule): DispatchForm {
@@ -66,9 +66,9 @@ function fromRule(rule: IAutomationRule): DispatchForm {
     minProductsPerExecution: String(rule.minProductsPerExecution),
     maxProductsPerExecution: String(rule.maxProductsPerExecution),
     distribution,
-    // Sem valor gravado → assume o RECOMENDADO (30 dias): evita a repetição da
-    // mesma oferta no mesmo grupo. Salvar aplica; pode desligar/alterar.
-    avoidRepeatDays: rule.schedule?.avoidRepeatDays ? String(rule.schedule.avoidRepeatDays) : '30',
+    // Sem valor gravado → assume 24h (1 dia): evita a mesma oferta no mesmo grupo
+    // no mesmo dia/ciclos próximos. Salvar aplica; pode desligar/alterar.
+    avoidRepeatDays: rule.schedule?.avoidRepeatDays ? String(rule.schedule.avoidRepeatDays) : '1',
     templateId: rule.templateId ?? '',
     useAi: rule.useAi,
   }
