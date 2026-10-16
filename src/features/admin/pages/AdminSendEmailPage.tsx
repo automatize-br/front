@@ -42,7 +42,7 @@ export default function AdminSendEmailPage() {
   }
 
   const preview = useMutation({
-    mutationFn: () => adminApi.previewEmail(templateKey, vars),
+    mutationFn: () => adminApi.previewEmail(templateKey, vars, to.trim() || undefined),
     onSuccess: (data) => setPreviewHtml(withAppendText(data.html)),
     onError: (error) => toast.error(toApiError(error).message),
   })
