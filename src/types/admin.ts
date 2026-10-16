@@ -254,4 +254,6 @@ export interface IEmailTemplate {
   key: string
   subject: string
   vars: string[]
+  /** Variáveis que o SISTEMA preenche sozinho no envio (nome, e-mail, link…). */
+  autoVars?: string[]
 }

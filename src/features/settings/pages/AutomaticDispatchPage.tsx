@@ -6,6 +6,7 @@ import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import InputField from '../../../components/ui/Input.tsx'
+import Select from '../../../components/ui/Select.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
 import { automationApi } from '../../../services/automationApi.ts'
 import { templateApi } from '../../../services/messageApi.ts'
@@ -40,9 +41,17 @@ interface DispatchForm {
   minProductsPerExecution: string
   maxProductsPerExecution: string
   distribution: Record<Marketplace, string>
+  // '' = desligado (padrão 6h) · '1' | '7' | '30' dias (por produto×grupo)
+  avoidRepeatDays: string
   templateId: string
   useAi: boolean
 }
+
+const AVOID_REPEAT_OPTIONS = [
+  { value: '1', label: '24 horas (1 dia)' },
+  { value: '7', label: '7 dias' },
+  { value: '30', label: '30 dias' },
+]
 
 function fromRule(rule: IAutomationRule): DispatchForm {
   const distribution = {} as Record<Marketplace, string>
@@ -56,6 +65,9 @@ function fromRule(rule: IAutomationRule): DispatchForm {
     minProductsPerExecution: String(rule.minProductsPerExecution),
     maxProductsPerExecution: String(rule.maxProductsPerExecution),
     distribution,
+    // Sem valor gravado → assume 24h (1 dia): evita a mesma oferta no mesmo grupo
+    // no mesmo dia/ciclos próximos. Salvar aplica; pode desligar/alterar.
+    avoidRepeatDays: rule.schedule?.avoidRepeatDays ? String(rule.schedule.avoidRepeatDays) : '1',
     templateId: rule.templateId ?? '',
     useAi: rule.useAi,
   }
@@ -93,6 +105,8 @@ function toPayload(form: DispatchForm): IAutomationRulePatch {
     minProductsPerExecution: Number(form.minProductsPerExecution),
     maxProductsPerExecution: Number(form.maxProductsPerExecution),
     marketplaceDistribution: distribution,
+    // null = desliga (volta ao padrão de 6h). A API aceita null e grava.
+    schedule: { avoidRepeatDays: form.avoidRepeatDays ? (Number(form.avoidRepeatDays) as 1 | 7 | 30) : null },
     templateId: form.templateId || null,
     useAi: form.useAi,
   }
@@ -288,6 +302,20 @@ export default function AutomaticDispatchPage() {
             </div>
 
             <div>
+              <label className="mb-1.5 block text-sm font-medium text-ink">Evitar repetidos</label>
+              <Select
+                aria-label="Evitar repetidos"
+                className="h-11"
+                value={form.avoidRepeatDays}
+                onChange={(e) => setForm({ ...form, avoidRepeatDays: e.target.value })}
+                options={AVOID_REPEAT_OPTIONS}
+              />
+              <p className="mt-1 text-xs text-muted">
+                Depois de disparada, a oferta não volta ao MESMO grupo por este período (mínimo 24h).
+              </p>
+            </div>
+
+            <div>
               <div className="mb-2 flex items-center justify-between">
                 <label className="text-sm font-medium text-ink">Distribuição por plataforma (%)</label>
                 <Badge variant={sumOk ? 'success' : 'danger'}>
@@ -371,7 +399,10 @@ export default function AutomaticDispatchPage() {
             </div>
             <ul className="space-y-2 text-xs leading-relaxed text-muted">
               <li>1. Dentro da janela (início–fim, no seu fuso), um ciclo é disparado a cada intervalo sorteado.</li>
-              <li>2. Os produtos são escolhidos pela distribuição das plataformas, sem repetir os últimos 6h.</li>
+              <li>
+                2. Os produtos são escolhidos pela distribuição das plataformas. Depois de disparada, a mesma oferta
+                não volta ao mesmo grupo pela carência de <b>Evitar repetidos</b>.
+              </li>
               <li>3. Os envios são agendados com intervalos entre o mínimo e o máximo configurados.</li>
               <li>4. O robô (a cada 15 min) despacha o que estiver na hora e marca como realizado.</li>
               <li>5. Cada ciclo vira uma execução auditada — produtos, grupos e resultado.</li>

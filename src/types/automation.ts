@@ -34,7 +34,8 @@ export interface IAutomationSchedule {
   dailyPerGroup?: number
   startDate?: string | null
   endDate?: string | null
-  avoidRepeatDays?: 1 | 7 | 30
+  // Carência por produto×grupo (dias). null/ausente = padrão (6h).
+  avoidRepeatDays?: 1 | 7 | 30 | null
 }
 
 export const AUTOMATION_EXECUTION_STATUSES = ['RUNNING', 'COMPLETED', 'PARTIAL', 'FAILED', 'SKIPPED'] as const
