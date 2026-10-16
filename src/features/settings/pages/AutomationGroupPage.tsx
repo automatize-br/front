@@ -6,6 +6,7 @@ import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
+import Select from '../../../components/ui/Select.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
 import { automationApi } from '../../../services/automationApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
@@ -165,41 +166,35 @@ export default function AutomationGroupPage() {
                 <label htmlFor="automation-account" className="mb-1.5 block text-sm font-medium text-ink">
                   Conta WhatsApp
                 </label>
-                <select
+                <Select
                   id="automation-account"
+                  className="w-full"
                   value={form.accountId ?? ''}
-                  onChange={(event) => setForm((current) => ({ ...current, accountId: event.target.value, groupId: '' }))}
-                  className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                >
-                  <option value="" disabled>
-                    Selecione a conta
-                  </option>
-                  {connected.map((account) => (
-                    <option key={account.whatsappAccountId} value={account.whatsappAccountId}>
-                      {account.displayName ?? account.instanceName}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => setForm((current) => ({ ...current, accountId: value, groupId: '' }))}
+                  placeholder="Selecione a conta"
+                  options={connected.map((account) => ({
+                    value: account.whatsappAccountId,
+                    label: account.displayName ?? account.instanceName,
+                  }))}
+                />
               </div>
 
               <div>
                 <label htmlFor="automation-group" className="mb-1.5 block text-sm font-medium text-ink">
                   Grupo
                 </label>
-                <select
+                <Select
                   id="automation-group"
+                  className="w-full"
                   value={form.groupId}
-                  onChange={(event) => setForm((current) => ({ ...current, groupId: event.target.value }))}
+                  onChange={(value) => setForm((current) => ({ ...current, groupId: value }))}
                   disabled={!form.accountId || groupsQuery.isLoading}
-                  className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-60"
-                >
-                  <option value="">{groupsQuery.isLoading ? 'Carregando grupos…' : 'Selecione o grupo'}</option>
-                  {groups.map((group) => (
-                    <option key={group.groupId} value={group.groupId}>
-                      {group.name} ({group.participantCount} participantes)
-                    </option>
-                  ))}
-                </select>
+                  placeholder={groupsQuery.isLoading ? 'Carregando grupos…' : 'Selecione o grupo'}
+                  options={groups.map((group) => ({
+                    value: group.groupId,
+                    label: `${group.name} (${group.participantCount} participantes)`,
+                  }))}
+                />
                 <p className="mt-1.5 text-xs text-muted">
                   O robô só responde comandos vindos deste grupo.{' '}
                   {groups.length > 0 ? `${groups.length} grupo(s) na conta.` : ''}

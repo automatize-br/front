@@ -10,6 +10,7 @@ import Card from '../../../components/ui/Card.tsx'
 import EmptyState from '../../../components/ui/EmptyState.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
+import Select from '../../../components/ui/Select.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
 import Table, { tableCellClass, tableHeadClass, tableRowClass } from '../../../components/ui/Table.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
@@ -224,19 +225,16 @@ export default function AdminScrapeRoutesPage() {
           <label htmlFor="scrape-filter" className="text-xs font-medium text-muted">
             Plataforma
           </label>
-          <select
+          <Select
             id="scrape-filter"
-            className="h-10 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+            className="w-48"
             value={filter}
-            onChange={(event) => setFilter(event.target.value as Marketplace | '')}
-          >
-            <option value="">Todas</option>
-            {MARKETPLACES.map((marketplace) => (
-              <option key={marketplace} value={marketplace}>
-                {MARKETPLACE_LABELS[marketplace]}
-              </option>
-            ))}
-          </select>
+            onChange={(value) => setFilter(value as Marketplace | '')}
+            options={[
+              { value: '', label: 'Todas' },
+              ...MARKETPLACES.map((marketplace) => ({ value: marketplace, label: MARKETPLACE_LABELS[marketplace] })),
+            ]}
+          />
         </div>
 
         {isLoading ? (
@@ -365,18 +363,13 @@ export default function AdminScrapeRoutesPage() {
               <label htmlFor="scrape-marketplace" className="mb-1.5 block text-sm font-medium text-ink">
                 Plataforma
               </label>
-              <select
+              <Select
                 id="scrape-marketplace"
-                className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+                className="w-full"
                 value={form.marketplace}
-                onChange={(event) => setForm({ ...form, marketplace: event.target.value as Marketplace })}
-              >
-                {MARKETPLACES.map((marketplace) => (
-                  <option key={marketplace} value={marketplace}>
-                    {MARKETPLACE_LABELS[marketplace]}
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => setForm({ ...form, marketplace: value as Marketplace })}
+                options={MARKETPLACES.map((marketplace) => ({ value: marketplace, label: MARKETPLACE_LABELS[marketplace] }))}
+              />
             </div>
           )}
 

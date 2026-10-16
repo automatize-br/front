@@ -5,6 +5,7 @@ import { RefreshCw, Search, Users } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import InputField from '../../../components/ui/Input.tsx'
+import Select from '../../../components/ui/Select.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
@@ -139,36 +140,37 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
       {/* Filtros */}
       <Card className="flex flex-wrap items-end gap-3 p-4">
         {isSending && (
-          <select
-            className="h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+          <Select
             value={sendOffersFilter}
-            onChange={(event) => {
+            onChange={(value) => {
               setPage(1)
-              setSendOffersFilter(event.target.value)
+              setSendOffersFilter(value)
             }}
+            className="w-full sm:w-52"
             aria-label="Filtrar por status de envio"
-          >
-            <option value="">Todos os Status</option>
-            <option value="true">Enviar Ofertas</option>
-            <option value="false">Não Enviar Ofertas</option>
-          </select>
+            options={[
+              { value: '', label: 'Todos os Status' },
+              { value: 'true', label: 'Enviar Ofertas' },
+              { value: 'false', label: 'Não Enviar Ofertas' },
+            ]}
+          />
         )}
-        <select
-          className="h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+        <Select
           value={accountId}
-          onChange={(event) => {
+          onChange={(value) => {
             setPage(1)
-            setAccountId(event.target.value)
+            setAccountId(value)
           }}
+          className="w-full sm:w-52"
           aria-label="Filtrar por conta WhatsApp"
-        >
-          <option value="">Todas as Contas</option>
-          {(accounts ?? []).map((account) => (
-            <option key={account.whatsappAccountId} value={account.whatsappAccountId}>
-              {account.displayName || account.instanceName}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: '', label: 'Todas as Contas' },
+            ...(accounts ?? []).map((account) => ({
+              value: account.whatsappAccountId,
+              label: account.displayName || account.instanceName,
+            })),
+          ]}
+        />
         <div className="min-w-52 flex-1">
           <InputField
             placeholder="Buscar grupo..."

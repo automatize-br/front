@@ -269,18 +269,18 @@ export default function AutoOffersPage() {
             <Select
               label="Ofertas por categoria"
               value={String(offersPerCategory)}
-              onChange={(event) => {
+              onChange={(value) => {
                 resetPreview()
-                setOffersPerCategory(Number(event.target.value))
+                setOffersPerCategory(Number(value))
               }}
               options={[{ value: '2', label: '2' }, { value: '3', label: '3' }]}
             />
             <Select
               label="Priorizar"
               value={criterion}
-              onChange={(event) => {
+              onChange={(value) => {
                 resetPreview()
-                setCriterion(event.target.value as OfferCriterion)
+                setCriterion(value as OfferCriterion)
               }}
               options={OFFER_CRITERIA.map((value) => ({ value, label: OFFER_CRITERIA_LABELS[value] }))}
             />
@@ -410,8 +410,8 @@ export default function AutoOffersPage() {
           <Select
             label="Conta de envio"
             value={effectiveAccount}
-            onChange={(event) => {
-              setAccountId(event.target.value)
+            onChange={(value) => {
+              setAccountId(value)
               setGroupIds([])
             }}
             options={[
@@ -422,7 +422,7 @@ export default function AutoOffersPage() {
           <Select
             label="Template da mensagem (opcional)"
             value={templateId}
-            onChange={(event) => setTemplateId(event.target.value)}
+            onChange={(value) => setTemplateId(value)}
             options={[
               { value: '', label: 'Padrão da Vupia' },
               ...(templates ?? []).filter((template) => template.active).map((template) => ({ value: template.templateId, label: template.name })),

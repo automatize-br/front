@@ -193,11 +193,10 @@ export default function OffersPage() {
           />
           <Select
             aria-label="Ordenar por"
-            className="h-11"
             value={sort}
-            onChange={(event) => {
+            onChange={(value) => {
               setPage(1)
-              setSort(event.target.value as SortValue)
+              setSort(value as SortValue)
             }}
             options={SORT_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
           />

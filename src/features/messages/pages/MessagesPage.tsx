@@ -9,6 +9,7 @@ import Badge from '../../../components/ui/Badge.tsx'
 import DateTimeField from '../../../components/ui/DateTimeField.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
+import Select from '../../../components/ui/Select.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { productApi } from '../../../services/productApi.ts'
@@ -209,22 +210,20 @@ export default function MessagesPage() {
                 <a href="/whatsapp" className="font-semibold text-primary hover:underline">WhatsApp</a>.
               </p>
             ) : (
-              <select
-                className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+              <Select
+                className="w-full"
                 value={accountId}
-                onChange={(event) => {
-                  setAccountId(event.target.value)
+                onChange={(value) => {
+                  setAccountId(value)
                   setSelectedGroups([])
                 }}
                 aria-label="Conta WhatsApp"
-              >
-                <option value="">Selecione a conta...</option>
-                {connectedAccounts.map((account) => (
-                  <option key={account.whatsappAccountId} value={account.whatsappAccountId}>
-                    {account.displayName || account.instanceName} ({account.groupsCount} grupos)
-                  </option>
-                ))}
-              </select>
+                placeholder="Selecione a conta..."
+                options={connectedAccounts.map((account) => ({
+                  value: account.whatsappAccountId,
+                  label: `${account.displayName || account.instanceName} (${account.groupsCount} grupos)`,
+                }))}
+              />
             )}
           </Card>
 
@@ -310,20 +309,17 @@ export default function MessagesPage() {
                   <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="composer-template">
                     Template
                   </label>
-                  <select
+                  <Select
                     id="composer-template"
-                    className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+                    className="w-full"
                     value={templateId}
-                    onChange={(event) => setTemplateId(event.target.value)}
-                  >
-                    <option value="">Selecione...</option>
-                    {activeTemplates.map((template) => (
-                      <option key={template.templateId} value={template.templateId}>
-                        {template.name}
-                        {template.marketplace ? ` · ${MARKETPLACE_LABELS[template.marketplace]}` : ''}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(value) => setTemplateId(value)}
+                    placeholder="Selecione..."
+                    options={activeTemplates.map((template) => ({
+                      value: template.templateId,
+                      label: `${template.name}${template.marketplace ? ` · ${MARKETPLACE_LABELS[template.marketplace]}` : ''}`,
+                    }))}
+                  />
                   {activeTemplates.length === 0 && (
                     <p className="mt-1.5 text-xs text-muted">
                       Crie templates em{' '}
@@ -364,19 +360,17 @@ export default function MessagesPage() {
                   <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="composer-product">
                     Produto
                   </label>
-                  <select
+                  <Select
                     id="composer-product"
-                    className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+                    className="w-full"
                     value={productId}
-                    onChange={(event) => setProductId(event.target.value)}
-                  >
-                    <option value="">Selecione...</option>
-                    {(productsData?.items ?? []).map((product) => (
-                      <option key={product.productId} value={product.productId}>
-                        {product.title} · {MARKETPLACE_LABELS[product.marketplace]}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(value) => setProductId(value)}
+                    placeholder="Selecione..."
+                    options={(productsData?.items ?? []).map((product) => ({
+                      value: product.productId,
+                      label: `${product.title} · ${MARKETPLACE_LABELS[product.marketplace]}`,
+                    }))}
+                  />
                 </div>
               </div>
             ) : (
