@@ -143,21 +143,19 @@ export default function AdminLogsPage() {
         </div>
         <Select
           aria-label="Filtrar por escopo"
-          className="h-11"
           value={scope}
-          onChange={(event) => {
+          onChange={(value) => {
             setPage(1)
-            setScope(event.target.value)
+            setScope(value)
           }}
           options={SCOPE_OPTIONS}
         />
         <Select
           aria-label="Filtrar por severidade"
-          className="h-11"
           value={severity}
-          onChange={(event) => {
+          onChange={(value) => {
             setPage(1)
-            setSeverity(event.target.value)
+            setSeverity(value)
           }}
           options={SEVERITY_OPTIONS}
         />

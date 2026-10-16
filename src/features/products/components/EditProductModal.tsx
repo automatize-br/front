@@ -102,7 +102,7 @@ export default function EditProductModal({ product, onClose }: { product: IProdu
           label="Disponibilidade"
           value={status}
           options={STATUS_OPTIONS}
-          onChange={(event) => setStatus(event.target.value as IProduct['status'])}
+          onChange={(value) => setStatus(value as IProduct['status'])}
         />
 
         <div className="flex justify-end gap-2 pt-1">

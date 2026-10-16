@@ -9,6 +9,7 @@ import Card from '../../../components/ui/Card.tsx'
 import EmptyState from '../../../components/ui/EmptyState.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
+import Select from '../../../components/ui/Select.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
 import Table, { tableCellClass, tableHeadClass, tableRowClass } from '../../../components/ui/Table.tsx'
@@ -353,15 +354,16 @@ export default function AdminPlansPage() {
             />
             <div>
               <label htmlFor="plan-interval" className="mb-1.5 block text-sm font-medium text-ink">Intervalo</label>
-              <select
+              <Select
                 id="plan-interval"
-                className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+                className="w-full"
                 value={form.interval}
-                onChange={(event) => setForm({ ...form, interval: event.target.value as 'month' | 'year' })}
-              >
-                <option value="month">Mensal</option>
-                <option value="year">Anual</option>
-              </select>
+                onChange={(value) => setForm({ ...form, interval: value as 'month' | 'year' })}
+                options={[
+                  { value: 'month', label: 'Mensal' },
+                  { value: 'year', label: 'Anual' },
+                ]}
+              />
             </div>
             <div className="flex items-end pb-2">
               <label className="flex items-center gap-2 text-sm font-medium text-ink">
