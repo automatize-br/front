@@ -26,6 +26,7 @@ const SCOPE_LABELS: Record<string, string> = {
   subscription: 'Assinatura',
   access: 'Acesso',
   admin: 'Administração',
+  email: 'E-mail',
 }
 
 const SEVERITY_OPTIONS = [
