@@ -90,10 +90,11 @@ export const adminApi = {
     return response.data
   },
 
-  async previewEmail(templateKey: string, variables: Record<string, string>): Promise<{ html: string }> {
+  async previewEmail(templateKey: string, variables: Record<string, string>, to?: string): Promise<{ html: string }> {
+    // `to` no BODY (não na URL): evita PII em logs e resolve nome/email = envio.
     const response = await apiClient.post<ApiSuccess<{ html: string }>>(
       `/emails/preview/${encodeURIComponent(templateKey)}`,
-      variables,
+      { variables, ...(to ? { to } : {}) },
     )
     return response.data.data
   },
