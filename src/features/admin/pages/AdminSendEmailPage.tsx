@@ -135,15 +135,27 @@ export default function AdminSendEmailPage() {
           <div>
             <p className="mb-2 text-xs font-semibold text-muted">Variáveis do template</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              {selected.vars.map((variable) => (
-                <InputField
-                  key={variable}
-                  label={variable}
-                  value={vars[variable] ?? ''}
-                  onChange={(event) => setVars((current) => ({ ...current, [variable]: event.target.value }))}
-                />
-              ))}
+              {selected.vars.map((variable) => {
+                // Variáveis do sistema (nome, e-mail, link de acesso, datas…) são
+                // resolvidas AUTOMATICAMENTE no envio — não exigimos do admin.
+                const auto = selected.autoVars?.includes(variable) ?? false
+                return (
+                  <InputField
+                    key={variable}
+                    label={auto ? `${variable} (automático)` : variable}
+                    {...(auto ? { placeholder: 'Preenchido automaticamente', disabled: true } : {})}
+                    value={vars[variable] ?? ''}
+                    onChange={(event) => setVars((current) => ({ ...current, [variable]: event.target.value }))}
+                  />
+                )
+              })}
             </div>
+            {(selected.autoVars?.length ?? 0) > 0 && (
+              <p className="mt-2 text-xs text-muted">
+                As variáveis <b>automático</b> são preenchidas pelo sistema no envio (horário de Brasília) — não
+                precisa digitá-las.
+              </p>
+            )}
           </div>
         )}
 
