@@ -48,7 +48,6 @@ interface DispatchForm {
 }
 
 const AVOID_REPEAT_OPTIONS = [
-  { value: '', label: 'Desligado (evita só 6h)' },
   { value: '1', label: '24 horas (1 dia)' },
   { value: '7', label: '7 dias' },
   { value: '30', label: '30 dias' },
@@ -312,7 +311,7 @@ export default function AutomaticDispatchPage() {
                 options={AVOID_REPEAT_OPTIONS}
               />
               <p className="mt-1 text-xs text-muted">
-                Não repete a mesma oferta no MESMO grupo por este período. Desligado = carência padrão de 6h.
+                Depois de disparada, a oferta não volta ao MESMO grupo por este período (mínimo 24h).
               </p>
             </div>
 
@@ -401,8 +400,8 @@ export default function AutomaticDispatchPage() {
             <ul className="space-y-2 text-xs leading-relaxed text-muted">
               <li>1. Dentro da janela (início–fim, no seu fuso), um ciclo é disparado a cada intervalo sorteado.</li>
               <li>
-                2. Os produtos são escolhidos pela distribuição das plataformas. A mesma oferta não repete no mesmo
-                grupo: pela carência configurada em <b>Evitar repetidos</b> (ou 6h quando desligado).
+                2. Os produtos são escolhidos pela distribuição das plataformas. Depois de disparada, a mesma oferta
+                não volta ao mesmo grupo pela carência de <b>Evitar repetidos</b>.
               </li>
               <li>3. Os envios são agendados com intervalos entre o mínimo e o máximo configurados.</li>
               <li>4. O robô (a cada 15 min) despacha o que estiver na hora e marca como realizado.</li>
