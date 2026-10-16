@@ -7,15 +7,17 @@ import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import EmptyState from '../../../components/ui/EmptyState.tsx'
 import InputField from '../../../components/ui/Input.tsx'
-import ProductResultRow from '../components/ProductResultRow.tsx'
+import Select from '../../../components/ui/Select.tsx'
+import PlatformSelect from '../components/PlatformSelect.tsx'
+import ProductResultCard from '../components/ProductResultCard.tsx'
 import SendProductModal from '../components/SendProductModal.tsx'
+import { RESULT_SORT_OPTIONS, sortSearchResults } from '../sortSearchResults.ts'
+import type { ResultSort } from '../sortSearchResults.ts'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 import type { Marketplace, MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
-
-const QUICK_TERMS = ['fone de ouvido', 'smartwatch', 'air fryer', 'tênis', 'perfume']
 
 const DEFAULT_BROWSE_URLS: Partial<Record<Marketplace, string>> = {
   mercadolivre: 'https://www.mercadolivre.com.br/ofertas',
@@ -52,11 +54,18 @@ export default function DestaquesPage() {
 
   const [browseUrl, setBrowseUrl] = useState<string | null>(null)
   const [browseResults, setBrowseResults] = useState<MarketplaceProductSearchResult[]>([])
+  const [sort, setSort] = useState<ResultSort>('relevance')
 
   const platforms = useMemo(() => [...searchable, ...browseable.filter((item) => !searchable.includes(item))], [searchable, browseable])
+  const platformOptions = useMemo(
+    () => platforms.map((item) => ({ marketplace: item, enabled: true, hint: searchable.includes(item) ? 'Busca por termo' : 'Coleta por URL' })),
+    [platforms, searchable],
+  )
   const marketplace = selected ?? platforms[0] ?? null
   const isBrowse = marketplace !== null && !searchable.includes(marketplace)
   const effectiveBrowseUrl = browseUrl ?? (marketplace ? DEFAULT_BROWSE_URLS[marketplace] ?? '' : '')
+  const sortedResults = useMemo(() => sortSearchResults(results, sort), [results, sort])
+  const sortedBrowseResults = useMemo(() => sortSearchResults(browseResults, sort), [browseResults, sort])
 
   const search = useMutation({
     mutationFn: ({ marketplace: target, term }: { marketplace: Marketplace; term: string }) =>
@@ -80,10 +89,9 @@ export default function DestaquesPage() {
     onError: (error) => toast.error(toApiError(error).message),
   })
 
-  function runSearch(term?: string) {
+  function runSearch() {
     if (search.isPending || !marketplace) return
-    const value = (term ?? query).trim()
-    if (term !== undefined) setQuery(term)
+    const value = query.trim()
     if (value.length < 2) return
     setResults([])
     search.mutate({ marketplace, term: value })
@@ -105,6 +113,12 @@ export default function DestaquesPage() {
   }
 
   const nothing = platforms.length === 0
+  const platformPicker = (
+    <PlatformSelect platforms={platformOptions} selected={marketplace} onSelect={changeMarketplace} className="lg:w-56" />
+  )
+  const sortPicker = (
+    <Select aria-label="Ordenar por" value={sort} onChange={(value) => setSort(value as ResultSort)} options={RESULT_SORT_OPTIONS.map((option) => ({ value: option.value, label: option.label }))} />
+  )
 
   return (
     <div className="space-y-5">
@@ -132,39 +146,29 @@ export default function DestaquesPage() {
       ) : (
         <>
           <Card className="space-y-4 p-4">
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Plataformas">
-              {platforms.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={marketplace === item}
-                  onClick={() => changeMarketplace(item)}
-                  className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
-                    marketplace === item ? 'bg-primary text-white' : 'bg-hover text-ink hover:bg-line'
-                  }`}
-                >
-                  {MARKETPLACE_LABELS[item]}
-                </button>
-              ))}
-            </div>
-
             {isBrowse ? (
               <>
-                <div className="flex flex-wrap gap-2">
-                  <InputField
-                    aria-label="URL da página de ofertas"
-                    placeholder="Cole a URL da página de ofertas/ofertas desta loja"
-                    icon={<Globe className="size-4" aria-hidden />}
-                    value={effectiveBrowseUrl}
-                    onChange={(event) => setBrowseUrl(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') runBrowse()
-                    }}
-                  />
-                  <Button loading={browse.isPending} disabled={effectiveBrowseUrl.trim().length < 8} onClick={runBrowse}>
-                    <Globe className="size-4" aria-hidden />
-                    Coletar ofertas
-                  </Button>
+                <div className="flex flex-col gap-2 lg:flex-row">
+                  <div className="lg:shrink-0">{platformPicker}</div>
+                  <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row">
+                    <div className="min-w-0 flex-1">
+                      <InputField
+                        aria-label="URL da página de ofertas"
+                        placeholder="Cole a URL da página de ofertas/ofertas desta loja"
+                        icon={<Globe className="size-4" aria-hidden />}
+                        value={effectiveBrowseUrl}
+                        onChange={(event) => setBrowseUrl(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') runBrowse()
+                        }}
+                      />
+                    </div>
+                    <div className="sm:w-44 sm:shrink-0">{sortPicker}</div>
+                    <Button className="shrink-0 sm:h-11" loading={browse.isPending} disabled={effectiveBrowseUrl.trim().length < 8} onClick={runBrowse}>
+                      <Globe className="size-4" aria-hidden />
+                      Coletar ofertas
+                    </Button>
+                  </div>
                 </div>
 
                 <p className="text-[11px] text-muted">
@@ -180,35 +184,27 @@ export default function DestaquesPage() {
               </>
             ) : (
               <>
-                <div className="flex flex-wrap gap-2">
-                  <InputField
-                    aria-label="Buscar anúncios"
-                    placeholder="Ex: fone de ouvido"
-                    icon={<Search className="size-4" aria-hidden />}
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') runSearch()
-                    }}
-                  />
-                  <Button loading={search.isPending} disabled={!marketplace || query.trim().length < 2} onClick={() => runSearch()}>
-                    Buscar
-                  </Button>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-muted">Buscas rápidas:</span>
-                  {QUICK_TERMS.map((term) => (
-                    <button
-                      key={term}
-                      type="button"
-                      disabled={search.isPending}
-                      className="rounded-full border border-line-strong px-2.5 py-1 text-xs text-ink hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
-                      onClick={() => runSearch(term)}
-                    >
-                      {term}
-                    </button>
-                  ))}
+                <div className="flex flex-col gap-2 lg:flex-row">
+                  <div className="lg:shrink-0">{platformPicker}</div>
+                  <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row">
+                    <div className="min-w-0 flex-1">
+                      <InputField
+                        aria-label="Buscar anúncios"
+                        placeholder="Ex: fone de ouvido"
+                        icon={<Search className="size-4" aria-hidden />}
+                        value={query}
+                        onChange={(event) => setQuery(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') runSearch()
+                        }}
+                      />
+                    </div>
+                    <div className="sm:w-44 sm:shrink-0">{sortPicker}</div>
+                    <Button className="shrink-0 sm:h-11" loading={search.isPending} disabled={!marketplace || query.trim().length < 2} onClick={() => runSearch()}>
+                      <Search className="size-4" aria-hidden />
+                      Buscar
+                    </Button>
+                  </div>
                 </div>
 
                 {results.length > 0 ? (
@@ -220,47 +216,49 @@ export default function DestaquesPage() {
             )}
           </Card>
 
-          <Card className="p-4">
-            {isBrowse ? (
-              browse.isPending ? (
-                <div className="space-y-2">
-                  {[0, 1, 2].map((index) => (
-                    <div key={index} className="h-16 animate-pulse rounded-lg bg-hover" />
-                  ))}
-                </div>
-              ) : browseResults.length === 0 ? (
+          {isBrowse ? (
+            browse.isPending ? (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {Array.from({ length: 8 }).map((_, index) => (
+                  <div key={index} className="aspect-[3/4] animate-pulse rounded-xl bg-hover" />
+                ))}
+              </div>
+            ) : browseResults.length === 0 ? (
+              <Card className="p-4">
                 <EmptyState
                   icon={Globe}
                   title="Cole a URL de uma página de ofertas"
                   description="Ex.: a página de ofertas ou uma categoria da loja. Tentamos extrair os anúncios e aplicar o seu link."
                 />
-              ) : (
-                <div role="list" aria-live="polite" className="space-y-2">
-                  {browseResults.map((result, index) => (
-                    <ProductResultRow key={`${result.externalProductId ?? 'item'}-${index}`} result={result} onSend={setSendProduct} />
-                  ))}
-                </div>
-              )
-            ) : search.isPending ? (
-              <div className="space-y-2">
-                {[0, 1, 2].map((index) => (
-                  <div key={index} className="h-16 animate-pulse rounded-lg bg-hover" />
+              </Card>
+            ) : (
+              <div role="list" aria-live="polite" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {sortedBrowseResults.map((result, index) => (
+                  <ProductResultCard key={`${result.externalProductId ?? 'item'}-${index}`} result={result} onSend={setSendProduct} />
                 ))}
               </div>
-            ) : results.length === 0 ? (
+            )
+          ) : search.isPending ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {Array.from({ length: 8 }).map((_, index) => (
+                <div key={index} className="aspect-[3/4] animate-pulse rounded-xl bg-hover" />
+              ))}
+            </div>
+          ) : results.length === 0 ? (
+            <Card className="p-4">
               <EmptyState
                 icon={PackageSearch}
                 title="Busque um produto"
-                description="Digite um termo (ou use uma busca rápida) para ver anúncios desta plataforma."
+                description="Digite um termo para ver anúncios desta plataforma."
               />
-            ) : (
-              <div role="list" aria-live="polite" className="space-y-2">
-                {results.map((result, index) => (
-                  <ProductResultRow key={`${result.externalProductId ?? 'item'}-${index}`} result={result} onSend={setSendProduct} />
-                ))}
-              </div>
-            )}
-          </Card>
+            </Card>
+          ) : (
+            <div role="list" aria-live="polite" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {sortedResults.map((result, index) => (
+                <ProductResultCard key={`${result.externalProductId ?? 'item'}-${index}`} result={result} onSend={setSendProduct} />
+              ))}
+            </div>
+          )}
         </>
       )}
 

@@ -87,7 +87,7 @@ function FilterFields(props: FilterFieldsProps) {
         <Select
           label="Plataforma"
           value={props.marketplace}
-          onChange={(event) => props.onMarketplace(event.target.value as Marketplace | '')}
+          onChange={(value) => props.onMarketplace(value as Marketplace | '')}
           options={[
             { value: '', label: 'Todas as plataformas' },
             ...MARKETPLACES.map((item) => ({ value: item, label: MARKETPLACE_LABELS[item] })),
@@ -113,9 +113,9 @@ function FilterFields(props: FilterFieldsProps) {
       <div className="grid gap-3 sm:grid-cols-2">
         <Select
           aria-label="Ordenar por"
-          className="h-11 self-end"
+          className="self-end"
           value={props.sort}
-          onChange={(event) => props.onSort(event.target.value as SortValue)}
+          onChange={(value) => props.onSort(value as SortValue)}
           options={SORT_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
         />
       </div>

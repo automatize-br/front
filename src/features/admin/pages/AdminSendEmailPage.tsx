@@ -83,10 +83,9 @@ export default function AdminSendEmailPage() {
           <label className="mb-1 block text-xs font-semibold text-muted">Template</label>
           <Select
             aria-label="Template"
-            className="h-11"
             value={templateKey}
-            onChange={(event) => {
-              setTemplateKey(event.target.value)
+            onChange={(value) => {
+              setTemplateKey(value)
               setVars({})
               setPreviewHtml(null)
             }}

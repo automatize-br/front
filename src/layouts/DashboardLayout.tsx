@@ -5,20 +5,20 @@ import {
   BarChart3,
   BookmarkCheck,
   CalendarClock,
+  FileText,
   Gift,
   Globe,
   GraduationCap,
   LayoutDashboard,
   Link2,
   Menu,
-  Package,
+  MessageCircle,
   PackageSearch,
   Radio,
   Moon,
   Scissors,
   Search,
   Send,
-  Settings,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -41,6 +41,8 @@ interface NavItem {
   comingSoon?: boolean
   /** Selo "Beta" ao lado do rótulo (letras menores/finas). */
   beta?: boolean
+  /** Link externo → abre em nova aba (<a target="_blank">) em vez de NavLink. */
+  externalUrl?: string
 }
 
 const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
@@ -64,7 +66,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     items: [
       { label: 'Ofertas da Loja', icon: PackageSearch, to: '/destaques' },
       { label: 'Buscar na Web', icon: Globe, to: '/webscraping' },
-      { label: 'Explorar ofertas', icon: Package, to: '/products' },
+      // { label: 'Explorar ofertas', icon: Package, to: '/products' },
       { label: 'Minhas ofertas', icon: BookmarkCheck, to: '/offers' },
       { label: 'Ofertas automáticas', icon: Sparkles, to: '/offers/automatic', beta: true },
     ],
@@ -81,6 +83,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     items: [
       { label: 'Converter links', icon: Link2, to: '/link-conversion' },
       { label: 'Encurtar links', icon: Scissors, to: '/shortlinks' },
+      { label: 'Templates', icon: FileText, to: '/settings/templates' },
       { label: 'Monitoramento', icon: Radio, to: '/monitoring-groups', comingSoon: true },
     ],
   },
@@ -88,17 +91,16 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     label: 'Resultados',
     items: [{ label: 'Métricas', icon: BarChart3, to: '/metrics', comingSoon: true }],
   },
-  {
-    label: 'Configurações',
-    items: [{ label: 'Configurações', icon: Settings, to: '/settings' }],
-  },
 ]
+
+const SUPPORT_WHATSAPP_URL = 'https://api.whatsapp.com/send/?phone=5571984631170'
 
 const SUPPORT_SECTION: { label: string; items: NavItem[] } = {
   label: 'Suporte',
   items: [
     { label: 'Tutoriais', icon: GraduationCap, to: '/tutoriais' },
     { label: 'Indique e Ganhe', icon: Gift, to: '/referral' },
+    { label: 'Falar no WhatsApp', icon: MessageCircle, to: SUPPORT_WHATSAPP_URL, externalUrl: SUPPORT_WHATSAPP_URL },
   ],
 }
 
@@ -110,7 +112,7 @@ const ADMIN_SECTION: { label: string; items: NavItem[] } = {
 function NavList({ variant, onNavigate }: { variant: 'rail' | 'drawer'; onNavigate?: () => void }) {
   const isRail = variant === 'rail'
   const user = useAuthenticationStore((state) => state.user)
-  const sections = user?.level === 'admin' ? [...NAV_SECTIONS, ADMIN_SECTION, SUPPORT_SECTION] : [...NAV_SECTIONS, SUPPORT_SECTION]
+  const sections = user?.level === 'admin' ? [...NAV_SECTIONS, SUPPORT_SECTION, ADMIN_SECTION] : [...NAV_SECTIONS, SUPPORT_SECTION]
   return (
     <nav className="flex-1 overflow-y-auto px-2 py-3">
       {sections.map((section) => (
@@ -134,6 +136,24 @@ function NavList({ variant, onNavigate }: { variant: 'rail' | 'drawer'; onNaviga
                         em breve
                       </span>
                     </div>
+                  </li>
+                )
+              }
+
+              if (item.externalUrl) {
+                return (
+                  <li key={item.label}>
+                    <a
+                      href={item.externalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={onNavigate}
+                      title={isRail ? item.label : undefined}
+                      className={`${rowBase} font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white`}
+                    >
+                      <Icon className="size-4 shrink-0" aria-hidden />
+                      {label}
+                    </a>
                   </li>
                 )
               }

@@ -6,6 +6,7 @@ import { CalendarClock, ListChecks, Search, Send, Users, Zap } from 'lucide-reac
 import Button from '../../../components/ui/Button.tsx'
 import DateTimeField from '../../../components/ui/DateTimeField.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
+import Select from '../../../components/ui/Select.tsx'
 import { messageApi, templateApi } from '../../../services/messageApi.ts'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
@@ -160,37 +161,33 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="send-account">Conta</label>
-              <select
+              <Select
                 id="send-account"
-                className="h-10 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+                className="w-full"
                 value={effectiveAccount}
-                onChange={(event) => {
-                  setAccountId(event.target.value)
+                onChange={(value) => {
+                  setAccountId(value)
                   setSelectedGroupIds([])
                   setEligibility(null)
                 }}
-              >
-                {connected.map((account) => (
-                  <option key={account.whatsappAccountId} value={account.whatsappAccountId}>
-                    {account.displayName || account.instanceName}
-                  </option>
-                ))}
-              </select>
+                options={connected.map((account) => ({
+                  value: account.whatsappAccountId,
+                  label: account.displayName || account.instanceName,
+                }))}
+              />
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="send-template">Template</label>
-              <select
+              <Select
                 id="send-template"
-                className="h-10 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+                className="w-full"
                 value={effectiveTemplate}
-                onChange={(event) => setTemplateId(event.target.value)}
-              >
-                {activeTemplates.map((template) => (
-                  <option key={template.templateId} value={template.templateId}>
-                    {template.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => setTemplateId(value)}
+                options={activeTemplates.map((template) => ({
+                  value: template.templateId,
+                  label: template.name,
+                }))}
+              />
             </div>
           </div>
 

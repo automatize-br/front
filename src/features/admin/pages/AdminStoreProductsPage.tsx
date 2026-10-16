@@ -10,6 +10,7 @@ import Card from '../../../components/ui/Card.tsx'
 import EmptyState from '../../../components/ui/EmptyState.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
+import Select from '../../../components/ui/Select.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
 import Table, { tableCellClass, tableHeadClass, tableRowClass } from '../../../components/ui/Table.tsx'
 import { adminApi } from '../../../services/adminApi.ts'
@@ -297,30 +298,26 @@ export default function AdminStoreProductsPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="kind" className="mb-1.5 block text-sm font-medium text-ink">Tipo</label>
-              <select
+              <Select
                 id="kind"
-                className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+                className="w-full"
                 value={form.kind}
-                onChange={(event) => setForm({ ...form, kind: event.target.value })}
-              >
-                {KIND_OPTIONS.map((option) => (
-                  <option key={option} value={option}>{KIND_LABELS[option]}</option>
-                ))}
-              </select>
+                onChange={(value) => setForm({ ...form, kind: value })}
+                options={KIND_OPTIONS.map((option) => ({ value: option, label: KIND_LABELS[option] }))}
+              />
             </div>
             <div>
               <label htmlFor="billing" className="mb-1.5 block text-sm font-medium text-ink">Cobrança</label>
-              <select
+              <Select
                 id="billing"
-                className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+                className="w-full"
                 value={form.billing}
-                onChange={(event) => setForm({ ...form, billing: event.target.value })}
-              >
-                <option value="">—</option>
-                {BILLING_OPTIONS.map((option) => (
-                  <option key={option} value={option}>{BILLING_LABELS[option]}</option>
-                ))}
-              </select>
+                onChange={(value) => setForm({ ...form, billing: value })}
+                options={[
+                  { value: '', label: '—' },
+                  ...BILLING_OPTIONS.map((option) => ({ value: option, label: BILLING_LABELS[option] })),
+                ]}
+              />
             </div>
             <InputField
               label="Valor (R$) *"

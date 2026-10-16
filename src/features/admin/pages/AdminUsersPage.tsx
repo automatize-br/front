@@ -11,6 +11,7 @@ import Card from '../../../components/ui/Card.tsx'
 import EmptyState from '../../../components/ui/EmptyState.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
+import Select from '../../../components/ui/Select.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
 import Table, { tableCellClass, tableHeadClass, tableRowClass } from '../../../components/ui/Table.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
@@ -337,30 +338,30 @@ export default function AdminUsersPage() {
           />
           <div>
             <label htmlFor="admin-level" className="mb-1.5 block text-sm font-medium text-ink">Nível</label>
-            <select
+            <Select
               id="admin-level"
-              className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+              className="w-40"
               value={level}
-              onChange={(event) => changeParam('level', event.target.value)}
-            >
-              <option value="">Todos</option>
-              {LEVEL_OPTIONS.map((option) => (
-                <option key={option} value={option}>{PLAN_LABELS[option]}</option>
-              ))}
-            </select>
+              onChange={(value) => changeParam('level', value)}
+              options={[
+                { value: '', label: 'Todos' },
+                ...LEVEL_OPTIONS.map((option) => ({ value: option, label: PLAN_LABELS[option] })),
+              ]}
+            />
           </div>
           <div>
             <label htmlFor="admin-status" className="mb-1.5 block text-sm font-medium text-ink">Status</label>
-            <select
+            <Select
               id="admin-status"
-              className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+              className="w-40"
               value={status}
-              onChange={(event) => changeParam('status', event.target.value)}
-            >
-              <option value="">Todos</option>
-              <option value="A">Ativo</option>
-              <option value="D">Desativado</option>
-            </select>
+              onChange={(value) => changeParam('status', value)}
+              options={[
+                { value: '', label: 'Todos' },
+                { value: 'A', label: 'Ativo' },
+                { value: 'D', label: 'Desativado' },
+              ]}
+            />
           </div>
           <div className="flex items-end">
             <Button onClick={openCreate}>
@@ -586,16 +587,13 @@ export default function AdminUsersPage() {
         <div className="space-y-4">
           <div>
             <label htmlFor="level-select" className="mb-1.5 block text-sm font-medium text-ink">Nível</label>
-            <select
+            <Select
               id="level-select"
-              className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+              className="w-full"
               value={levelValue}
-              onChange={(event) => setLevelValue(event.target.value as UserLevel)}
-            >
-              {LEVEL_OPTIONS.map((option) => (
-                <option key={option} value={option}>{PLAN_LABELS[option]}</option>
-              ))}
-            </select>
+              onChange={(value) => setLevelValue(value as UserLevel)}
+              options={LEVEL_OPTIONS.map((option) => ({ value: option, label: PLAN_LABELS[option] }))}
+            />
           </div>
 
           {levelValue === 'gift' && (
@@ -637,16 +635,13 @@ export default function AdminUsersPage() {
             <label htmlFor="payment-select" className="mb-1.5 block text-sm font-medium text-ink">
               Status de pagamento
             </label>
-            <select
+            <Select
               id="payment-select"
-              className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+              className="w-full"
               value={paymentValue}
-              onChange={(event) => setPaymentValue(event.target.value)}
-            >
-              {PAYMENT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
-              ))}
-            </select>
+              onChange={(value) => setPaymentValue(value)}
+              options={PAYMENT_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
+            />
             <p className="mt-1.5 text-xs text-muted">
               Um status não-pago rebaixa o nível para "sem plano" (mesma regra do gateway).
             </p>
@@ -706,30 +701,28 @@ export default function AdminUsersPage() {
               <label htmlFor="create-level" className="mb-1.5 block text-sm font-medium text-ink">
                 Nível / plano
               </label>
-              <select
+              <Select
                 id="create-level"
-                className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+                className="w-full"
                 value={createForm.level}
-                onChange={(event) => setCreateForm((form) => ({ ...form, level: event.target.value as UserLevel }))}
-              >
-                {LEVEL_OPTIONS.map((option) => (
-                  <option key={option} value={option}>{PLAN_LABELS[option]}</option>
-                ))}
-              </select>
+                onChange={(value) => setCreateForm((form) => ({ ...form, level: value as UserLevel }))}
+                options={LEVEL_OPTIONS.map((option) => ({ value: option, label: PLAN_LABELS[option] }))}
+              />
             </div>
             <div>
               <label htmlFor="create-status" className="mb-1.5 block text-sm font-medium text-ink">
                 Status
               </label>
-              <select
+              <Select
                 id="create-status"
-                className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+                className="w-full"
                 value={createForm.status}
-                onChange={(event) => setCreateForm((form) => ({ ...form, status: event.target.value as UserStatus }))}
-              >
-                <option value="A">Ativo</option>
-                <option value="D">Desativado</option>
-              </select>
+                onChange={(value) => setCreateForm((form) => ({ ...form, status: value as UserStatus }))}
+                options={[
+                  { value: 'A', label: 'Ativo' },
+                  { value: 'D', label: 'Desativado' },
+                ]}
+              />
             </div>
           </div>
           {createForm.level === 'gift' && (
