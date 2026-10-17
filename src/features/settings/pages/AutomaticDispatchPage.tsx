@@ -305,6 +305,7 @@ export default function AutomaticDispatchPage() {
               <label className="mb-1.5 block text-sm font-medium text-ink">Evitar repetidos</label>
               <Select
                 aria-label="Evitar repetidos"
+className="h-11"
                 value={form.avoidRepeatDays}
                 onChange={(value) => setForm({ ...form, avoidRepeatDays: value })}
                 options={AVOID_REPEAT_OPTIONS}
