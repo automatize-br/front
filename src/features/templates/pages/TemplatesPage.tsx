@@ -6,6 +6,7 @@ import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import InputField from '../../../components/ui/Input.tsx'
+import Select from '../../../components/ui/Select.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
 import { templateApi } from '../../../services/messageApi.ts'
 import { aiApi } from '../../../services/aiApi.ts'
@@ -174,19 +175,16 @@ export default function TemplatesPage() {
               <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="template-marketplace">
                 Marketplace <span className="text-xs italic text-muted">(opcional)</span>
               </label>
-              <select
+              <Select
                 id="template-marketplace"
-                className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+                className="w-full"
                 value={form.marketplace}
-                onChange={(event) => setForm((current) => ({ ...current, marketplace: event.target.value as Marketplace | '' }))}
-              >
-                <option value="">Genérico (todos)</option>
-                {MARKETPLACES.map((marketplace) => (
-                  <option key={marketplace} value={marketplace}>
-                    {MARKETPLACE_LABELS[marketplace]}
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => setForm((current) => ({ ...current, marketplace: value as Marketplace | '' }))}
+                options={[
+                  { value: '', label: 'Genérico (todos)' },
+                  ...MARKETPLACES.map((marketplace) => ({ value: marketplace, label: MARKETPLACE_LABELS[marketplace] })),
+                ]}
+              />
             </div>
 
             <div>

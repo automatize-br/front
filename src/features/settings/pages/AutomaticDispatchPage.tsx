@@ -305,9 +305,9 @@ export default function AutomaticDispatchPage() {
               <label className="mb-1.5 block text-sm font-medium text-ink">Evitar repetidos</label>
               <Select
                 aria-label="Evitar repetidos"
-                className="h-11"
+className="h-11"
                 value={form.avoidRepeatDays}
-                onChange={(e) => setForm({ ...form, avoidRepeatDays: e.target.value })}
+                onChange={(value) => setForm({ ...form, avoidRepeatDays: value })}
                 options={AVOID_REPEAT_OPTIONS}
               />
               <p className="mt-1 text-xs text-muted">
@@ -345,20 +345,19 @@ export default function AutomaticDispatchPage() {
                 <label htmlFor="dispatch-template" className="mb-1.5 block text-sm font-medium text-ink">
                   Template de mensagem
                 </label>
-                <select
+                <Select
                   id="dispatch-template"
+                  className="w-full"
                   value={form.templateId}
-                  onChange={(e) => setForm({ ...form, templateId: e.target.value })}
-                  className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                >
-                  <option value="">Automático (por marketplace)</option>
-                  {(templates ?? []).map((template) => (
-                    <option key={template.templateId} value={template.templateId}>
-                      {template.name}
-                      {template.marketplace ? ` — ${MARKETPLACE_LABELS[template.marketplace]}` : ''}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => setForm({ ...form, templateId: value })}
+                  options={[
+                    { value: '', label: 'Automático (por marketplace)' },
+                    ...(templates ?? []).map((template) => ({
+                      value: template.templateId,
+                      label: `${template.name}${template.marketplace ? ` — ${MARKETPLACE_LABELS[template.marketplace]}` : ''}`,
+                    })),
+                  ]}
+                />
               </div>
               <div className="flex items-end pb-1">
                 <label className="flex items-center gap-3 text-sm text-ink">

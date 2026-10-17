@@ -18,7 +18,7 @@ import {
   Watch,
   Wrench,
 } from 'lucide-react'
-import SearchSelect from './SearchSelect.tsx'
+import Select from '../../../components/ui/Select.tsx'
 
 const ICONS: Record<string, LucideIcon> = {
   ofertas: Flame,
@@ -64,8 +64,8 @@ export default function CategorySelect({
   })
 
   return (
-    <SearchSelect
-      label="Categoria"
+    <Select
+      aria-label="Categoria"
       options={options}
       value={selected}
       onChange={onSelect}

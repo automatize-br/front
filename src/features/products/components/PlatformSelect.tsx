@@ -1,7 +1,7 @@
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 import type { Marketplace } from '../../../types/marketplace.ts'
 import MarketplaceLogo from './MarketplaceLogo.tsx'
-import SearchSelect from './SearchSelect.tsx'
+import Select from '../../../components/ui/Select.tsx'
 
 export interface PlatformOption {
   marketplace: Marketplace
@@ -29,8 +29,8 @@ export default function PlatformSelect({
   }))
 
   return (
-    <SearchSelect
-      label="Plataforma"
+    <Select
+      aria-label="Plataforma"
       options={options}
       value={selected}
       onChange={(value) => onSelect(value as Marketplace)}
