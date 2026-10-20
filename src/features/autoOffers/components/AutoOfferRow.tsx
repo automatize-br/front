@@ -17,6 +17,7 @@ interface AutoOfferRowProps {
   maxActive: number
   togglePending: boolean
   runPending: boolean
+  runExpired?: boolean
   clearPending: boolean
   removePending: boolean
   onToggle: (enabled: boolean) => void
@@ -31,6 +32,7 @@ export default function AutoOfferRow({
   maxActive,
   togglePending,
   runPending,
+  runExpired = false,
   clearPending,
   removePending,
   onToggle,
@@ -40,6 +42,9 @@ export default function AutoOfferRow({
 }: AutoOfferRowProps) {
   const last = autoOffer.lastExecution
   const statusBadge = last ? lastExecutionBadge(last) : null
+  const hasRequest = Boolean(autoOffer.runNowRequestedAt)
+  const requestExpired = hasRequest && runExpired
+  const preparing = hasRequest && !requestExpired
   const categories = [...(autoOffer.categories.canonical ?? []), ...(autoOffer.categories.curated ?? [])]
 
   return (
@@ -65,13 +70,19 @@ export default function AutoOfferRow({
         </div>
       </div>
       <div className="flex items-center gap-1">
-        {statusBadge && <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>}
+        {preparing ? (
+          <Badge variant="info">Preparando disparo…</Badge>
+        ) : requestExpired ? (
+          <Badge variant="warning">Disparo pendente</Badge>
+        ) : (
+          statusBadge && <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
+        )}
         <Badge variant={autoOffer.enabled ? 'success' : 'neutral'}>{autoOffer.enabled ? 'Ativa' : 'Inativa'}</Badge>
         <button
           type="button"
-          title="Executar agora"
+          title={preparing ? 'Disparo em preparação' : requestExpired ? 'Disparo pendente — tentar novamente' : 'Executar agora'}
           aria-label={`Executar agora ${autoOffer.name}`}
-          disabled={!autoOffer.enabled || runPending}
+          disabled={!autoOffer.enabled || runPending || preparing}
           data-testid={`run:${autoOffer.autoOfferId}`}
           className="rounded-lg p-2 text-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
           onClick={onRun}

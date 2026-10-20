@@ -36,6 +36,8 @@ function rowFixture(overrides: Partial<IAutoOfferListItem> = {}): IAutoOfferList
     runningSince: null,
     nextRunAt: null,
     lastRunAt: null,
+    runNowRequestedAt: null,
+    runNowRequestId: null,
     version: 1,
     createdAt: '',
     updatedAt: '',
@@ -91,6 +93,34 @@ describe('autoOffers — AutoOfferRow', () => {
     toggle.click()
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(onToggle).toHaveBeenCalledWith(false)
+    await unmount()
+  })
+
+  it('pedido manual recente: badge "Preparando disparo…" e Executar desabilitado', async () => {
+    const { container, unmount } = await renderView(
+      <AutoOfferRow
+        {...PROPS}
+        autoOffer={rowFixture({ runNowRequestedAt: new Date().toISOString(), runNowRequestId: 'r1' })}
+      />,
+    )
+    expect(container.textContent).toContain('Preparando disparo…')
+    expect((queryByTestId(container, 'run:ao-1') as HTMLButtonElement).disabled).toBe(true)
+    await unmount()
+  })
+
+  it('pedido manual antigo: badge "Disparo pendente" e Executar liberado', async () => {
+    const { container, unmount } = await renderView(
+      <AutoOfferRow
+        {...PROPS}
+        runExpired
+        autoOffer={rowFixture({
+          runNowRequestedAt: new Date(Date.now() - 31 * 60_000).toISOString(),
+          runNowRequestId: 'r1',
+        })}
+      />,
+    )
+    expect(container.textContent).toContain('Disparo pendente')
+    expect((queryByTestId(container, 'run:ao-1') as HTMLButtonElement).disabled).toBe(false)
     await unmount()
   })
 
