@@ -82,12 +82,13 @@ export const autoOfferApi = {
     return response.data.data
   },
 
-  async runNow(autoOfferId: string): Promise<{ message: string }> {
-    const response = await apiClient.post<ApiSuccess<{ message: string }>>(
-      `/auto-offers/${autoOfferId}/run-now`,
-      {},
-      { timeout: 60_000 },
-    )
+  // Assíncrono: 202 imediato; o FRONT acompanha pelo `runNowRequestedAt`/lastExecution.
+  async runNow(
+    autoOfferId: string,
+  ): Promise<{ message: string; runNowRequestedAt: string; runNowRequestId: string }> {
+    const response = await apiClient.post<
+      ApiSuccess<{ message: string; runNowRequestedAt: string; runNowRequestId: string }>
+    >(`/auto-offers/${autoOfferId}/run-now`, {})
     return response.data.data
   },
 }

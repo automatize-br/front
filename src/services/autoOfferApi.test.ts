@@ -53,10 +53,15 @@ describe('autoOfferApi', () => {
     expect(mocked.post).toHaveBeenCalledWith('/auto-offers/x1/toggle', { enabled: false })
   })
 
-  it('runNow tem timeout estendido; startPreview devolve previewId; getPreview faz polling', async () => {
-    mocked.post.mockResolvedValue(ok({ message: 'ok' }))
-    await autoOfferApi.runNow('x1')
-    expect(mocked.post).toHaveBeenCalledWith('/auto-offers/x1/run-now', {}, { timeout: 60_000 })
+  it('runNow devolve o pedido 202; startPreview devolve previewId; getPreview faz polling', async () => {
+    mocked.post.mockResolvedValue(ok({
+      message: 'em preparação',
+      runNowRequestedAt: '2026-01-01T00:00:00.000Z',
+      runNowRequestId: 'r1',
+    }))
+    const run = await autoOfferApi.runNow('x1')
+    expect(mocked.post).toHaveBeenCalledWith('/auto-offers/x1/run-now', {})
+    expect(run.runNowRequestId).toBe('r1')
 
     mocked.post.mockResolvedValue(ok({ previewId: 'p1' }))
     expect(await autoOfferApi.startPreview({ categories: CREATE.categories, offersPerCategory: 2 })).toEqual({
