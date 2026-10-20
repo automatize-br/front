@@ -3,6 +3,7 @@ import type { ApiSuccess } from '../types/api.ts'
 import type {
   AffiliateNetwork,
   IAffiliateLink,
+  IAffiliateLinkConversion,
   IMarketplaceAccountView,
   IMarketplaceNetworkView,
   IPaginated,
@@ -118,8 +119,8 @@ export const marketplaceApi = {
 }
 
 export const linkConversionApi = {
-  async convert(url: string): Promise<IAffiliateLink> {
-    const response = await apiClient.post<ApiSuccess<IAffiliateLink>>('/link-conversion', { url })
+  async convert(url: string): Promise<IAffiliateLinkConversion> {
+    const response = await apiClient.post<ApiSuccess<IAffiliateLinkConversion>>('/link-conversion', { url })
     return response.data.data
   },
 

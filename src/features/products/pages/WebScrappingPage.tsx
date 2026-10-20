@@ -8,10 +8,13 @@ import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import EmptyState from '../../../components/ui/EmptyState.tsx'
 import InputField from '../../../components/ui/Input.tsx'
+import Select from '../../../components/ui/Select.tsx'
 import CategorySelect from '../components/CategorySelect.tsx'
 import ProductResultCard from '../components/ProductResultCard.tsx'
 import SendProductModal from '../components/SendProductModal.tsx'
 import PlatformSelect from '../components/PlatformSelect.tsx'
+import { RESULT_SORT_OPTIONS, sortSearchResults } from '../sortSearchResults.ts'
+import type { ResultSort } from '../sortSearchResults.ts'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
 import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
@@ -100,6 +103,8 @@ export default function WebScrappingPage() {
   const [sendProduct, setSendProduct] = useState<IProduct | null>(null)
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
+  const [sort, setSort] = useState<ResultSort>('relevance')
+  const sortedResults = useMemo(() => sortSearchResults(results, sort), [results, sort])
   const lastParams = useRef<{ q?: string; category?: string } | null>(null)
   // Trava SÍNCRONA: impede disparar duas coletas (clique duplo) antes do re-render.
   const loadingRef = useRef(false)
@@ -192,35 +197,35 @@ export default function WebScrappingPage() {
       ) : null}
 
       <Card className="space-y-4 p-4">
-        <div className="flex flex-col gap-2 lg:flex-row">
-          <div className="grid gap-2 sm:grid-cols-2 lg:flex lg:shrink-0">
-            {loadingSources || loadingCapabilities ? (
-              <div className="h-11 animate-pulse rounded-lg bg-hover lg:w-56" />
-            ) : (
-              <PlatformSelect platforms={platformOptions} selected={marketplace} onSelect={selectPlatform} className="lg:w-56" />
-            )}
-            {SHOW_CATEGORIES ? (
-              <CategorySelect categories={categories} selected={category} onSelect={setCategory} className="lg:w-56" />
-            ) : null}
+        {/* Linha 1: filtros (plataforma, categoria, ordenação) · Linha 2: termo + ação */}
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {loadingSources || loadingCapabilities ? (
+            <div className="h-11 animate-pulse rounded-lg bg-hover" />
+          ) : (
+            <PlatformSelect platforms={platformOptions} selected={marketplace} onSelect={selectPlatform} />
+          )}
+          {SHOW_CATEGORIES ? (
+            <CategorySelect categories={categories} selected={category} onSelect={setCategory} />
+          ) : null}
+          <Select aria-label="Ordenar por" value={sort} onChange={(value) => setSort(value as ResultSort)} options={RESULT_SORT_OPTIONS.map((option) => ({ value: option.value, label: option.label }))} />
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="min-w-0 flex-1">
+            <InputField
+              aria-label="Buscar termo"
+              placeholder="Ex: fone de ouvido"
+              icon={<Search className="size-4" aria-hidden />}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') run()
+              }}
+            />
           </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row">
-            <div className="min-w-0 flex-1">
-              <InputField
-                aria-label="Buscar termo"
-                placeholder="Ex: fone de ouvido"
-                icon={<Search className="size-4" aria-hidden />}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') run()
-                }}
-              />
-            </div>
-            <Button className="shrink-0 sm:h-11" loading={collect.isPending} disabled={!canCollect} onClick={run}>
-              <Globe className="size-4" aria-hidden />
-              Coletar ofertas
-            </Button>
-          </div>
+          <Button className="shrink-0 sm:h-11" loading={collect.isPending} disabled={!canCollect} onClick={run}>
+            <Globe className="size-4" aria-hidden />
+            Coletar ofertas
+          </Button>
         </div>
 
         <p className="text-[11px] text-muted">
@@ -265,7 +270,7 @@ export default function WebScrappingPage() {
             </p>
           ) : null}
           <div role="list" aria-live="polite" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {results.map((result, index) => (
+            {sortedResults.map((result, index) => (
               <ProductResultCard key={`${result.externalProductId ?? 'item'}-${index}`} result={result} onSend={setSendProduct} />
             ))}
           </div>

@@ -19,6 +19,11 @@ function dayKeyFromOffset(days: number): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
 }
 
+function formatDayKey(key: string): string {
+  const [year, month, day] = key.split('-')
+  return year && month && day ? `${day}/${month}/${year}` : '--/--'
+}
+
 function minLocalDateTime(): string {
   const date = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000)
   return date.toISOString().slice(0, 16)
@@ -67,9 +72,12 @@ export default function BatchDispatchModal({
   const validWindow = /^\d{2}:\d{2}$/.test(windowFrom) && /^\d{2}:\d{2}$/.test(windowTo) && windowFrom < windowTo
   // Recalcula a cada render (o modal pode cruzar o fim da janela aberto)
   const canToday = canDispatchToday(validWindow ? windowTo : '18:00')
-  const [day, setDay] = useState<'today' | 'tomorrow'>(canToday ? 'today' : 'tomorrow')
-  // Se "hoje" saiu da janela com o modal aberto, o efetivo vira "Amanhã"
-  const effectiveDay = day === 'today' && !canToday ? 'tomorrow' : day
+  const minDayKey = dayKeyFromOffset(canToday ? 0 : 1)
+  const maxDayKey = dayKeyFromOffset(365)
+  const [dayKey, setDayKey] = useState(() => dayKeyFromOffset(canToday ? 0 : 1))
+  // Dia passado (ou "hoje" que saiu da janela com o modal aberto) → usa o 1º dia válido
+  const effectiveDayKey = dayKey && dayKey < minDayKey ? minDayKey : dayKey
+  const missingDay = when === 'random' && !/^\d{4}-\d{2}-\d{2}$/.test(effectiveDayKey)
   const [minDateTime] = useState(minLocalDateTime)
   // Seed estável do modal (uma vez): a prévia e o envio aleatório usam a mesma → horários iguais.
   const seedRef = useRef<string | null>(null)
@@ -98,12 +106,12 @@ export default function BatchDispatchModal({
   const overLimit = mode === 'selected' && sendingLimit !== null && selectedGroupIds.length > sendingLimit
   const missingSchedule = when === 'scheduled' && !scheduleAt
   const invalidWindow = when === 'random' && !validWindow
-  const blocked = noTarget || overLimit || missingSchedule || invalidWindow
+  const blocked = noTarget || overLimit || missingSchedule || invalidWindow || missingDay
 
   const previewEnabled =
     Boolean(effectiveAccount) &&
     productIds.length > 0 &&
-    ((when === 'random' && validWindow) || (when === 'scheduled' && Boolean(scheduleAt)))
+    ((when === 'random' && validWindow && !missingDay) || (when === 'scheduled' && Boolean(scheduleAt)))
   const { data: preview } = useQuery({
     queryKey: [
       'batch-preview',
@@ -113,7 +121,7 @@ export default function BatchDispatchModal({
       mode === 'all' ? 'all' : selectedGroupIds.join(','),
       when,
       scheduleAt,
-      effectiveDay,
+      effectiveDayKey,
       windowFrom,
       windowTo,
     ],
@@ -126,7 +134,7 @@ export default function BatchDispatchModal({
         mode: when,
         ...(when === 'scheduled' ? { scheduledAt: new Date(scheduleAt).toISOString() } : {}),
         ...(when === 'random'
-          ? { day: dayKeyFromOffset(effectiveDay === 'today' ? 0 : 1), seed, windowFrom, windowTo }
+          ? { day: effectiveDayKey, seed, windowFrom, windowTo }
           : {}),
       }),
     enabled: previewEnabled,
@@ -144,7 +152,7 @@ export default function BatchDispatchModal({
         ...(when === 'scheduled' ? { scheduledAt: new Date(scheduleAt).toISOString() } : {}),
         ...(when === 'random'
           ? {
-              day: dayKeyFromOffset(effectiveDay === 'today' ? 0 : 1),
+              day: effectiveDayKey,
               seed,
               windowFrom,
               windowTo,
@@ -271,23 +279,16 @@ export default function BatchDispatchModal({
 
             {when === 'random' ? (
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                {(['today', 'tomorrow'] as const).map((option) => {
-                  const disabled = option === 'today' && !canToday
-                  return (
-                    <button
-                      key={option}
-                      type="button"
-                      aria-pressed={effectiveDay === option}
-                      disabled={disabled}
-                      onClick={() => setDay(option)}
-                      className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${
-                        effectiveDay === option ? 'bg-primary text-white' : 'bg-hover text-ink hover:bg-line'
-                      }`}
-                    >
-                      {option === 'today' ? 'Hoje' : 'Amanhã'}
-                    </button>
-                  )
-                })}
+                <div className="w-full sm:w-44">
+                  <DateTimeField
+                    type="date"
+                    aria-label="Dia do envio"
+                    value={effectiveDayKey}
+                    min={minDayKey}
+                    max={maxDayKey}
+                    onChange={(event) => setDayKey(event.target.value)}
+                  />
+                </div>
                 <div className="flex items-center gap-2 sm:ml-auto">
                   <label className="flex items-center gap-1.5 text-sm text-muted" htmlFor="bd-window-from">
                     De
@@ -296,7 +297,7 @@ export default function BatchDispatchModal({
                       type="time"
                       value={windowFrom}
                       onChange={(event) => setWindowFrom(event.target.value)}
-                      className="h-9 rounded-lg border border-line-strong bg-surface px-2 text-sm text-ink focus:border-primary focus:outline-none"
+                      className="h-11 rounded-lg border border-line-strong bg-surface px-2 text-sm text-ink focus:border-primary focus:outline-none"
                     />
                   </label>
                   <label className="flex items-center gap-1.5 text-sm text-muted" htmlFor="bd-window-to">
@@ -306,7 +307,7 @@ export default function BatchDispatchModal({
                       type="time"
                       value={windowTo}
                       onChange={(event) => setWindowTo(event.target.value)}
-                      className="h-9 rounded-lg border border-line-strong bg-surface px-2 text-sm text-ink focus:border-primary focus:outline-none"
+                      className="h-11 rounded-lg border border-line-strong bg-surface px-2 text-sm text-ink focus:border-primary focus:outline-none"
                     />
                   </label>
                 </div>
@@ -319,7 +320,7 @@ export default function BatchDispatchModal({
                 ? 'As ofertas serão disparadas imediatamente.'
                 : when === 'scheduled'
                   ? 'Todas as ofertas serão enviadas no horário marcado (Brasília).'
-                  : `Cada oferta recebe um horário sorteado entre ${windowFrom || '--:--'} e ${windowTo || '--:--'} (Brasília).`}
+                  : `Cada oferta recebe um horário sorteado entre ${windowFrom || '--:--'} e ${windowTo || '--:--'} do dia ${formatDayKey(effectiveDayKey)} (Brasília).`}
             </p>
           </div>
 
@@ -386,6 +387,11 @@ export default function BatchDispatchModal({
           {missingSchedule ? (
             <p aria-live="polite" className="rounded-lg bg-warning/10 px-3 py-2 text-[11px] font-medium text-warning">
               Escolha a data e a hora do envio marcado.
+            </p>
+          ) : null}
+          {missingDay ? (
+            <p aria-live="polite" className="rounded-lg bg-warning/10 px-3 py-2 text-[11px] font-medium text-warning">
+              Escolha o dia do envio aleatório.
             </p>
           ) : null}
 
