@@ -4,7 +4,6 @@ import { safeExternalUrl, safeImageUrl } from '../../../utils/urlSafety.ts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
-  BookmarkCheck,
   BookmarkX,
   Copy,
   ExternalLink,
@@ -308,10 +307,7 @@ export default function OffersPage() {
                       Indisponível
                     </span>
                   )}
-                  <span className="absolute right-2 top-2 flex size-8 items-center justify-center rounded-full bg-surface/90 shadow-sm">
-                    <BookmarkCheck className="size-4 fill-primary text-primary" aria-label="Oferta salva" />
-                  </span>
-                  <label className="absolute left-2 top-2 grid size-7 place-items-center rounded-full bg-surface/95 shadow-sm">
+                  <label className="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-surface/95 shadow-sm">
                     <input
                       type="checkbox"
                       aria-label={`Selecionar ${product.title}`}
