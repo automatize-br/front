@@ -213,6 +213,21 @@ export interface IAffiliateLink {
   createdAt: string
 }
 
+// Dados do produto obtidos na conversão (best-effort; preços em CENTAVOS).
+export interface IConvertedProduct {
+  title: string | null
+  image: string | null
+  price: number | null
+  originalPrice: number | null
+  currency: string | null
+  /** % de comissão (ex.: 7.5). null quando a loja não informa. */
+  commissionRate: number | null
+}
+
+export interface IAffiliateLinkConversion extends IAffiliateLink {
+  product: IConvertedProduct | null
+}
+
 export interface IPaginated<T> {
   items: T[]
   total: number

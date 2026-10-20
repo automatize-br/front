@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Check, Copy, Link2, PackagePlus, ScrollText } from 'lucide-react'
+import { Check, Copy, Link2, PackagePlus, ScrollText, ShoppingBag } from 'lucide-react'
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
@@ -10,8 +10,9 @@ import InputField from '../../../components/ui/Input.tsx'
 import { linkConversionApi, marketplaceApi } from '../../../services/marketplaceApi.ts'
 import { productApi } from '../../../services/productApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
+import { formatBRL } from '../../../utils/format.ts'
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
-import type { IAffiliateLink } from '../../../types/marketplace.ts'
+import type { IAffiliateLinkConversion } from '../../../types/marketplace.ts'
 
 // Valida http/https (o backend não valida a URL da imagem; evitamos erro silencioso).
 function isHttpUrl(value: string): boolean {
@@ -29,6 +30,10 @@ function hostChanged(a: string, b: string): boolean {
   } catch {
     return false
   }
+}
+
+function formatPercent(value: number): string {
+  return `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(value)}%`
 }
 
 function CopyButton({ value }: { value: string }) {
@@ -57,8 +62,9 @@ function CopyButton({ value }: { value: string }) {
   )
 }
 
-function ResultCard({ result }: { result: IAffiliateLink }) {
+function ResultCard({ result }: { result: IAffiliateLinkConversion }) {
   const queryClient = useQueryClient()
+  const product = result.product
   const [imageUrl, setImageUrl] = useState('')
   const [shortUrl, setShortUrl] = useState('')
 
@@ -80,12 +86,16 @@ function ResultCard({ result }: { result: IAffiliateLink }) {
       return productApi.create({
         marketplace: result.marketplace,
         // Título vazio de propósito: o backend busca o NOME REAL do produto
-        // (enriquecimento por og). Se falhar, ele usa um rótulo de fallback.
-        title: '',
+        // (enriquecimento por og). Com os dados da conversão, usa o título já
+        // obtido; se falhar/vier vazio, o backend aplica o rótulo de fallback.
+        title: product?.title?.trim() || '',
         originalUrl: result.originalUrl,
         affiliateUrl: result.affiliateUrl,
         ...(result.externalProductId ? { externalProductId: result.externalProductId } : {}),
-        ...(image ? { images: [image] } : {}),
+        ...(image ? { images: [image] } : product?.image ? { images: [product.image] } : {}),
+        ...(product?.price != null ? { currentPrice: product.price } : {}),
+        ...(product?.originalPrice != null ? { originalPrice: product.originalPrice } : {}),
+        ...(product?.commissionRate != null ? { commissionPercent: Math.min(100, Math.max(0, product.commissionRate)) } : {}),
         favorite: true,
       })
     },
@@ -104,6 +114,43 @@ function ResultCard({ result }: { result: IAffiliateLink }) {
         <h2 className="text-sm font-bold text-ink">Link convertido</h2>
         <Badge variant="info">{MARKETPLACE_LABELS[result.marketplace]}</Badge>
       </div>
+
+      {product ? (
+        <div className="mb-4 flex gap-4 rounded-lg border border-line bg-surface p-3">
+          <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-lg bg-canvas">
+            {product.image ? (
+              <img src={product.image} alt="" aria-hidden className="h-full w-full object-cover" />
+            ) : (
+              <ShoppingBag className="size-8 text-muted" aria-hidden />
+            )}
+          </div>
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <p className="line-clamp-2 text-sm font-semibold text-ink">{product.title ?? 'Produto'}</p>
+            <p>
+              {product.originalPrice && product.price !== null && product.originalPrice > product.price ? (
+                <s className="mr-2 text-xs text-muted">{formatBRL(product.originalPrice)}</s>
+              ) : null}
+              {product.price !== null ? (
+                <b className="text-lg text-ink">{formatBRL(product.price)}</b>
+              ) : (
+                <span className="text-sm text-muted">Preço não informado</span>
+              )}
+            </p>
+            <p className="flex flex-wrap items-center gap-2">
+              {product.commissionRate !== null ? (
+                <>
+                  <Badge variant="success">Comissão {formatPercent(product.commissionRate)}</Badge>
+                  {product.price !== null ? (
+                    <span className="text-xs text-muted">≈ {formatBRL(Math.round((product.price * product.commissionRate) / 100))} por venda</span>
+                  ) : null}
+                </>
+              ) : (
+                <span className="text-xs text-muted">Comissão não informada pela loja</span>
+              )}
+            </p>
+          </div>
+        </div>
+      ) : null}
 
       <dl className="space-y-2.5 text-sm">
         <div>
@@ -145,15 +192,17 @@ function ResultCard({ result }: { result: IAffiliateLink }) {
         </div>
       </dl>
 
-      <div className="mt-4 rounded-lg border border-line bg-canvas p-3">
-        <InputField
-          label="Imagem do produto (opcional)"
-          placeholder="https://exemplo.com/imagem.jpg"
-          hint="Deixe em branco para enviar só o link — o WhatsApp mostra a prévia automática. Para a foto do produto aparecer no disparo, cole aqui o endereço direto da imagem (no site, clique com o botão direito na foto → “Copiar endereço da imagem”)."
-          value={imageUrl}
-          onChange={(event) => setImageUrl(event.target.value)}
-        />
-      </div>
+      {product?.image ? null : (
+        <div className="mt-4 rounded-lg border border-line bg-canvas p-3">
+          <InputField
+            label="Imagem do produto (opcional)"
+            placeholder="https://exemplo.com/imagem.jpg"
+            hint="Deixe em branco para enviar só o link — o WhatsApp mostra a prévia automática. Para a foto do produto aparecer no disparo, cole aqui o endereço direto da imagem (no site, clique com o botão direito na foto → “Copiar endereço da imagem”)."
+            value={imageUrl}
+            onChange={(event) => setImageUrl(event.target.value)}
+          />
+        </div>
+      )}
 
       <div className="mt-4 flex flex-wrap gap-2">
         <Button loading={saveProduct.isPending} onClick={() => saveProduct.mutate()}>
@@ -174,7 +223,7 @@ function ResultCard({ result }: { result: IAffiliateLink }) {
 
 export default function LinkConversionPage() {
   const [url, setUrl] = useState('')
-  const [result, setResult] = useState<IAffiliateLink | null>(null)
+  const [result, setResult] = useState<IAffiliateLinkConversion | null>(null)
   // Guarda o link colado para avisar quando ele foi EXPANDIDO (link curto)
   const [pasted, setPasted] = useState('')
 
