@@ -54,6 +54,8 @@ export interface IAutoOffer {
   runningSince: string | null
   nextRunAt: string | null
   lastRunAt: string | null
+  runNowRequestedAt: string | null
+  runNowRequestId: string | null
   createdAt: string
   updatedAt: string
 }

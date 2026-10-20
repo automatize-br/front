@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Eye, Loader2, Sparkles, Wand2 } from 'lucide-react'
@@ -36,6 +36,7 @@ import AutoOfferRow, { AutoOfferList } from '../components/AutoOfferRow.tsx'
 // ============================================================================
 
 const TZ = 'America/Sao_Paulo'
+const RUN_NOW_UI_TIMEOUT_MS = 30 * 60 * 1000
 
 export default function AutoOffersPage() {
   const queryClient = useQueryClient()
@@ -63,9 +64,25 @@ export default function AutoOffersPage() {
   const [confirmDelete, setConfirmDelete] = useState<IAutoOffer | null>(null)
   const [confirmRun, setConfirmRun] = useState<IAutoOffer | null>(null)
   const [confirmClear, setConfirmClear] = useState<IAutoOffer | null>(null)
+  // Pedidos manuais aceitos (202) aguardando o worker terminar — para o toast final.
+  // Ref: só alimenta toasts, não precisa re-renderizar a lista.
+  const pendingRunsRef = useRef<Record<string, string>>({})
+  const [expiredRuns, setExpiredRuns] = useState<Set<string>>(new Set())
 
   const { data: capabilities } = useQuery({ queryKey: ['auto-offers', 'capabilities'], queryFn: autoOfferApi.capabilities })
-  const { data: list, isLoading, isError, refetch } = useQuery({ queryKey: ['auto-offers'], queryFn: autoOfferApi.list })
+  const { data: list, isLoading, isError, refetch } = useQuery({
+    queryKey: ['auto-offers'],
+    queryFn: autoOfferApi.list,
+    // Enquanto houver disparo manual em preparação, acompanha o resultado.
+    // Cap de 30 min evita polling eterno se o backend/worker ficar indisponível.
+    refetchInterval: (query) => {
+      const items = query.state.data?.items ?? []
+      const pending = items.filter((item) => item.runNowRequestedAt)
+      if (pending.length === 0) return false
+      const oldest = Math.min(...pending.map((item) => new Date(item.runNowRequestedAt as string).getTime()))
+      return Date.now() - oldest > RUN_NOW_UI_TIMEOUT_MS ? false : 5_000
+    },
+  })
   const { data: accounts } = useQuery({ queryKey: ['whatsapp-accounts'], queryFn: whatsappApi.listAccounts })
   const { data: templates } = useQuery({ queryKey: ['templates'], queryFn: templateApi.getAll })
   const { data: planLimits } = useQuery({ queryKey: ['plan-limits'], queryFn: planApi.getLimits })
@@ -150,13 +167,79 @@ export default function AutoOffersPage() {
 
   const runNow = useMutation({
     mutationFn: (id: string) => autoOfferApi.runNow(id),
-    onSuccess: () => {
+    onSuccess: (result, id) => {
+      // Libera o diálogo imediatamente; o backend segue em segundo plano.
+      setConfirmRun(null)
+      pendingRunsRef.current = { ...pendingRunsRef.current, [id]: result.runNowRequestedAt }
+      setExpiredRuns((prev) => {
+        const next = new Set(prev)
+        next.delete(id)
+        return next
+      })
       invalidate()
-      void queryClient.invalidateQueries({ queryKey: ['products'] })
-      toast.success('Ciclo executado — as ofertas foram salvas em "Minhas ofertas".')
+      toast.info('Disparo em preparação — a busca roda em segundo plano e você pode continuar usando.')
     },
-    onError: (error) => toast.error(toApiError(error).message),
+    onError: (error) => {
+      setConfirmRun(null)
+      toast.error(toApiError(error).message)
+    },
   })
+
+  // Resultado do disparo manual: quando o pedido some e a execução manual chega
+  // ao estado terminal, avisa o usuário (sucesso, pulado ou falha).
+  useEffect(() => {
+    if (!list?.items) return
+    const next = { ...pendingRunsRef.current }
+    if (Object.keys(next).length === 0) return
+    const validIds = new Set(list.items.map((item) => item.autoOfferId))
+    for (const id of Object.keys(next)) {
+      if (!validIds.has(id)) delete next[id]
+    }
+    for (const item of list.items) {
+      const requestedAt = next[item.autoOfferId]
+      if (!requestedAt || item.runNowRequestedAt) continue
+      const last = item.lastExecution
+      if (!last || last.status === 'RUNNING') continue
+      if (new Date(last.startedAt).getTime() < new Date(requestedAt).getTime()) continue
+      delete next[item.autoOfferId]
+      if (last.status === 'COMPLETED') {
+        toast.success(`Disparo concluído — ${last.scheduledCount} envio(s) agendado(s).`)
+      } else if (last.status === 'PARTIAL') {
+        toast.warning(`Disparo parcial — ${last.scheduledCount} envio(s) agendado(s). Os demais não couberam nas cotas.`)
+      } else if (last.status === 'SKIPPED') {
+        toast.warning(last.error?.message ?? 'Disparo ignorado — nenhuma oferta elegível agora.')
+      } else {
+        toast.error(last.error?.message ?? 'O disparo falhou. Tente novamente.')
+      }
+    }
+    pendingRunsRef.current = next
+  }, [list])
+
+  // Se o worker não concluir em 30 min, encerra a espera com aviso (o backend
+  // ainda pode limpar o pedido pelo reaper, mas o usuário não fica sem retorno).
+  useEffect(() => {
+    const expire = () => {
+      const now = Date.now()
+      const expired = Object.entries(pendingRunsRef.current).filter(
+        ([, requestedAt]) => now - new Date(requestedAt).getTime() > RUN_NOW_UI_TIMEOUT_MS,
+      )
+      if (expired.length === 0) return
+      for (const [id] of expired) delete pendingRunsRef.current[id]
+      setExpiredRuns((prev) => {
+        const next = new Set(prev)
+        for (const [id] of expired) next.add(id)
+        return next
+      })
+      toast.warning('O disparo não foi concluído a tempo. Tente novamente.')
+      void queryClient.invalidateQueries({ queryKey: ['auto-offers'] })
+    }
+    const initial = window.setTimeout(expire, 0)
+    const timer = window.setInterval(expire, 30_000)
+    return () => {
+      window.clearTimeout(initial)
+      window.clearInterval(timer)
+    }
+  }, [queryClient])
 
   const clearOffers = useMutation({
     mutationFn: (id: string) => autoOfferApi.clearOffers(id),
@@ -489,7 +572,8 @@ export default function AutoOffersPage() {
                 activeCount={activeCount}
                 maxActive={maxActive}
                 togglePending={toggleEnabled.isPending}
-                runPending={runNow.isPending}
+                runPending={runNow.isPending && runNow.variables === autoOffer.autoOfferId}
+                runExpired={expiredRuns.has(autoOffer.autoOfferId)}
                 clearPending={clearOffers.isPending}
                 removePending={remove.isPending}
                 onToggle={(checked) => toggleEnabled.mutate({ id: autoOffer.autoOfferId, enabled: checked })}
@@ -518,11 +602,11 @@ export default function AutoOffersPage() {
         title="Executar agora?"
         description={
           confirmRun
-            ? `"${confirmRun.name}" buscará ofertas AGORA e enviará nos grupos escolhidos, fora da janela e sem os limites do plano. É um teste real — as ofertas vão para o WhatsApp.`
+            ? `"${confirmRun.name}" fará a busca em segundo plano e enviará nos grupos escolhidos, ignorando a antirrepetição e a janela de horário. A 1ª mensagem sai o mais rápido possível; as demais respeitam a cota do plano e o espaçamento entre grupos. O disparo pode ser pulado se não houver ofertas elegíveis ou se o orçamento diário de buscas acabar. Você poderá continuar usando o sistema.`
             : undefined
         }
-        confirmLabel="Enviar agora"
-        loading={runNow.isPending}
+        confirmLabel="Preparar disparo"
+        loading={runNow.isPending && confirmRun !== null && runNow.variables === confirmRun.autoOfferId}
         onConfirm={() => confirmRun && runNow.mutate(confirmRun.autoOfferId)}
         onClose={() => setConfirmRun(null)}
       />
