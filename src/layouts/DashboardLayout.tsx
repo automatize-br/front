@@ -255,9 +255,9 @@ export default function DashboardLayout() {
               type="search"
               disabled
               placeholder="Buscar na Vupia..."
-              className="h-9 w-full cursor-not-allowed rounded-full border border-white/10 bg-white/10 pl-9 pr-14 text-sm text-white placeholder:text-white/50"
+              className="h-9 w-full cursor-not-allowed rounded-full border border-white/10 bg-white/10 pl-9 pr-3 text-sm text-white placeholder:text-white/50 sm:pr-14"
             />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 rounded border border-white/15 bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-white/70">
+            <span className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-white/15 bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-white/70 sm:inline-block">
               Ctrl K
             </span>
           </div>

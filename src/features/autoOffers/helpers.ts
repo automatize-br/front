@@ -1,5 +1,5 @@
 import { PRODUCT_CATEGORY_LABELS, MARKETPLACE_LABELS } from '../../types/marketplace.ts'
-import { AUTO_OFFER_WEEKDAY_LABELS } from '../../types/autoOffer.ts'
+import { AUTO_OFFER_WEEKDAYS, AUTO_OFFER_WEEKDAY_LABELS } from '../../types/autoOffer.ts'
 import type { IAutoOfferListItem, AutoOfferWeekday, IAutoOfferFound } from '../../types/autoOffer.ts'
 
 // ============================================================================
@@ -42,30 +42,155 @@ export interface IAutoOfferFormShape {
   endDate: string
   selectedGroups: number
   sendingLimit: number | null
+  daysCount?: number
+}
+
+/** Categorias do catálogo + curadas, sem duplicar, na ordem recebida. */
+export function mergeCategoryOptions(canonical: string[], curated: string[]): string[] {
+  const merged: string[] = []
+  for (const id of [...canonical, ...curated]) {
+    if (!merged.includes(id)) merged.push(id)
+  }
+  return merged
+}
+
+/** Separa os ids selecionados pela origem (canônica × curada). */
+export function splitCategories(
+  selected: string[],
+  canonical: string[],
+  curated: string[],
+): { canonical: string[]; curated: string[] } {
+  const canonicalSet = new Set(canonical)
+  const curatedSet = new Set(curated)
+  return {
+    canonical: selected.filter((id) => canonicalSet.has(id)),
+    curated: selected.filter((id) => !canonicalSet.has(id) && curatedSet.has(id)),
+  }
+}
+
+/** Busca sem caixa/acentos. */
+export function normalizeSearch(text: string): string {
+  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+}
+
+export function offersStepError({ name, categoriesCount }: { name: string; categoriesCount: number }): string | null {
+  if (name.trim().length < 1) return 'Informe um nome.'
+  if (name.trim().length > 80) return 'O nome deve ter até 80 caracteres.'
+  if (categoriesCount === 0) return 'Escolha ao menos uma categoria.'
+  return null
+}
+
+export function scheduleStepError({
+  windowStart,
+  windowEnd,
+  minInterval,
+  maxInterval,
+  repeatDays,
+  dailyPerGroup,
+  startDate,
+  endDate,
+  daysCount,
+}: {
+  windowStart: string
+  windowEnd: string
+  minInterval: number
+  maxInterval: number
+  repeatDays: number
+  dailyPerGroup: string
+  startDate: string
+  endDate: string
+  daysCount?: number
+}): string | null {
+  if (windowStart.length < 4 || windowEnd.length < 4) return 'Informe os horários da janela (HH:MM).'
+  if (windowStart >= windowEnd) return 'O horário de início deve ser antes do fim.'
+  if (minInterval < 1 || maxInterval < 1 || minInterval > 1440 || maxInterval > 1440) {
+    return 'Intervalo entre 1 e 1440 minutos.'
+  }
+  if (minInterval > maxInterval) return 'O intervalo mínimo não pode ser maior que o máximo.'
+  if (repeatDays < 0 || repeatDays > 30) return 'Evitar repetidos: entre 0 e 30 dias.'
+  if (dailyPerGroup !== '' && (Number(dailyPerGroup) < 1 || Number(dailyPerGroup) > 1000)) {
+    return 'Ofertas/dia por grupo: entre 1 e 1000.'
+  }
+  if (startDate && endDate && startDate > endDate) {
+    return 'A data de término deve ser depois do início.'
+  }
+  if (daysCount === 0) return 'Selecione ao menos um dia da semana.'
+  return null
+}
+
+export function destinationsStepError({
+  selectedGroups,
+  sendingLimit,
+}: {
+  selectedGroups: number
+  sendingLimit: number | null
+}): string | null {
+  if (sendingLimit !== null && selectedGroups > sendingLimit) {
+    return `Selecione no máximo ${sendingLimit} grupo(s) — limite do seu plano.`
+  }
+  return null
 }
 
 /** Validação de FORMULÁRIO (client) — mesma ordem/mensagens da página. */
 export function composeFormValidationError(form: IAutoOfferFormShape): string | null {
-  if (form.name.trim().length < 1) return 'Informe um nome.'
-  if (form.name.trim().length > 80) return 'O nome deve ter até 80 caracteres.'
-  if (form.categoriesCount === 0) return 'Escolha ao menos uma categoria.'
-  if (form.windowStart.length < 4 || form.windowEnd.length < 4) return 'Informe os horários da janela (HH:MM).'
-  if (form.windowStart >= form.windowEnd) return 'O horário de início deve ser antes do fim.'
-  if (form.minInterval < 1 || form.maxInterval < 1 || form.minInterval > 1440 || form.maxInterval > 1440) {
-    return 'Intervalo entre 1 e 1440 minutos.'
-  }
-  if (form.minInterval > form.maxInterval) return 'O intervalo mínimo não pode ser maior que o máximo.'
-  if (form.repeatDays < 0 || form.repeatDays > 30) return 'Evitar repetidos: entre 0 e 30 dias.'
-  if (form.dailyPerGroup !== '' && (Number(form.dailyPerGroup) < 1 || Number(form.dailyPerGroup) > 1000)) {
-    return 'Ofertas/dia por grupo: entre 1 e 1000.'
-  }
-  if (form.startDate && form.endDate && form.startDate > form.endDate) {
-    return 'A data de término deve ser depois do início.'
-  }
-  if (form.sendingLimit !== null && form.selectedGroups > form.sendingLimit) {
-    return `Selecione no máximo ${form.sendingLimit} grupo(s) — limite do seu plano.`
-  }
-  return null
+  return offersStepError(form) ?? scheduleStepError(form) ?? destinationsStepError(form)
+}
+
+/** Junta rótulos em português: "A", "A e B", "A, B e C". */
+export function joinPt(items: string[]): string {
+  if (items.length === 0) return ''
+  if (items.length === 1) return items[0] ?? ''
+  return `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`
+}
+
+/** Resumo dos dias/horários/frequência da etapa de programação. */
+export function scheduleSummary({
+  days,
+  windowStart,
+  windowEnd,
+  minInterval,
+  maxInterval,
+}: {
+  days: AutoOfferWeekday[]
+  windowStart: string
+  windowEnd: string
+  minInterval: number
+  maxInterval: number
+}): string {
+  const ordered = AUTO_OFFER_WEEKDAYS.filter((day) => days.includes(day))
+  const dayText =
+    ordered.length === AUTO_OFFER_WEEKDAYS.length
+      ? 'Todos os dias'
+      : ordered.length === 0
+        ? 'Nenhum dia selecionado'
+        : ordered.map((day) => AUTO_OFFER_WEEKDAY_LABELS[day]).join(', ')
+  return `${dayText}, das ${windowStart} às ${windowEnd} · Intervalos de ${minInterval} a ${maxInterval} min`
+}
+
+/** Resumo em duas linhas da automação (etapa de destinos). */
+export function automationSummary({
+  name,
+  marketplaces,
+  categoriesCount,
+  scheduleText,
+  dailyPerGroup,
+  groupsCount,
+}: {
+  name: string
+  marketplaces: string[]
+  categoriesCount: number
+  scheduleText: string
+  dailyPerGroup: number | null
+  groupsCount: number
+}): [string, string] {
+  const platforms = marketplaces.length ? joinPt(marketplaces.map(labelForMarketplace)) : 'Todas as plataformas'
+  const categoryText = categoriesCount === 1 ? '1 categoria' : `${categoriesCount} categorias`
+  const groupText = groupsCount === 1 ? '1 grupo' : `${groupsCount} grupos`
+  const dailyText = dailyPerGroup ? ` · Até ${dailyPerGroup} ofertas/dia por grupo` : ''
+  return [
+    `${name} · ${platforms} · ${categoryText}`,
+    `${scheduleText}${dailyText} · ${groupText}`,
+  ]
 }
 
 /** Badge da ÚLTIMA execução (variante + rótulo) para a lista de automações. */

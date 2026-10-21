@@ -234,14 +234,16 @@ export default function WebScrappingPage() {
       </Card>
 
       {marketplace && !affiliateReady ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">
-          <AlertTriangle className="size-4 shrink-0" aria-hidden />
-          <span className="flex-1">
-            Você ainda não configurou os dados de afiliado de {MARKETPLACE_LABELS[marketplace]}. As ofertas serão salvas
-            com o link original e poderão ser ajustadas depois.
-          </span>
-          <Link to="/settings/platforms">
-            <Button variant="outline" size="md">
+        <div className="flex flex-col items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning sm:flex-row sm:items-center sm:gap-3">
+          <div className="flex min-w-0 flex-1 items-start gap-2">
+            <AlertTriangle className="size-4 shrink-0" aria-hidden />
+            <span>
+              Você ainda não configurou os dados de afiliado de {MARKETPLACE_LABELS[marketplace]}. As ofertas serão salvas
+              com o link original e poderão ser ajustadas depois.
+            </span>
+          </div>
+          <Link to="/settings/platforms" className="w-full sm:w-auto">
+            <Button variant="outline" size="md" className="w-full sm:w-auto">
               Configurar afiliado
             </Button>
           </Link>

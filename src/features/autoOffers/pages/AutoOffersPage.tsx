@@ -1,37 +1,41 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Eye, Loader2, Sparkles, Wand2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BarChart3, Eye, Loader2, Sparkles } from 'lucide-react'
 import AlertDialog from '../../../components/ui/AlertDialog.tsx'
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import EmptyState from '../../../components/ui/EmptyState.tsx'
-import InputField from '../../../components/ui/Input.tsx'
-import Select from '../../../components/ui/Select.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
+import Tabs from '../../../components/ui/Tabs.tsx'
 import { autoOfferApi } from '../../../services/autoOfferApi.ts'
 import { planApi } from '../../../services/planApi.ts'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { templateApi } from '../../../services/messageApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import type { Marketplace } from '../../../types/marketplace.ts'
-import {
-  AUTO_OFFER_WEEKDAYS,
-  OFFER_CRITERIA,
-  OFFER_CRITERIA_LABELS,
-} from '../../../types/autoOffer.ts'
+import { AUTO_OFFER_WEEKDAYS } from '../../../types/autoOffer.ts'
 import type { AutoOfferWeekday, IAutoOffer, OfferCriterion } from '../../../types/autoOffer.ts'
-import { categoryLabel, composeFormValidationError, labelForMarketplace, labelForWeekday, toggleInList } from '../helpers.ts'
-import ChipGroup from '../components/ChipGroup.tsx'
-import MultiSelect from '../../../components/ui/MultiSelect.tsx'
-import OfferPreview from '../components/OfferPreview.tsx'
+import {
+  composeFormValidationError,
+  mergeCategoryOptions,
+  offersStepError,
+  scheduleStepError,
+  scheduleSummary,
+  splitCategories,
+  toggleInList,
+} from '../helpers.ts'
 import AutoOfferRow, { AutoOfferList } from '../components/AutoOfferRow.tsx'
+import AutoOfferStepper from '../components/AutoOfferStepper.tsx'
+import OfferPreview from '../components/OfferPreview.tsx'
+import StepDestinations from '../components/StepDestinations.tsx'
+import StepOffers from '../components/StepOffers.tsx'
+import StepSchedule from '../components/StepSchedule.tsx'
 
 // ============================================================================
-// Ofertas Automáticas (Beta) — busca ao vivo nas plataformas afiliadas, salva
-// as 2–3 melhores por categoria (em "Minhas ofertas") e dispara nos grupos
-// escolhidos. Máx. 2 automações ativas. Presentational parts em ../components
+// Ofertas Automáticas (Beta) — assistente em 3 etapas (ofertas, programação e
+// destinos). Máx. 2 automações ativas. Presentational parts em ../components
 // e lógica pura em ../helpers (testais).
 // ============================================================================
 
@@ -41,9 +45,11 @@ const RUN_NOW_UI_TIMEOUT_MS = 30 * 60 * 1000
 export default function AutoOffersPage() {
   const queryClient = useQueryClient()
 
+  const [tab, setTab] = useState<'new' | 'list'>('new')
+  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const [stepError, setStepError] = useState<string | null>(null)
   const [name, setName] = useState('Ofertas automáticas')
-  const [canonical, setCanonical] = useState<string[]>([])
-  const [curated, setCurated] = useState<string[]>([])
+  const [categoryIds, setCategoryIds] = useState<string[]>([])
   const [marketplaces, setMarketplaces] = useState<Marketplace[]>([])
   const [offersPerCategory, setOffersPerCategory] = useState(3)
   const [criterion, setCriterion] = useState<OfferCriterion>('discount')
@@ -56,7 +62,7 @@ export default function AutoOffersPage() {
   const [minInterval, setMinInterval] = useState(40)
   const [maxInterval, setMaxInterval] = useState(70)
   const [dailyPerGroup, setDailyPerGroup] = useState('')
-  const [days, setDays] = useState<AutoOfferWeekday[]>([])
+  const [days, setDays] = useState<AutoOfferWeekday[]>([...AUTO_OFFER_WEEKDAYS])
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [previewId, setPreviewId] = useState<string | null>(null)
@@ -98,7 +104,15 @@ export default function AutoOffersPage() {
   const accountGroups = groups?.items ?? []
   const sendingLimit = planLimits?.limits.sendingGroups ?? null
 
-  const categories = useMemo(() => ({ canonical, curated }), [canonical, curated])
+  const categoryOptions = useMemo(
+    () => mergeCategoryOptions(capabilities?.categories.canonical ?? [], capabilities?.categories.curated ?? []),
+    [capabilities],
+  )
+  const categories = useMemo(
+    () => splitCategories(categoryIds, capabilities?.categories.canonical ?? [], capabilities?.categories.curated ?? []),
+    [categoryIds, capabilities],
+  )
+  const scheduleText = scheduleSummary({ days, windowStart, windowEnd, minInterval, maxInterval })
   const activeCount = list?.activeCount ?? 0
   const maxActive = list?.maxActive ?? 2
 
@@ -137,13 +151,16 @@ export default function AutoOffersPage() {
     onSuccess: () => {
       invalidate()
       setName('Ofertas automáticas')
-      setCanonical([])
-      setCurated([])
+      setCategoryIds([])
+      setDays([...AUTO_OFFER_WEEKDAYS])
       setMarketplaces([])
       setGroupIds([])
       setPreviewId(null)
       setStartDate('')
       setEndDate('')
+      setStep(1)
+      setStepError(null)
+      setTab('list')
       toast.success('Oferta automática criada! Ela começa ativa.')
     },
     onError: (error) => toast.error(toApiError(error).message),
@@ -298,7 +315,7 @@ export default function AutoOffersPage() {
 
   const validationError = composeFormValidationError({
     name,
-    categoriesCount: canonical.length + curated.length,
+    categoriesCount: categoryIds.length,
     windowStart,
     windowEnd,
     minInterval,
@@ -309,6 +326,7 @@ export default function AutoOffersPage() {
     endDate,
     selectedGroups: groupIds.length,
     sendingLimit,
+    daysCount: days.length,
   })
 
   const missing =
@@ -322,6 +340,36 @@ export default function AutoOffersPage() {
 
   const blocking = validationError ?? missing
 
+  function goToStep(next: 1 | 2 | 3) {
+    setStepError(null)
+    setStep(next)
+  }
+
+  function continueStep() {
+    const error =
+      step === 1
+        ? offersStepError({ name, categoriesCount: categoryIds.length })
+        : step === 2
+          ? scheduleStepError({
+              windowStart,
+              windowEnd,
+              minInterval,
+              maxInterval,
+              repeatDays,
+              dailyPerGroup,
+              startDate,
+              endDate,
+              daysCount: days.length,
+            })
+          : null
+    if (error) {
+      setStepError(error)
+      return
+    }
+    setStepError(null)
+    setStep(step === 1 ? 2 : 3)
+  }
+
   return (
     <div className="space-y-5 pb-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -330,261 +378,236 @@ export default function AutoOffersPage() {
             Ofertas automáticas
             <Badge variant="neutral" className="text-[10px] font-normal">Beta</Badge>
           </h1>
-          <p className="mt-1 text-sm text-muted">
-            A Vupia busca ofertas nas suas plataformas, salva as melhores e dispara nos grupos escolhidos.
-          </p>
+          <p className="mt-1 text-sm text-muted">Encontre ofertas e programe os envios para seus grupos.</p>
         </div>
         <Badge variant={activeCount >= maxActive ? 'warning' : 'info'}>
           {activeCount}/{maxActive} ativas
         </Badge>
       </div>
 
-      {/* Card — configuração */}
-      <Card className="p-5">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
-          <Sparkles className="size-4 text-primary" aria-hidden />
-          Escolha as ofertas
-        </h2>
+      <Tabs
+        tabs={[
+          { id: 'new', label: 'Nova automação' },
+          { id: 'list', label: 'Minhas automações', count: list?.items.length ?? 0 },
+        ]}
+        active={tab}
+        onChange={(id) => setTab(id === 'list' ? 'list' : 'new')}
+      />
 
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <InputField label="Nome da automação" value={name} onChange={(event) => setName(event.target.value)} />
-          <div className="grid grid-cols-2 gap-3">
-            <Select
-              label="Ofertas por categoria"
-              value={String(offersPerCategory)}
-              onChange={(value) => {
-                resetPreview()
-                setOffersPerCategory(Number(value))
-              }}
-              options={[{ value: '2', label: '2' }, { value: '3', label: '3' }]}
-            />
-            <Select
-              label="Priorizar"
-              value={criterion}
-              onChange={(value) => {
-                resetPreview()
-                setCriterion(value as OfferCriterion)
-              }}
-              options={OFFER_CRITERIA.map((value) => ({ value, label: OFFER_CRITERIA_LABELS[value] }))}
-            />
-          </div>
-        </div>
-
-        {/* Categorias canônicas */}
-        <div className="mt-4">
-          <p className="mb-1.5 text-sm font-medium text-ink">Categorias (catálogo)</p>
-          <ChipGroup
-            options={capabilities?.categories.canonical ?? []}
-            selected={canonical}
-            onToggle={(id) => {
-              resetPreview()
-              setCanonical(toggleInList(canonical, id))
-            }}
-            getLabel={categoryLabel}
-            testId="chips-canonical"
-          />
-        </div>
-
-        {/* Categorias curadas */}
-        <div className="mt-3">
-          <p className="mb-1.5 text-sm font-medium text-ink">Categorias (busca na web)</p>
-          <ChipGroup
-            options={capabilities?.categories.curated ?? []}
-            selected={curated}
-            onToggle={(id) => {
-              resetPreview()
-              setCurated(toggleInList(curated, id))
-            }}
-            getLabel={categoryLabel}
-            testId="chips-curated"
-          />
-        </div>
-
-        {/* Plataformas afiliadas */}
-        <div className="mt-4">
-          <p className="mb-1.5 text-sm font-medium text-ink">Plataformas (vazio = todas as afiliadas)</p>
-          <ChipGroup
-            options={capabilities?.marketplaces ?? []}
-            selected={marketplaces}
-            onToggle={(value) => {
-              resetPreview()
-              setMarketplaces(toggleInList(marketplaces, value))
-            }}
-            getLabel={labelForMarketplace}
-            emptyMessage="Nenhuma plataforma afiliada — conecte em Configurações → Plataformas."
-            testId="chips-marketplaces"
-          />
-        </div>
-
-        <div className="mt-4 flex items-center gap-3">
-          <Button
-            variant="outline"
-            loading={startPreview.isPending || previewing}
-            disabled={
-              (canonical.length + curated.length) === 0 ||
-              (capabilities?.searchBudget.remaining ?? 1) <= 0 ||
-              previewing
-            }
-            onClick={() => startPreview.mutate()}
-          >
-            <Eye className="size-4" aria-hidden />
-            {previewing ? 'Buscando…' : 'Pré-visualizar ofertas'}
-          </Button>
-          {capabilities && (
-            <span className="text-xs text-muted">
-              {capabilities.searchBudget.remaining <= 0
-                ? 'Orçamento de buscas do dia esgotado.'
-                : `Buscas hoje: ${capabilities.searchBudget.remaining}/${capabilities.searchBudget.limit}`}
-            </span>
-          )}
-        </div>
-
-        {previewing && (
-          <div
-            className="mt-4 flex items-start gap-3 rounded-xl border-2 border-primary/50 bg-primary/5 p-4 shadow-sm"
-            role="status"
-            aria-live="polite"
-          >
-            <Loader2 className="mt-0.5 size-6 shrink-0 animate-spin text-primary" aria-hidden />
-            <div>
-              <p className="text-sm font-bold text-primary">⏳ Estamos trabalhando na sua solicitação…</p>
-              <p className="mt-0.5 text-xs text-muted">
-                A plataforma está buscando as melhores ofertas para você. <strong className="text-ink">Isso pode levar
-                alguns minutos — não feche esta página.</strong> Tempo decorrido:{' '}
-                <span className="font-semibold text-ink">{previewElapsed}s</span>
-              </p>
+      {tab === 'new' ? (
+        <Card className="overflow-hidden p-0">
+          <div className="p-5 pb-4">
+            <h2 className="text-lg font-semibold text-ink">Nova automação</h2>
+            <div className="mt-4">
+              <AutoOfferStepper step={step} onStepClick={goToStep} />
             </div>
           </div>
-        )}
 
-        {previewError && (
-          <div className="mt-4 rounded-xl border border-danger/40 bg-danger/5 p-4 text-sm text-danger" role="alert">
-            {previewError}
-          </div>
-        )}
+          <div className="space-y-5 px-5 pb-5">
+            {step === 1 ? (
+              <StepOffers
+                name={name}
+                onName={setName}
+                marketplaces={capabilities?.marketplaces ?? []}
+                selectedMarketplaces={marketplaces}
+                onToggleMarketplace={(value) => {
+                  resetPreview()
+                  setMarketplaces(toggleInList(marketplaces, value))
+                }}
+                categoryOptions={categoryOptions}
+                selectedCategories={categoryIds}
+                onToggleCategory={(id) => {
+                  resetPreview()
+                  setCategoryIds(toggleInList(categoryIds, id))
+                }}
+                offersPerCategory={offersPerCategory}
+                onOffersPerCategory={(value) => {
+                  resetPreview()
+                  setOffersPerCategory(value)
+                }}
+                criterion={criterion}
+                onCriterion={(value) => {
+                  resetPreview()
+                  setCriterion(value)
+                }}
+              >
+                {previewing && (
+                  <div
+                    className="mt-4 flex items-start gap-3 rounded-xl border-2 border-primary/50 bg-primary/5 p-4 shadow-sm"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    <Loader2 className="mt-0.5 size-6 shrink-0 animate-spin text-primary" aria-hidden />
+                    <div>
+                      <p className="text-sm font-bold text-primary">⏳ Estamos trabalhando na sua solicitação…</p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        A plataforma está buscando as melhores ofertas para você. <strong className="text-ink">Isso pode levar
+                        alguns minutos — não feche esta página.</strong> Tempo decorrido:{' '}
+                        <span className="font-semibold text-ink">{previewElapsed}s</span>
+                      </p>
+                    </div>
+                  </div>
+                )}
 
-        {previewOffers && <OfferPreview offers={previewOffers} />}
-      </Card>
+                {previewError && (
+                  <div className="mt-4 rounded-xl border border-danger/40 bg-danger/5 p-4 text-sm text-danger" role="alert">
+                    {previewError}
+                  </div>
+                )}
 
-      {/* Card — agenda */}
-      <Card className="p-5">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
-          <Wand2 className="size-4 text-primary" aria-hidden />
-          Programe os envios
-        </h2>
-
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <InputField label="Início (HH:MM)" type="time" value={windowStart} onChange={(event) => setWindowStart(event.target.value)} />
-          <InputField label="Fim (HH:MM)" type="time" value={windowEnd} onChange={(event) => setWindowEnd(event.target.value)} />
-          <InputField label="Evitar repetidos (0–30 dias)" type="number" value={String(repeatDays)} onChange={(event) => setRepeatDays(Number(event.target.value))} />
-          <InputField label="Intervalo mínimo (min)" type="number" value={String(minInterval)} onChange={(event) => setMinInterval(Number(event.target.value) || 1)} />
-          <InputField label="Intervalo máximo (min)" type="number" value={String(maxInterval)} onChange={(event) => setMaxInterval(Number(event.target.value) || 1)} />
-          <InputField label="Ofertas/dia por grupo (opcional)" type="number" value={dailyPerGroup} onChange={(event) => setDailyPerGroup(event.target.value)} />
-          <InputField label="Começar em" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
-          <InputField label="Término" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
-        </div>
-
-        <div className="mt-4">
-          <p className="mb-1.5 text-sm font-medium text-ink">Dias da semana (vazio = todos)</p>
-          <ChipGroup options={AUTO_OFFER_WEEKDAYS} selected={days} onToggle={(value) => setDays(toggleInList(days, value))} getLabel={labelForWeekday} testId="chips-days" />
-        </div>
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <Select
-            label="Conta de envio"
-            value={effectiveAccount}
-            onChange={(value) => {
-              setAccountId(value)
-              setGroupIds([])
-            }}
-            options={[
-              ...(connected.length === 0 ? [{ value: '', label: 'Nenhuma conta conectada' }] : []),
-              ...connected.map((account) => ({ value: account.whatsappAccountId, label: account.displayName || account.instanceName })),
-            ]}
-          />
-          <Select
-            label="Template da mensagem (opcional)"
-            value={templateId}
-            onChange={(value) => setTemplateId(value)}
-            options={[
-              { value: '', label: 'Padrão da Vupia' },
-              ...(templates ?? []).filter((template) => template.active).map((template) => ({ value: template.templateId, label: template.name })),
-            ]}
-          />
-        </div>
-
-        <div className="mt-4">
-          <p className="mb-1.5 flex items-center gap-2 text-sm font-medium text-ink">
-            Grupos de destino
-            {sendingLimit !== null && <Badge variant={groupIds.length > sendingLimit ? 'warning' : 'neutral'}>{groupIds.length}/{sendingLimit}</Badge>}
-          </p>
-          {accountGroups.length === 0 ? (
-            <p className="text-sm text-muted">Nenhum grupo nesta conta. Sincronize em "Meus grupos".</p>
-          ) : (
-            <MultiSelect
-              label="Grupos de destino"
-              options={accountGroups.map((group) => ({ value: group.groupId, label: group.name }))}
-              selected={groupIds}
-              onChange={setGroupIds}
-              placeholder="Selecione os grupos…"
-              searchPlaceholder="Buscar grupo…"
-              testId="multiselect-groups"
-            />
-          )}
-          <p className="mt-1 text-xs text-muted">Os grupos escolhidos aqui recebem as ofertas mesmo sem "Enviar Ofertas" ativo.</p>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          {blocking ? (
-            <p className="text-sm text-warning">{blocking}</p>
-          ) : activeCount >= maxActive ? (
-            <p className="text-sm text-warning">Você já tem {maxActive} automações ativas. Desative uma para criar outra.</p>
-          ) : (
-            <span className="text-sm text-muted">A automação começa ativa dentro da janela configurada.</span>
-          )}
-          <Button loading={create.isPending} disabled={Boolean(blocking) || activeCount >= maxActive} onClick={() => create.mutate()}>
-            <Sparkles className="size-4" aria-hidden />
-            Criar automação
-          </Button>
-        </div>
-      </Card>
-
-      {/* Lista */}
-      <div>
-        <h2 className="mb-2 text-sm font-bold text-ink">Minhas automações</h2>
-        {isLoading ? (
-          <Skeleton className="h-16" />
-        ) : isError ? (
-          <EmptyState
-            icon={Sparkles}
-            title="Não foi possível carregar"
-            description="Erro ao buscar as automações."
-            action={<Button variant="outline" onClick={() => void refetch()}>Tentar novamente</Button>}
-          />
-        ) : (list?.items ?? []).length === 0 ? (
-          <EmptyState icon={Sparkles} title="Nenhuma automação" description="Crie a primeira automação acima." />
-        ) : (
-          <AutoOfferList>
-            {(list?.items ?? []).map((autoOffer) => (
-              <AutoOfferRow
-                key={autoOffer.autoOfferId}
-                autoOffer={autoOffer}
-                activeCount={activeCount}
-                maxActive={maxActive}
-                togglePending={toggleEnabled.isPending}
-                runPending={runNow.isPending && runNow.variables === autoOffer.autoOfferId}
-                runExpired={expiredRuns.has(autoOffer.autoOfferId)}
-                clearPending={clearOffers.isPending}
-                removePending={remove.isPending}
-                onToggle={(checked) => toggleEnabled.mutate({ id: autoOffer.autoOfferId, enabled: checked })}
-                onRun={() => setConfirmRun(autoOffer)}
-                onClear={() => setConfirmClear(autoOffer)}
-                onDelete={() => setConfirmDelete(autoOffer)}
+                {previewOffers && <OfferPreview offers={previewOffers} />}
+              </StepOffers>
+            ) : step === 2 ? (
+              <StepSchedule
+                windowStart={windowStart}
+                onWindowStart={setWindowStart}
+                windowEnd={windowEnd}
+                onWindowEnd={setWindowEnd}
+                minInterval={minInterval}
+                onMinInterval={setMinInterval}
+                maxInterval={maxInterval}
+                onMaxInterval={setMaxInterval}
+                repeatDays={repeatDays}
+                onRepeatDays={setRepeatDays}
+                dailyPerGroup={dailyPerGroup}
+                onDailyPerGroup={setDailyPerGroup}
+                startDate={startDate}
+                onStartDate={setStartDate}
+                endDate={endDate}
+                onEndDate={setEndDate}
+                days={days}
+                onDaysChange={setDays}
               />
-            ))}
-          </AutoOfferList>
-        )}
-      </div>
+            ) : (
+              <StepDestinations
+                accounts={connected}
+                accountId={effectiveAccount}
+                onAccountId={(value) => {
+                  setAccountId(value)
+                  setGroupIds([])
+                }}
+                templates={templates ?? []}
+                templateId={templateId}
+                onTemplateId={setTemplateId}
+                groups={accountGroups}
+                groupIds={groupIds}
+                onGroupIds={setGroupIds}
+                sendingLimit={sendingLimit}
+                name={name}
+                marketplaces={marketplaces}
+                categoriesCount={categoryIds.length}
+                scheduleText={scheduleText}
+                dailyPerGroup={dailyPerGroup ? Number(dailyPerGroup) : null}
+              />
+            )}
+
+            {step === 3 ? (
+              blocking ? (
+                <p className="text-sm text-warning">{blocking}</p>
+              ) : activeCount >= maxActive ? (
+                <p className="text-sm text-warning">Você já tem {maxActive} automações ativas. Desative uma para criar outra.</p>
+              ) : (
+                <span className="text-sm text-muted">A automação começa ativa dentro da janela configurada.</span>
+              )
+            ) : null}
+
+            {stepError ? (
+              <p role="alert" className="text-sm text-warning">
+                {stepError}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col-reverse gap-2 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            {step === 1 ? (
+              <>
+                {capabilities ? (
+                  <div className="flex items-center gap-2 text-xs text-muted">
+                    <BarChart3 className="size-4 shrink-0" aria-hidden />
+                    {capabilities.searchBudget.remaining <= 0
+                      ? 'Orçamento de buscas do dia esgotado.'
+                      : `${capabilities.searchBudget.limit - capabilities.searchBudget.remaining} de ${capabilities.searchBudget.limit} buscas usadas hoje`}
+                  </div>
+                ) : null}
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Button
+                    variant="outline"
+                    className="w-full sm:w-auto"
+                    loading={startPreview.isPending || previewing}
+                    disabled={categoryIds.length === 0 || (capabilities?.searchBudget.remaining ?? 1) <= 0 || previewing}
+                    onClick={() => startPreview.mutate()}
+                  >
+                    <Eye className="size-4" aria-hidden />
+                    {previewing ? 'Buscando…' : 'Pré-visualizar ofertas'}
+                  </Button>
+                  <Button className="w-full sm:w-auto" onClick={continueStep}>
+                    Continuar
+                    <ArrowRight className="size-4" aria-hidden />
+                  </Button>
+                </div>
+              </>
+            ) : step === 2 ? (
+              <>
+                <Button variant="outline" className="w-full sm:w-auto" onClick={() => goToStep(1)}>
+                  <ArrowLeft className="size-4" aria-hidden />
+                  Voltar
+                </Button>
+                <Button className="w-full sm:w-auto" onClick={continueStep}>
+                  Continuar
+                  <ArrowRight className="size-4" aria-hidden />
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="outline" className="w-full sm:w-auto" onClick={() => goToStep(2)}>
+                  <ArrowLeft className="size-4" aria-hidden />
+                  Voltar
+                </Button>
+                <Button
+                  className="w-full sm:w-auto"
+                  loading={create.isPending}
+                  disabled={Boolean(blocking) || activeCount >= maxActive}
+                  onClick={() => create.mutate()}
+                >
+                  <Sparkles className="size-4" aria-hidden />
+                  Criar automação
+                </Button>
+              </>
+            )}
+          </div>
+        </Card>
+      ) : isLoading ? (
+        <Skeleton className="h-16" />
+      ) : isError ? (
+        <EmptyState
+          icon={Sparkles}
+          title="Não foi possível carregar"
+          description="Erro ao buscar as automações."
+          action={<Button variant="outline" onClick={() => void refetch()}>Tentar novamente</Button>}
+        />
+      ) : (list?.items ?? []).length === 0 ? (
+        <EmptyState icon={Sparkles} title="Nenhuma automação" description="Crie a primeira na aba Nova automação." />
+      ) : (
+        <AutoOfferList>
+          {(list?.items ?? []).map((autoOffer) => (
+            <AutoOfferRow
+              key={autoOffer.autoOfferId}
+              autoOffer={autoOffer}
+              activeCount={activeCount}
+              maxActive={maxActive}
+              togglePending={toggleEnabled.isPending}
+              runPending={runNow.isPending && runNow.variables === autoOffer.autoOfferId}
+              runExpired={expiredRuns.has(autoOffer.autoOfferId)}
+              clearPending={clearOffers.isPending}
+              removePending={remove.isPending}
+              onToggle={(checked) => toggleEnabled.mutate({ id: autoOffer.autoOfferId, enabled: checked })}
+              onRun={() => setConfirmRun(autoOffer)}
+              onClear={() => setConfirmClear(autoOffer)}
+              onDelete={() => setConfirmDelete(autoOffer)}
+            />
+          ))}
+        </AutoOfferList>
+      )}
 
       <AlertDialog
         open={confirmDelete !== null}
