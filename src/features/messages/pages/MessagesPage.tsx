@@ -283,19 +283,19 @@ export default function MessagesPage() {
 
           {/* 3. Conteúdo */}
           <Card className="p-5">
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <h2 className="text-sm font-bold text-ink">3 · Mensagem</h2>
-              <div className="flex rounded-lg border border-line p-0.5 text-xs font-semibold">
+              <div className="flex w-full rounded-lg border border-line p-0.5 text-xs font-semibold sm:w-auto">
                 <button
                   type="button"
-                  className={`rounded-md px-3 py-1.5 ${mode === 'template' ? 'bg-primary text-white' : 'text-muted'}`}
+                  className={`flex-1 whitespace-nowrap rounded-md px-3 py-1.5 sm:flex-none ${mode === 'template' ? 'bg-primary text-white' : 'text-muted'}`}
                   onClick={() => setMode('template')}
                 >
                   Template + Produto
                 </button>
                 <button
                   type="button"
-                  className={`rounded-md px-3 py-1.5 ${mode === 'free' ? 'bg-primary text-white' : 'text-muted'}`}
+                  className={`flex-1 whitespace-nowrap rounded-md px-3 py-1.5 sm:flex-none ${mode === 'free' ? 'bg-primary text-white' : 'text-muted'}`}
                   onClick={() => setMode('free')}
                 >
                   Texto livre
