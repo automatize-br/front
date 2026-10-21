@@ -346,23 +346,24 @@ export default function OffersPage() {
                       <s className="text-[11px] text-muted">{formatBRL(product.originalPrice)}</s>
                     )}
                   </div>
+                  {/* px-*! vence o px-4 do Button: ícones quadrados liberam espaço p/ "Enviar" */}
                   <div className="mt-auto grid grid-cols-[1fr_auto_auto] gap-2 pt-3">
-                    <Button className="min-w-0 px-2" disabled={!available} onClick={() => setSendTarget(product)}>
+                    <Button className="min-w-0 px-2!" disabled={!available} onClick={() => setSendTarget(product)}>
                       <Send className="size-4" aria-hidden />
                       <span className="truncate">Enviar</span>
                     </Button>
                     <Button
                       variant="outline"
-                      className="px-2"
-                      onClick={() => setConfirmRemove(product)}
-                      aria-label="Remover das salvas"
-                      title="Remover das salvas"
+                      className="size-10 px-0!"
+                      onClick={() => setEditTarget(product)}
+                      aria-label="Editar anúncio"
+                      title="Editar anúncio"
                     >
-                      <BookmarkX className="size-4" aria-hidden />
+                      <Pencil className="size-4" aria-hidden />
                     </Button>
                     <Button
                       variant="outline"
-                      className="border-danger px-2 text-danger hover:bg-danger/5"
+                      className="size-10 border-danger px-0! text-danger hover:bg-danger/5"
                       onClick={() => setConfirmDelete(product)}
                       aria-label="Excluir do catálogo"
                       title="Excluir do catálogo"
