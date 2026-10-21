@@ -6,6 +6,15 @@ import {
   toggleInList,
   composeFormValidationError,
   lastExecutionBadge,
+  mergeCategoryOptions,
+  splitCategories,
+  normalizeSearch,
+  offersStepError,
+  scheduleStepError,
+  destinationsStepError,
+  scheduleSummary,
+  joinPt,
+  automationSummary,
 } from './helpers.ts'
 import { PRODUCT_CATEGORY_LABELS, MARKETPLACE_LABELS } from '../../types/marketplace.ts'
 
@@ -82,5 +91,126 @@ describe('autoOffers/helpers', () => {
     const formatted = shortDateTime('2026-02-10T15:30:00Z')
     expect(formatted).toMatch(/\/2026/)
     expect(formatted).toMatch(/:/)
+  })
+})
+
+describe('autoOffers/helpers — assistente em 3 etapas', () => {
+  it('mergeCategoryOptions: canonical na ordem + curated sem duplicar', () => {
+    expect(mergeCategoryOptions(['eletronicos', 'casa'], ['casa', 'beleza', 'eletronicos', 'pets'])).toEqual([
+      'eletronicos',
+      'casa',
+      'beleza',
+      'pets',
+    ])
+  })
+
+  it('splitCategories: separa por origem e ignora desconhecidos', () => {
+    expect(splitCategories(['casa', 'beleza', 'x', 'eletronicos'], ['eletronicos', 'casa'], ['beleza', 'pets'])).toEqual({
+      canonical: ['casa', 'eletronicos'],
+      curated: ['beleza'],
+    })
+  })
+
+  it('normalizeSearch: minúsculas e sem acentos', () => {
+    expect(normalizeSearch('  Eletrônicos  ')).toBe('  eletronicos  ')
+  })
+
+  it('offersStepError: nome e categorias na mesma ordem', () => {
+    expect(offersStepError({ name: ' ', categoriesCount: 0 })).toBe('Informe um nome.')
+    expect(offersStepError({ name: 'a'.repeat(81), categoriesCount: 0 })).toBe('O nome deve ter até 80 caracteres.')
+    expect(offersStepError({ name: 'Achadinhos', categoriesCount: 0 })).toBe('Escolha ao menos uma categoria.')
+    expect(offersStepError({ name: 'Achadinhos', categoriesCount: 1 })).toBe(null)
+  })
+
+  it('scheduleStepError: mantém a ordem atual e valida os dias por último', () => {
+    const valid = {
+      windowStart: '08:00',
+      windowEnd: '22:00',
+      minInterval: 40,
+      maxInterval: 70,
+      repeatDays: 7,
+      dailyPerGroup: '',
+      startDate: '',
+      endDate: '',
+    }
+    expect(scheduleStepError({ ...valid, windowStart: '8' })).toBe('Informe os horários da janela (HH:MM).')
+    expect(scheduleStepError({ ...valid, windowStart: '23:00' })).toBe('O horário de início deve ser antes do fim.')
+    expect(scheduleStepError({ ...valid, minInterval: 0 })).toBe('Intervalo entre 1 e 1440 minutos.')
+    expect(scheduleStepError({ ...valid, minInterval: 80 })).toBe('O intervalo mínimo não pode ser maior que o máximo.')
+    expect(scheduleStepError({ ...valid, repeatDays: 31 })).toBe('Evitar repetidos: entre 0 e 30 dias.')
+    expect(scheduleStepError({ ...valid, dailyPerGroup: '0' })).toBe('Ofertas/dia por grupo: entre 1 e 1000.')
+    expect(scheduleStepError({ ...valid, startDate: '2026-02-10', endDate: '2026-02-09' })).toBe(
+      'A data de término deve ser depois do início.',
+    )
+    expect(scheduleStepError({ ...valid, daysCount: 0 })).toBe('Selecione ao menos um dia da semana.')
+    expect(scheduleStepError({ ...valid, daysCount: 7 })).toBe(null)
+  })
+
+  it('destinationsStepError: limite do plano', () => {
+    expect(destinationsStepError({ selectedGroups: 4, sendingLimit: 3 })).toBe(
+      'Selecione no máximo 3 grupo(s) — limite do seu plano.',
+    )
+    expect(destinationsStepError({ selectedGroups: 3, sendingLimit: 3 })).toBe(null)
+    expect(destinationsStepError({ selectedGroups: 10, sendingLimit: null })).toBe(null)
+  })
+
+  it('composeFormValidationError: dias só são validados quando daysCount vem definido', () => {
+    expect(composeFormValidationError({ ...FORM_OK, daysCount: undefined })).toBe(null)
+    expect(composeFormValidationError({ ...FORM_OK, daysCount: 7 })).toBe(null)
+    expect(composeFormValidationError({ ...FORM_OK, daysCount: 0 })).toBe('Selecione ao menos um dia da semana.')
+  })
+
+  it('joinPt: zero, um, dois e três itens', () => {
+    expect(joinPt([])).toBe('')
+    expect(joinPt(['A'])).toBe('A')
+    expect(joinPt(['A', 'B'])).toBe('A e B')
+    expect(joinPt(['A', 'B', 'C'])).toBe('A, B e C')
+  })
+
+  it('scheduleSummary: todos os dias e subconjunto na ordem canônica', () => {
+    expect(
+      scheduleSummary({
+        days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'],
+        windowStart: '08:00',
+        windowEnd: '22:00',
+        minInterval: 40,
+        maxInterval: 70,
+      }),
+    ).toBe('Todos os dias, das 08:00 às 22:00 · Intervalos de 40 a 70 min')
+    expect(
+      scheduleSummary({
+        days: ['fri', 'mon', 'wed'],
+        windowStart: '08:00',
+        windowEnd: '22:00',
+        minInterval: 40,
+        maxInterval: 70,
+      }),
+    ).toBe('Seg, Qua, Sex, das 08:00 às 22:00 · Intervalos de 40 a 70 min')
+  })
+
+  it('automationSummary: plataformas, plural de categorias/grupos e limite diário', () => {
+    expect(
+      automationSummary({
+        name: 'Achadinhos',
+        marketplaces: ['shopee', 'amazon'],
+        categoriesCount: 3,
+        scheduleText: 'Todos os dias, das 08:00 às 22:00 · Intervalos de 40 a 70 min',
+        dailyPerGroup: 10,
+        groupsCount: 2,
+      }),
+    ).toEqual([
+      'Achadinhos · Shopee e Amazon · 3 categorias',
+      'Todos os dias, das 08:00 às 22:00 · Intervalos de 40 a 70 min · Até 10 ofertas/dia por grupo · 2 grupos',
+    ])
+    expect(
+      automationSummary({
+        name: 'Achadinhos',
+        marketplaces: [],
+        categoriesCount: 1,
+        scheduleText: 'Seg, das 08:00 às 22:00',
+        dailyPerGroup: null,
+        groupsCount: 1,
+      }),
+    ).toEqual(['Achadinhos · Todas as plataformas · 1 categoria', 'Seg, das 08:00 às 22:00 · 1 grupo'])
   })
 })

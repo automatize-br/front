@@ -1,0 +1,179 @@
+import { CalendarDays, Clock } from 'lucide-react'
+import InputField from '../../../components/ui/Input.tsx'
+import Select from '../../../components/ui/Select.tsx'
+import { AUTO_OFFER_WEEKDAYS } from '../../../types/autoOffer.ts'
+import type { AutoOfferWeekday } from '../../../types/autoOffer.ts'
+import { labelForWeekday, scheduleSummary } from '../helpers.ts'
+import CheckIndicator from './CheckIndicator.tsx'
+
+// ============================================================================
+// StepSchedule — etapa 2: janela, dias, datas e frequência dos envios.
+// ============================================================================
+
+const REPEAT_OPTIONS = [
+  { value: '0', label: 'Desativado' },
+  { value: '1', label: '1 dia' },
+  { value: '3', label: '3 dias' },
+  { value: '7', label: '7 dias' },
+  { value: '15', label: '15 dias' },
+  { value: '30', label: '30 dias' },
+]
+
+interface StepScheduleProps {
+  windowStart: string
+  onWindowStart: (value: string) => void
+  windowEnd: string
+  onWindowEnd: (value: string) => void
+  minInterval: number
+  onMinInterval: (value: number) => void
+  maxInterval: number
+  onMaxInterval: (value: number) => void
+  repeatDays: number
+  onRepeatDays: (value: number) => void
+  dailyPerGroup: string
+  onDailyPerGroup: (value: string) => void
+  startDate: string
+  onStartDate: (value: string) => void
+  endDate: string
+  onEndDate: (value: string) => void
+  days: AutoOfferWeekday[]
+  onDaysChange: (days: AutoOfferWeekday[]) => void
+}
+
+export default function StepSchedule({
+  windowStart,
+  onWindowStart,
+  windowEnd,
+  onWindowEnd,
+  minInterval,
+  onMinInterval,
+  maxInterval,
+  onMaxInterval,
+  repeatDays,
+  onRepeatDays,
+  dailyPerGroup,
+  onDailyPerGroup,
+  startDate,
+  onStartDate,
+  endDate,
+  onEndDate,
+  days,
+  onDaysChange,
+}: StepScheduleProps) {
+  const allDays = days.length === AUTO_OFFER_WEEKDAYS.length
+  const repeatValue = REPEAT_OPTIONS.some((option) => option.value === String(repeatDays)) ? String(repeatDays) : '7'
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-base font-semibold text-ink">Programe os envios</h2>
+        <p className="text-sm text-muted">Defina os dias, horários e a frequência das ofertas.</p>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <InputField
+          label="Horário de início"
+          type="time"
+          icon={<Clock className="size-4" aria-hidden />}
+          value={windowStart}
+          onChange={(event) => onWindowStart(event.target.value)}
+        />
+        <InputField
+          label="Horário de término"
+          type="time"
+          icon={<Clock className="size-4" aria-hidden />}
+          value={windowEnd}
+          onChange={(event) => onWindowEnd(event.target.value)}
+        />
+      </div>
+
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-ink">Dias da semana</span>
+          <button
+            type="button"
+            onClick={() => onDaysChange(allDays ? [] : [...AUTO_OFFER_WEEKDAYS])}
+            className="text-sm font-medium text-primary"
+          >
+            {allDays ? 'Limpar' : 'Selecionar todos'}
+          </button>
+        </div>
+        <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-7">
+          {AUTO_OFFER_WEEKDAYS.map((day) => {
+            const active = days.includes(day)
+            return (
+              <button
+                key={day}
+                type="button"
+                role="checkbox"
+                aria-checked={active}
+                data-testid={`day:${day}`}
+                onClick={() => onDaysChange(active ? days.filter((item) => item !== day) : [...days, day])}
+                className={`flex items-center justify-center gap-2 rounded-lg border px-2 py-2.5 text-sm transition-colors sm:justify-start sm:px-3 ${
+                  active ? 'border-primary bg-primary/10' : 'border-line-strong bg-surface hover:border-primary/50'
+                }`}
+              >
+                <span className="hidden sm:inline-flex">
+                  <CheckIndicator checked={active} />
+                </span>
+                <span className="min-w-0 truncate">{labelForWeekday(day)}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <InputField label="Começar em" type="date" value={startDate} onChange={(event) => onStartDate(event.target.value)} />
+        <InputField label="Término (opcional)" type="date" value={endDate} onChange={(event) => onEndDate(event.target.value)} />
+      </div>
+
+      <div>
+        <h3 className="text-sm font-semibold text-ink">Frequência dos envios</h3>
+        <p className="text-xs text-muted">Varie o intervalo entre as mensagens.</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <InputField
+            label="Intervalo mínimo (min)"
+            type="number"
+            value={String(minInterval)}
+            onChange={(event) => onMinInterval(Number(event.target.value) || 1)}
+          />
+          <InputField
+            label="Intervalo máximo (min)"
+            type="number"
+            value={String(maxInterval)}
+            onChange={(event) => onMaxInterval(Number(event.target.value) || 1)}
+          />
+          <InputField
+            label="Ofertas por dia por grupo (opcional)"
+            type="number"
+            hint="O limite diário considera cada grupo separadamente."
+            value={dailyPerGroup}
+            onChange={(event) => onDailyPerGroup(event.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-xl border border-line bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-sm font-medium text-ink">Evitar ofertas repetidas</p>
+          <p className="text-xs text-muted">Não reenviar o mesmo produto dentro deste período.</p>
+        </div>
+        <Select
+          aria-label="Evitar ofertas repetidas"
+          className="sm:w-48"
+          value={repeatValue}
+          onChange={(value) => onRepeatDays(Number(value))}
+          options={REPEAT_OPTIONS}
+        />
+      </div>
+
+      <div className="flex items-center gap-2 rounded-lg border border-line bg-canvas px-4 py-3 text-sm text-muted">
+        <CalendarDays className="size-4 shrink-0" aria-hidden />
+        <span className="min-w-0">
+          {scheduleSummary({ days, windowStart, windowEnd, minInterval, maxInterval })}
+        </span>
+      </div>
+    </div>
+  )
+}

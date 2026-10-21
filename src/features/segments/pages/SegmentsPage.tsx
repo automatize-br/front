@@ -79,7 +79,7 @@ export default function SegmentsPage() {
       </div>
 
       <Card className="p-6">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <span className="flex size-9 items-center justify-center rounded-lg bg-info text-primary">
               <Layers className="size-4.5" aria-hidden />
@@ -90,14 +90,14 @@ export default function SegmentsPage() {
             </div>
           </div>
           {limit !== undefined && (
-            <span className="text-xs font-semibold text-muted">
+            <span className="whitespace-nowrap text-xs font-semibold text-muted">
               {total} / {limit} do plano
             </span>
           )}
         </div>
 
         <form
-          className="flex gap-2"
+          className="flex flex-col gap-2 sm:flex-row"
           onSubmit={(event) => {
             event.preventDefault()
             if (!name.trim()) {
@@ -114,7 +114,7 @@ export default function SegmentsPage() {
               onChange={(event) => setName(event.target.value)}
             />
           </div>
-          <Button type="submit" loading={create.isPending} className="shrink-0">
+          <Button type="submit" loading={create.isPending} className="w-full shrink-0 sm:w-auto">
             <Plus className="size-4" aria-hidden />
             Adicionar
           </Button>

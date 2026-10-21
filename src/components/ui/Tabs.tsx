@@ -8,6 +8,7 @@ import { useRef } from 'react'
 interface Tab {
   id: string
   label: string
+  count?: number
 }
 
 interface TabsProps {
@@ -60,11 +61,14 @@ export default function Tabs({ tabs, active, onChange, className = '' }: TabsPro
             tabIndex={isActive ? 0 : -1}
             onClick={() => onChange(tab.id)}
             onKeyDown={(event) => onKeyDown(event, index)}
-            className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+            className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
               isActive ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
             }`}
           >
             {tab.label}
+            {tab.count !== undefined ? (
+              <span className="ml-2 rounded-full bg-hover px-2 py-0.5 text-xs text-muted">{tab.count}</span>
+            ) : null}
           </button>
         )
       })}

@@ -158,9 +158,9 @@ export default function TemplatesPage() {
         </p>
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         {/* Editor */}
-        <Card className="p-6">
+        <Card className="min-w-0 p-6">
           <h2 className="text-sm font-bold text-ink">{editingId ? 'Editar Template' : 'Novo Template'}</h2>
 
           <div className="mt-4 space-y-4">
@@ -316,7 +316,7 @@ export default function TemplatesPage() {
         </Card>
 
         {/* Lista */}
-        <Card className="p-6">
+        <Card className="min-w-0 p-6">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="text-sm font-bold text-ink">Templates</h2>
             <p className="text-xs text-muted">padrão + seus + comunidade</p>

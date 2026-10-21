@@ -131,8 +131,8 @@ body {
 
 /* Scrollbar framboesa (mock) */
 *::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 6px;
+  height: 6px;
 }
 *::-webkit-scrollbar-thumb {
   background: var(--color-primary);
@@ -140,4 +140,10 @@ body {
 }
 *::-webkit-scrollbar-track {
   background: transparent;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-primary) transparent;
+  }
 }

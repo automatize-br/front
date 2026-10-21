@@ -1,0 +1,116 @@
+import Select from '../../../components/ui/Select.tsx'
+import type { IMessageTemplate } from '../../../types/message.ts'
+import type { IGroupView, IWhatsappAccountView } from '../../../types/whatsapp.ts'
+import type { Marketplace } from '../../../types/marketplace.ts'
+import { automationSummary } from '../helpers.ts'
+import GroupPicker from './GroupPicker.tsx'
+
+// ============================================================================
+// StepDestinations — etapa 3: conta, template, grupos e resumo da automação.
+// ============================================================================
+
+interface StepDestinationsProps {
+  accounts: IWhatsappAccountView[]
+  accountId: string
+  onAccountId: (value: string) => void
+  templates: IMessageTemplate[]
+  templateId: string
+  onTemplateId: (value: string) => void
+  groups: IGroupView[]
+  groupIds: string[]
+  onGroupIds: (ids: string[]) => void
+  sendingLimit: number | null
+  name: string
+  marketplaces: Marketplace[]
+  categoriesCount: number
+  scheduleText: string
+  dailyPerGroup: number | null
+}
+
+export default function StepDestinations({
+  accounts,
+  accountId,
+  onAccountId,
+  templates,
+  templateId,
+  onTemplateId,
+  groups,
+  groupIds,
+  onGroupIds,
+  sendingLimit,
+  name,
+  marketplaces,
+  categoriesCount,
+  scheduleText,
+  dailyPerGroup,
+}: StepDestinationsProps) {
+  const overLimit = sendingLimit !== null && groupIds.length > sendingLimit
+  const [summaryLine1, summaryLine2] = automationSummary({
+    name,
+    marketplaces,
+    categoriesCount,
+    scheduleText,
+    dailyPerGroup,
+    groupsCount: groupIds.length,
+  })
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-base font-semibold text-ink">Escolha os destinos</h2>
+        <p className="text-sm text-muted">Selecione a conta e os grupos que receberão as ofertas.</p>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Select
+          label="Conta de envio"
+          value={accountId}
+          onChange={onAccountId}
+          options={
+            accounts.length === 0
+              ? [{ value: '', label: 'Nenhuma conta conectada' }]
+              : accounts.map((account) => ({
+                  value: account.whatsappAccountId,
+                  label: `${account.displayName || account.instanceName} · WhatsApp conectado`,
+                  icon: <span className="size-2 rounded-full bg-success" />,
+                }))
+          }
+        />
+        <Select
+          label="Template da mensagem (opcional)"
+          value={templateId}
+          onChange={onTemplateId}
+          options={[
+            { value: '', label: 'Padrão da Vupia' },
+            ...templates
+              .filter((template) => template.active)
+              .map((template) => ({ value: template.templateId, label: template.name })),
+          ]}
+        />
+      </div>
+
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-ink">Grupos de destino</span>
+          <span className={`text-xs ${overLimit ? 'text-warning' : 'text-muted'}`}>
+            {sendingLimit !== null ? `${groupIds.length}/${sendingLimit} selecionados` : `${groupIds.length} selecionado(s)`}
+          </span>
+        </div>
+        <div className="mt-2">
+          {groups.length === 0 ? (
+            <p className="text-sm text-muted">Nenhum grupo nesta conta. Sincronize em "Meus grupos".</p>
+          ) : (
+            <GroupPicker groups={groups} selected={groupIds} onChange={onGroupIds} />
+          )}
+        </div>
+        <p className="mt-1 text-xs text-muted">Os grupos escolhidos aqui recebem as ofertas mesmo sem "Enviar Ofertas" ativo.</p>
+      </div>
+
+      <div className="border-t border-line pt-4">
+        <h3 className="text-sm font-semibold text-ink">Resumo da automação</h3>
+        <p className="mt-1 text-xs text-muted">{summaryLine1}</p>
+        <p className="text-xs text-muted">{summaryLine2}</p>
+      </div>
+    </div>
+  )
+}

@@ -66,16 +66,6 @@ function ResultCard({ result }: { result: IAffiliateLinkConversion }) {
   const queryClient = useQueryClient()
   const product = result.product
   const [imageUrl, setImageUrl] = useState('')
-  const [shortUrl, setShortUrl] = useState('')
-
-  const shorten = useMutation({
-    mutationFn: () => linkConversionApi.shorten(result.originalUrl),
-    onSuccess: (data) => {
-      setShortUrl(data.shortUrl)
-      toast.success('Link curto gerado!')
-    },
-    onError: (error) => toast.error(toApiError(error).message),
-  })
 
   const saveProduct = useMutation({
     mutationFn: () => {
@@ -167,15 +157,6 @@ function ResultCard({ result }: { result: IAffiliateLinkConversion }) {
             <CopyButton value={result.affiliateUrl} />
           </dd>
         </div>
-        {shortUrl ? (
-          <div>
-            <dt className="text-xs font-medium text-muted">Link curto</dt>
-            <dd className="mt-0.5 flex items-center gap-1.5">
-              <span className="min-w-0 flex-1 truncate font-semibold text-primary">{shortUrl}</span>
-              <CopyButton value={shortUrl} />
-            </dd>
-          </div>
-        ) : null}
         <div className="flex gap-6">
           {result.externalProductId && (
             <div>
@@ -208,10 +189,6 @@ function ResultCard({ result }: { result: IAffiliateLinkConversion }) {
         <Button loading={saveProduct.isPending} onClick={() => saveProduct.mutate()}>
           <PackagePlus className="size-4" aria-hidden />
           Salvar em Minhas ofertas
-        </Button>
-        <Button variant="outline" loading={shorten.isPending} onClick={() => shorten.mutate()} disabled={Boolean(shortUrl)}>
-          <Link2 className="size-4" aria-hidden />
-          {shortUrl ? 'Link curto gerado' : 'Gerar link curto'}
         </Button>
         <Button variant="outline" disabled title="Disponível na Fase 4 (mensagens)">
           Criar mensagem
