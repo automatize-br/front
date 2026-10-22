@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { renderView, click, queryByTestId } from '../../../test/render.tsx'
+import { renderView, queryByTestId } from '../../../test/render.tsx'
 import AutoOfferRow, { AutoOfferList } from '../components/AutoOfferRow.tsx'
 import type { IAutoOfferListItem } from '../../../types/autoOffer.ts'
 
@@ -50,11 +50,9 @@ const PROPS = {
   activeCount: 1,
   maxActive: 2,
   togglePending: false,
-  runPending: false,
   clearPending: false,
   removePending: false,
   onToggle: () => undefined,
-  onRun: () => undefined,
   onClear: () => undefined,
   onDelete: () => undefined,
 }
@@ -77,17 +75,11 @@ describe('autoOffers — AutoOfferRow', () => {
     await unmount()
   })
 
-  it('ações: "Executar agora" chega ao pai; toggle também', async () => {
-    const onRun = vi.fn()
+  it('ação: toggle chega ao pai', async () => {
     const onToggle = vi.fn()
     const { container, unmount } = await renderView(
-      <AutoOfferRow {...PROPS} autoOffer={rowFixture()} onRun={onRun} onToggle={onToggle} />,
+      <AutoOfferRow {...PROPS} autoOffer={rowFixture()} onToggle={onToggle} />,
     )
-    const run = queryByTestId(container, 'run:ao-1') as HTMLButtonElement
-    expect(run.disabled).toBe(false)
-    await click(run)
-    expect(onRun).toHaveBeenCalledTimes(1)
-
     const toggle = container.querySelector('[role="switch"]') as HTMLButtonElement
     expect(toggle).not.toBeNull()
     toggle.click()
@@ -96,7 +88,7 @@ describe('autoOffers — AutoOfferRow', () => {
     await unmount()
   })
 
-  it('pedido manual recente: badge "Preparando disparo…" e Executar desabilitado', async () => {
+  it('pedido manual recente: badge "Preparando disparo…"', async () => {
     const { container, unmount } = await renderView(
       <AutoOfferRow
         {...PROPS}
@@ -104,31 +96,13 @@ describe('autoOffers — AutoOfferRow', () => {
       />,
     )
     expect(container.textContent).toContain('Preparando disparo…')
-    expect((queryByTestId(container, 'run:ao-1') as HTMLButtonElement).disabled).toBe(true)
     await unmount()
   })
 
-  it('pedido manual antigo: badge "Disparo pendente" e Executar liberado', async () => {
-    const { container, unmount } = await renderView(
-      <AutoOfferRow
-        {...PROPS}
-        runExpired
-        autoOffer={rowFixture({
-          runNowRequestedAt: new Date(Date.now() - 31 * 60_000).toISOString(),
-          runNowRequestId: 'r1',
-        })}
-      />,
-    )
-    expect(container.textContent).toContain('Disparo pendente')
-    expect((queryByTestId(container, 'run:ao-1') as HTMLButtonElement).disabled).toBe(false)
-    await unmount()
-  })
-
-  it('desativada + teto atingido: toggle e "Executar" desabilitados; badge Inativa', async () => {
+  it('desativada + teto atingido: toggle desabilitado; badge Inativa', async () => {
     const { container, unmount } = await renderView(
       <AutoOfferRow {...PROPS} activeCount={2} maxActive={2} autoOffer={rowFixture({ enabled: false })} />,
     )
-    expect((queryByTestId(container, 'run:ao-1') as HTMLButtonElement).disabled).toBe(true)
     expect((queryByTestId(container, 'delete:ao-1') as HTMLButtonElement).disabled).toBe(false)
     const toggle = container.querySelector('[role="switch"]') as HTMLButtonElement
     expect(toggle.disabled).toBe(true)
