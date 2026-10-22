@@ -183,6 +183,7 @@ export interface BrowseDiscarded {
   notAProduct: number
   ambiguousPrice: number
   currency: number
+  irrelevant: number
 }
 
 export interface BrowseOffersResult {
@@ -212,6 +213,7 @@ export const EMPTY_BROWSE_DISCARDED: BrowseDiscarded = {
   notAProduct: 0,
   ambiguousPrice: 0,
   currency: 0,
+  irrelevant: 0,
 }
 
 // Rótulos das categorias canônicas (taxonomia da API) — para exibir nos cards.

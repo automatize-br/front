@@ -125,6 +125,7 @@ export default function WebScrappingPage() {
       ['notAProduct', 'não é produto'],
       ['ambiguousPrice', 'preço ambíguo'],
       ['currency', 'moeda não-BRL'],
+      ['irrelevant', 'fora do termo'],
     ]
     return labels.filter(([key]) => discarded[key] > 0).map(([key, label]) => `${discarded[key]} ${label}`)
   }, [discarded])
