@@ -372,6 +372,16 @@ export const adminApi = {
     return response.data.data
   },
 
+  async setAiExtractorMode(
+    mode: IAiExtractorStatus['apiMode'] | 'env',
+  ): Promise<{ apiMode: IAiExtractorStatus['apiMode']; apiModeSource: IAiExtractorStatus['apiModeSource'] }> {
+    const response = await apiClient.put<ApiSuccess<{
+      apiMode: IAiExtractorStatus['apiMode']
+      apiModeSource: IAiExtractorStatus['apiModeSource']
+    }>>('/admin/ai-extractor/mode', { mode })
+    return response.data.data
+  },
+
   async adjudicateAiPack(pack: unknown): Promise<IAiAdjudicationResult> {
     const response = await apiClient.post<ApiSuccess<{ result: IAiAdjudicationResult }>>(
       '/admin/ai-extractor/adjudicate',

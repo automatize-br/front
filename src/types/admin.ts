@@ -285,6 +285,8 @@ export interface IAiExtractorStats {
 export interface IAiExtractorStatus {
   /** Modo efetivo do cliente na API (kill switch lido por request). */
   apiMode: AiAdjMode
+  /** `override` = trocado no painel; `env` = AI_ADJ_MODE do processo. */
+  apiModeSource: 'env' | 'override'
   health: { status: string; mode: string }
   ready: { ready: boolean; modelId: string | null; provider: string | null } | null
   models: IAiExtractorModel[]

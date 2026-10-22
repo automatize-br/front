@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Brain, Cpu, FlaskConical, Play, RefreshCw } from 'lucide-react'
+import { Brain, Cpu, FlaskConical, Play, RefreshCw, ShieldAlert } from 'lucide-react'
 
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
+import Select from '../../../components/ui/Select.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
 import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
@@ -86,7 +87,8 @@ function StatusPanel({ status }: { status: IAiExtractorStatus }) {
         </div>
         <p className="text-[11px] text-muted">
           Modo da coleta (API):{' '}
-          <Badge variant={MODE_BADGE[status.apiMode]}>{MODE_LABEL[status.apiMode]}</Badge>
+          <Badge variant={MODE_BADGE[status.apiMode]}>{MODE_LABEL[status.apiMode]}</Badge>{' '}
+          <span>({status.apiModeSource === 'override' ? 'painel' : 'env'})</span>
         </p>
       </Card>
 
@@ -197,12 +199,25 @@ function ModelsPanel({ models }: { models: IAiExtractorModel[] }) {
 export default function AdminAiLabPage() {
   const [packText, setPackText] = useState(() => JSON.stringify(SAMPLE_PACK, null, 2))
   const [result, setResult] = useState<IAiAdjudicationResult | null>(null)
+  const [modeDraft, setModeDraft] = useState<AiAdjMode | null>(null)
 
   const status = useQuery({
     queryKey: ['admin', 'ai-extractor', 'status'],
     queryFn: () => adminApi.getAiExtractorStatus(),
     refetchInterval: 30_000,
     retry: false,
+  })
+
+  const draftMode: AiAdjMode = modeDraft ?? status.data?.apiMode ?? 'off'
+
+  const setMode = useMutation({
+    mutationFn: (mode: AiAdjMode | 'env') => adminApi.setAiExtractorMode(mode),
+    onSuccess: (data) => {
+      setModeDraft(null)
+      toast.success(`Modo da IA: ${MODE_LABEL[data.apiMode]} (${data.apiModeSource === 'override' ? 'painel' : 'env'}).`)
+      void status.refetch()
+    },
+    onError: (error) => toast.error(toApiError(error).message),
   })
 
   const adjudicate = useMutation({
@@ -260,6 +275,62 @@ export default function AdminAiLabPage() {
       ) : (
         <StatusPanel status={status.data} />
       )}
+
+      {status.data ? (
+        <Card className="space-y-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-sm font-semibold text-ink">Rollout / kill switch</p>
+              <p className="text-[11px] text-muted">
+                `off` → `shadow` (só registra) → `assist` (aplica acima do limiar) → `on` (canário).
+              </p>
+            </div>
+            <Badge variant={MODE_BADGE[status.data.apiMode]}>
+              atual: {MODE_LABEL[status.data.apiMode]} ({status.data.apiModeSource === 'override' ? 'painel' : 'env'})
+            </Badge>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+            <Select
+              aria-label="Modo da IA"
+              value={draftMode}
+              onChange={(value) => setModeDraft(value as AiAdjMode)}
+              options={[
+                { value: 'off', label: 'Desligada (off)' },
+                { value: 'shadow', label: 'Shadow (registra sem aplicar)' },
+                { value: 'assist', label: 'Assist (aplica acima do limiar)' },
+                { value: 'on', label: 'Ligada (on / canário)' },
+              ]}
+            />
+            <Button
+              className="shrink-0"
+              disabled={draftMode === status.data.apiMode}
+              loading={setMode.isPending}
+              onClick={() => setMode.mutate(draftMode)}
+            >
+              Aplicar
+            </Button>
+            <Button
+              className="shrink-0"
+              variant="outline"
+              disabled={status.data.apiModeSource === 'env'}
+              loading={setMode.isPending}
+              onClick={() => setMode.mutate('env')}
+            >
+              Voltar ao env
+            </Button>
+          </div>
+          {status.data.health.mode !== status.data.apiMode ? (
+            <p className="flex items-start gap-2 rounded-lg bg-warning/10 px-3 py-2 text-[11px] font-medium text-warning">
+              <ShieldAlert className="mt-px size-3.5 shrink-0" aria-hidden />
+              Divergência: serviço em <b>{status.data.health.mode}</b> e API em <b>{status.data.apiMode}</b>. Alinhe os
+              dois antes de promover o rollout.
+            </p>
+          ) : null}
+          <p className="text-[11px] text-muted">
+            Gate shadow: 200 packs, 99% válidos e cobertura shadow 99% — rode `npm run rollout:report` no serviço.
+          </p>
+        </Card>
+      ) : null}
 
       <Card className="space-y-3 p-4">
         <p className="text-sm font-semibold text-ink">Modelos</p>
