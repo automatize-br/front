@@ -8,7 +8,7 @@ import MarketplaceLogo from './MarketplaceLogo.tsx'
 import { productApi } from '../../../services/productApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { formatBRL } from '../../../utils/format.ts'
-import { MARKETPLACE_LABELS, PRODUCT_CATEGORY_LABELS } from '../../../types/marketplace.ts'
+import { MARKETPLACE_LABELS, PRODUCT_CATEGORY_LABELS, REVIEW_REASON_LABELS } from '../../../types/marketplace.ts'
 import type { MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
 
@@ -51,6 +51,10 @@ export default function ProductResultCard({
           result.commissionRate != null ? Math.min(100, Math.max(0, result.commissionRate)) : null,
         affiliateUrl: result.affiliateUrl,
         favorite: true,
+        ...(result.extractionSource ? { extractionSource: result.extractionSource } : {}),
+        ...(result.needsReview !== undefined ? { needsReview: result.needsReview } : {}),
+        ...(result.reviewReasons ? { reviewReasons: result.reviewReasons } : {}),
+        ...(result.aiModelVersion !== undefined ? { aiModelVersion: result.aiModelVersion } : {}),
       }),
     onSuccess: async (product) => {
       let view = product
@@ -100,6 +104,19 @@ export default function ProductResultCard({
           ) : result.categories?.[0] ? (
             <span className="rounded-full bg-hover px-2.5 py-0.5 text-[11px] text-muted">
               {PRODUCT_CATEGORY_LABELS[result.categories[0]] ?? result.categories[0]}
+            </span>
+          ) : null}
+          {result.needsReview ? (
+            <span
+              title={
+                result.reviewReasons && result.reviewReasons.length > 0
+                  ? `Revisar antes de enviar: ${result.reviewReasons
+                      .map((reason) => REVIEW_REASON_LABELS[reason] ?? reason)
+                      .join(', ')}`
+                  : 'Revisar antes de enviar'
+              }
+            >
+              <Badge variant="warning">Revisar</Badge>
             </span>
           ) : null}
           {!result.affiliateUrl ? <Badge variant="warning">sem afiliado</Badge> : null}

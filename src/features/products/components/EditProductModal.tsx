@@ -72,6 +72,8 @@ export default function EditProductModal({ product, onClose }: { product: IProdu
         status,
         // A imagem editada é a principal (1ª); as demais são mantidas.
         ...(imageChanged ? { images: image ? [image, ...product.images.slice(1)] : product.images.slice(1) } : {}),
+        // Edição manual encerra a revisão da oferta (usuário confirmou os dados).
+        ...(product.needsReview ? { needsReview: false, reviewReasons: [] } : {}),
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['products'] })

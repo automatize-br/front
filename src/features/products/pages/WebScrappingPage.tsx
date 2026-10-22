@@ -19,8 +19,13 @@ import { marketplaceApi } from '../../../services/marketplaceApi.ts'
 import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
-import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
-import type { Marketplace, MarketplaceCapability, MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
+import { EMPTY_BROWSE_DISCARDED, MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
+import type {
+  BrowseDiscarded,
+  Marketplace,
+  MarketplaceCapability,
+  MarketplaceProductSearchResult,
+} from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
 
 const SHOW_CATEGORIES = true
@@ -100,11 +105,29 @@ export default function WebScrappingPage() {
   const [category, setCategory] = useState('ofertas')
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<MarketplaceProductSearchResult[]>([])
+  const [discarded, setDiscarded] = useState<BrowseDiscarded>(EMPTY_BROWSE_DISCARDED)
+  const [hasCollected, setHasCollected] = useState(false)
   const [sendProduct, setSendProduct] = useState<IProduct | null>(null)
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const [sort, setSort] = useState<ResultSort>('relevance')
   const sortedResults = useMemo(() => sortSearchResults(results, sort), [results, sort])
+  const discardedTotal = useMemo(
+    () => Object.values(discarded).reduce((sum, value) => sum + value, 0),
+    [discarded],
+  )
+  const discardedParts = useMemo(() => {
+    const labels: Array<[keyof BrowseDiscarded, string]> = [
+      ['missingTitle', 'sem título'],
+      ['missingPrice', 'sem preço'],
+      ['missingImage', 'sem imagem'],
+      ['invalidLink', 'link inválido'],
+      ['notAProduct', 'não é produto'],
+      ['ambiguousPrice', 'preço ambíguo'],
+      ['currency', 'moeda não-BRL'],
+    ]
+    return labels.filter(([key]) => discarded[key] > 0).map(([key, label]) => `${discarded[key]} ${label}`)
+  }, [discarded])
   const lastParams = useRef<{ q?: string; category?: string } | null>(null)
   // Trava SÍNCRONA: impede disparar duas coletas (clique duplo) antes do re-render.
   const loadingRef = useRef(false)
@@ -121,14 +144,19 @@ export default function WebScrappingPage() {
 
   const collect = useMutation({
     mutationFn: (params: { marketplace: Marketplace; q?: string; category?: string; page: number }) =>
-      marketplaceApi.browseOffers(params.marketplace, {
+      marketplaceApi.browseOffersDetailed(params.marketplace, {
         ...(params.q ? { q: params.q } : {}),
         ...(params.category ? { category: params.category } : {}),
         page: params.page,
         limit: PAGE_SIZE,
       }),
-    onSuccess: (items, variables) => {
+    onSuccess: (payload, variables) => {
       if (variables.marketplace !== marketplace) return
+      const items = payload.items
+      if (variables.page === 1) {
+        setDiscarded(payload.discarded)
+        setHasCollected(true)
+      }
       // Página 1 substitui; as seguintes ACUMULAM (lista completa das rotas).
       // Dedupe por id/link: o pool pode ser reembaralhado após o TTL do cache.
       setResults((previous) => {
@@ -147,7 +175,12 @@ export default function WebScrappingPage() {
       })
       setHasMore(items.length >= PAGE_SIZE)
       if (variables.page === 1 && items.length === 0) {
-        toast.info('Nenhuma oferta extraída desta página agora.')
+        const total = Object.values(payload.discarded).reduce((sum, value) => sum + value, 0)
+        toast.info(
+          total > 0
+            ? `${total} oferta(s) descartada(s) por dados incompletos.`
+            : 'Nenhuma oferta extraída desta página agora.',
+        )
       }
     },
     onError: (error) => toast.error(toApiError(error).message),
@@ -159,6 +192,8 @@ export default function WebScrappingPage() {
   function selectPlatform(next: Marketplace) {
     setSelected(next)
     setResults([])
+    setDiscarded(EMPTY_BROWSE_DISCARDED)
+    setHasCollected(false)
   }
 
   function run() {
@@ -168,6 +203,8 @@ export default function WebScrappingPage() {
     if (category) params.category = category
     lastParams.current = params
     setResults([])
+    setDiscarded(EMPTY_BROWSE_DISCARDED)
+    setHasCollected(false)
     setPage(1)
     setHasMore(false)
     loadingRef.current = true
@@ -258,11 +295,25 @@ export default function WebScrappingPage() {
         </div>
       ) : results.length === 0 ? (
         <Card className="p-4">
-          <EmptyState
-            icon={Globe}
-            title="Nenhuma oferta coletada"
-            description="Escolha uma plataforma, categoria ou termo e clique em 'Coletar ofertas'."
-          />
+          {!hasCollected ? (
+            <EmptyState
+              icon={Globe}
+              title="Nenhuma oferta coletada"
+              description="Escolha uma plataforma, categoria ou termo e clique em 'Coletar ofertas'."
+            />
+          ) : discardedTotal > 0 ? (
+            <EmptyState
+              icon={PackageSearch}
+              title="Ofertas descartadas por dados incompletos"
+              description={`${discardedTotal} oferta(s) descartada(s): ${discardedParts.join(', ')}. Ajuste o termo/categoria ou tente outra página.`}
+            />
+          ) : (
+            <EmptyState
+              icon={PackageSearch}
+              title="Nenhuma oferta encontrada"
+              description="A página não retornou ofertas para esta busca. Tente outro termo, categoria ou plataforma."
+            />
+          )}
         </Card>
       ) : (
         <>

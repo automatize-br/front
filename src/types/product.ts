@@ -24,6 +24,10 @@ export interface IProduct {
   commissionPercent: number | null
   commissionValue: number | null
   currency: string
+  extractionSource: 'deterministic' | 'ai' | null
+  needsReview: boolean
+  reviewReasons: string[]
+  aiModelVersion: string | null
   coupons: IProductCoupon[]
   originalUrl: string
   affiliateUrl: string | null
@@ -54,6 +58,10 @@ export interface IProductCreate {
   commissionValue?: number | null
   affiliateUrl?: string | null
   favorite?: boolean
+  extractionSource?: 'deterministic' | 'ai' | null
+  needsReview?: boolean
+  reviewReasons?: string[]
+  aiModelVersion?: string | null
 }
 
 export interface IProductFilters {

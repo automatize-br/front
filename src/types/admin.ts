@@ -257,3 +257,49 @@ export interface IEmailTemplate {
   /** Variáveis que o SISTEMA preenche sozinho no envio (nome, e-mail, link…). */
   autoVars?: string[]
 }
+
+// --- Laboratório de IA (adjudicação) — admin-only ---------------------------
+
+export type AiAdjMode = 'off' | 'shadow' | 'assist' | 'on'
+
+export interface IAiExtractorModel {
+  id: string
+  provider: string
+  modelVersion?: string
+  contextSize?: number
+  ready?: boolean
+  [key: string]: unknown
+}
+
+export interface IAiExtractorStats {
+  day: string
+  total: number
+  llm: number
+  heuristic: number
+  fallback: number
+  modelCalls: number
+  avgLatencyMs: number
+  validationFailures: number
+}
+
+export interface IAiExtractorStatus {
+  /** Modo efetivo do cliente na API (kill switch lido por request). */
+  apiMode: AiAdjMode
+  health: { status: string; mode: string }
+  ready: { ready: boolean; modelId: string | null; provider: string | null } | null
+  models: IAiExtractorModel[]
+  stats: IAiExtractorStats | null
+}
+
+export interface IAiAdjudicationResult {
+  packVersion: string
+  packHash: string
+  mode: string
+  modelId: string | null
+  modelVersion: string | null
+  promptVersion: string
+  latencyMs: number
+  fallbackReason: string | null
+  decisions: Array<Record<string, unknown>>
+  rejected: Array<Record<string, unknown>>
+}

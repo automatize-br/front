@@ -10,6 +10,7 @@ import Select from '../../../components/ui/Select.tsx'
 import { messageApi, templateApi } from '../../../services/messageApi.ts'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
+import { PRICE_REVIEW_REASONS, REVIEW_REASON_LABELS } from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
 import type { IMessageTargetPreview } from '../../../types/message.ts'
 
@@ -88,16 +89,21 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
   const overLimit = mode === 'selected' && sendingLimit !== null && selectedGroupIds.length > sendingLimit
   // aguarda o limite do plano antes de permitir seleção (o backend truncaria calado)
   const checkingLimit = mode === 'selected' && selectedGroupIds.length > 0 && statsPending
-  const blocked = noTarget || allEmpty || overLimit || checkingLimit
-  const blockReason = allEmpty
-    ? 'Nenhum grupo com "Enviar Ofertas" ativo nesta conta. Ative em Grupos ou escolha grupos específicos.'
-    : overLimit
-      ? `Você selecionou ${selectedGroupIds.length} grupos, mas seu plano envia até ${sendingLimit}. Reduza a seleção.`
-      : noTarget
-        ? 'Selecione ao menos um grupo para enviar.'
-        : checkingLimit
-          ? 'Verificando o limite do seu plano...'
-          : null
+  // Oferta marcada para revisão por preço/moeda não pode ser enviada.
+  const reviewBlock = (product.reviewReasons ?? []).filter((reason) => PRICE_REVIEW_REASONS.has(reason))
+  const blockedByReview = product.needsReview === true && reviewBlock.length > 0
+  const blocked = blockedByReview || noTarget || allEmpty || overLimit || checkingLimit
+  const blockReason = blockedByReview
+    ? `Oferta em revisão (${reviewBlock.map((reason) => REVIEW_REASON_LABELS[reason] ?? reason).join(', ')}). Corrija o preço em "Editar" antes de enviar.`
+    : allEmpty
+      ? 'Nenhum grupo com "Enviar Ofertas" ativo nesta conta. Ative em Grupos ou escolha grupos específicos.'
+      : overLimit
+        ? `Você selecionou ${selectedGroupIds.length} grupos, mas seu plano envia até ${sendingLimit}. Reduza a seleção.`
+        : noTarget
+          ? 'Selecione ao menos um grupo para enviar.'
+          : checkingLimit
+            ? 'Verificando o limite do seu plano...'
+            : null
 
   const checkEligibility = useMutation({
     mutationFn: () => messageApi.previewTargets({ whatsappAccountId: effectiveAccount, ...target }),
@@ -299,7 +305,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
               <Button
                 variant="outline"
                 loading={checkEligibility.isPending}
-                disabled={noTarget || allEmpty}
+                disabled={blockedByReview || noTarget || allEmpty}
                 onClick={() => checkEligibility.mutate()}
               >
                 <ListChecks className="size-4" aria-hidden />

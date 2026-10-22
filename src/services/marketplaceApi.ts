@@ -1,7 +1,9 @@
 import apiClient from './apiClient.ts'
 import type { ApiSuccess } from '../types/api.ts'
+import { EMPTY_BROWSE_DISCARDED } from '../types/marketplace.ts'
 import type {
   AffiliateNetwork,
+  BrowseOffersResult,
   IAffiliateLink,
   IAffiliateLinkConversion,
   IMarketplaceAccountView,
@@ -94,13 +96,23 @@ export const marketplaceApi = {
     marketplace: Marketplace,
     params: { url?: string; q?: string; category?: string; page?: number; limit?: number },
   ): Promise<MarketplaceProductSearchResult[]> {
-    const response = await apiClient.get<ApiSuccess<{ items: MarketplaceProductSearchResult[] }>>(
+    return (await marketplaceApi.browseOffersDetailed(marketplace, params)).items
+  },
+
+  // Igual a `browseOffers`, mas devolve também os contadores de descarte (para
+  // o estado vazio do WebScrapping distinguir "nada encontrado" de "descartado").
+  async browseOffersDetailed(
+    marketplace: Marketplace,
+    params: { url?: string; q?: string; category?: string; page?: number; limit?: number },
+  ): Promise<BrowseOffersResult> {
+    const response = await apiClient.get<ApiSuccess<{ items: MarketplaceProductSearchResult[]; discarded?: BrowseOffersResult['discarded'] }>>(
       `/platforms/${marketplace}/offers`,
       // A coleta pode usar o navegador (páginas só-JS) e a máquina pode ser fraca
       // → timeout generoso (fetch + render + rolagens).
       { params: { ...params, limit: params.limit ?? 24 }, timeout: 90_000 },
     )
-    return response.data.data.items
+    const data = response.data.data
+    return { items: data.items, discarded: data.discarded ?? EMPTY_BROWSE_DISCARDED }
   },
 
   // Fontes/categorias do WebScrapping (categorias curadas + suporte a busca).

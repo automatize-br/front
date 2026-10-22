@@ -19,6 +19,8 @@ import type {
   IEmailTemplate,
   IDecodoUsage,
   IScrapeProxyUsage,
+  IAiAdjudicationResult,
+  IAiExtractorStatus,
 } from '../types/admin.ts'
 import type { IPlatformCatalogEntry, Marketplace } from '../types/marketplace.ts'
 import type { IAdminStoreProduct, IAdminStoreProductInput, IAdminStoreProductPatch } from '../types/adminProducts.ts'
@@ -357,5 +359,38 @@ export const adminApi = {
       `/admin/plans/${encodeURIComponent(planId)}/perfectpay-mapping`,
     )
     return response.data.data
+  },
+
+  // --- Laboratório de IA (proxy admin para o ai-extractor-api) ---
+
+  async getAiExtractorStatus(day?: string): Promise<IAiExtractorStatus> {
+    const query = day ? `?day=${encodeURIComponent(day)}` : ''
+    const response = await apiClient.get<ApiSuccess<IAiExtractorStatus>>(
+      `/admin/ai-extractor/status${query}`,
+      { timeout: 20_000 },
+    )
+    return response.data.data
+  },
+
+  async adjudicateAiPack(pack: unknown): Promise<IAiAdjudicationResult> {
+    const response = await apiClient.post<ApiSuccess<{ result: IAiAdjudicationResult }>>(
+      '/admin/ai-extractor/adjudicate',
+      pack,
+      // O serviço tem orçamento de 12s; o hop interno ganha folga.
+      { timeout: 45_000 },
+    )
+    return response.data.data.result
+  },
+
+  async loadAiModel(modelId: string): Promise<void> {
+    await apiClient.post(`/admin/ai-extractor/models/${encodeURIComponent(modelId)}/load`, undefined, {
+      timeout: 90_000,
+    })
+  },
+
+  async unloadAiModel(modelId: string): Promise<void> {
+    await apiClient.post(`/admin/ai-extractor/models/${encodeURIComponent(modelId)}/unload`, undefined, {
+      timeout: 30_000,
+    })
   },
 }

@@ -47,6 +47,7 @@ const AdminPlansPage = lazy(() => import('../features/admin/pages/AdminPlansPage
 const AdminStoreProductsPage = lazy(() => import('../features/admin/pages/AdminStoreProductsPage.tsx'))
 const AdminScrapeRoutesPage = lazy(() => import('../features/admin/pages/AdminScrapeRoutesPage.tsx'))
 const AdminScrapeProxyUsagePage = lazy(() => import('../features/admin/pages/AdminScrapeProxyUsagePage.tsx'))
+const AdminAiLabPage = lazy(() => import('../features/admin/pages/AdminAiLabPage.tsx'))
 const AdminPlaceholderPage = lazy(() => import('../features/admin/pages/AdminPlaceholderPage.tsx'))
 const AdminCheckoutLinksPage = lazy(() => import('../features/admin/pages/AdminCheckoutLinksPage.tsx'))
 const AdminLogsPage = lazy(() => import('../features/admin/pages/AdminLogsPage.tsx'))
@@ -126,6 +127,7 @@ export default function AppRoutes() {
                 <Route path="catalogo" element={<AdminCatalogPage />} />
                 <Route path="rotas-coleta" element={<AdminScrapeRoutesPage />} />
                 <Route path="uso-proxy" element={<AdminScrapeProxyUsagePage />} />
+                <Route path="ia-lab" element={<AdminAiLabPage />} />
                 <Route path="checkout-links" element={<AdminCheckoutLinksPage />} />
                 <Route path="assinaturas" element={<AdminPlaceholderPage title="Assinaturas" />} />
                 <Route path="auditoria" element={<AdminLogsPage />} />

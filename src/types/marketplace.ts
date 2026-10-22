@@ -166,6 +166,52 @@ export interface MarketplaceProductSearchResult {
   categories?: string[]
   // Ambíguo/abaixo do corte → quarentena (fora do filtro por categoria).
   categoryReview?: boolean
+  // Proveniência da extração (determinística ou adjudicada pela IA).
+  extractionSource?: 'deterministic' | 'ai'
+  // Oferta completa, mas incerta: exige revisão antes do envio.
+  needsReview?: boolean
+  reviewReasons?: string[]
+  aiModelVersion?: string | null
+}
+
+/** Contadores de descarte devolvidos pela coleta (estado vazio do WebScrapping). */
+export interface BrowseDiscarded {
+  missingTitle: number
+  missingPrice: number
+  missingImage: number
+  invalidLink: number
+  notAProduct: number
+  ambiguousPrice: number
+  currency: number
+}
+
+export interface BrowseOffersResult {
+  items: MarketplaceProductSearchResult[]
+  discarded: BrowseDiscarded
+}
+
+export const REVIEW_REASON_LABELS: Record<string, string> = {
+  low_confidence: 'baixa confiança',
+  model_fallback: 'modelo indisponível',
+  currency_mismatch: 'moeda diferente de BRL',
+  ambiguous_price: 'preço ambíguo',
+  missing_price: 'sem preço',
+  missing_title: 'sem título',
+  missing_image: 'sem imagem',
+  invalid_model_output: 'resposta inválida do modelo',
+}
+
+/** Motivos de revisão que impedem o envio (preço/moeda não confiáveis). */
+export const PRICE_REVIEW_REASONS = new Set(['currency_mismatch', 'ambiguous_price', 'missing_price'])
+
+export const EMPTY_BROWSE_DISCARDED: BrowseDiscarded = {
+  missingTitle: 0,
+  missingPrice: 0,
+  missingImage: 0,
+  invalidLink: 0,
+  notAProduct: 0,
+  ambiguousPrice: 0,
+  currency: 0,
 }
 
 // Rótulos das categorias canônicas (taxonomia da API) — para exibir nos cards.
