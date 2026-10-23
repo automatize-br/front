@@ -1,23 +1,28 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Globe, PackageSearch, Search } from 'lucide-react'
+import { Globe, PackageSearch, Search, Zap } from 'lucide-react'
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import EmptyState from '../../../components/ui/EmptyState.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import Select from '../../../components/ui/Select.tsx'
+import BulkSaveBar from '../components/BulkSaveBar.tsx'
 import PlatformSelect from '../components/PlatformSelect.tsx'
 import ProductResultCard from '../components/ProductResultCard.tsx'
 import SendProductModal from '../components/SendProductModal.tsx'
+import { resultKey } from '../productSaveInput.ts'
 import { RESULT_SORT_OPTIONS, sortSearchResults } from '../sortSearchResults.ts'
 import type { ResultSort } from '../sortSearchResults.ts'
+import { useBulkSave } from '../useBulkSave.ts'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 import type { Marketplace, MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
+
+const BROWSE_PAGE_SIZE = 24
 
 export default function DestaquesPage() {
   const { data: capabilities, isLoading, isError: capabilitiesError } = useQuery({
@@ -50,6 +55,9 @@ export default function DestaquesPage() {
 
   const [browseUrl, setBrowseUrl] = useState<string | null>(null)
   const [browseResults, setBrowseResults] = useState<MarketplaceProductSearchResult[]>([])
+  const [browsePage, setBrowsePage] = useState(1)
+  const [browseHasMore, setBrowseHasMore] = useState(false)
+  const [browseSection, setBrowseSection] = useState<'all' | 'lightning'>('all')
   const [sort, setSort] = useState<ResultSort>('relevance')
 
   const platforms = useMemo(
@@ -65,6 +73,8 @@ export default function DestaquesPage() {
   const effectiveBrowseUrl = browseUrl ?? ''
   const sortedResults = useMemo(() => sortSearchResults(results, sort), [results, sort])
   const sortedBrowseResults = useMemo(() => sortSearchResults(browseResults, sort), [browseResults, sort])
+  const searchBulk = useBulkSave(sortedResults)
+  const browseBulk = useBulkSave(sortedBrowseResults)
 
   const search = useMutation({
     mutationFn: ({ marketplace: target, term }: { marketplace: Marketplace; term: string }) =>
@@ -78,12 +88,30 @@ export default function DestaquesPage() {
   })
 
   const browse = useMutation({
-    mutationFn: ({ marketplace: target, url }: { marketplace: Marketplace; url: string }) =>
-      marketplaceApi.browseOffers(target, { url, limit: 24 }),
+    mutationFn: ({ marketplace: target, url, page, section }: { marketplace: Marketplace; url: string; page: number; section?: 'lightning' }) =>
+      marketplaceApi.browseOffers(target, { url, page, limit: BROWSE_PAGE_SIZE, ...(section ? { section } : {}) }),
     onSuccess: (items, variables) => {
       if (variables.marketplace !== marketplace) return
-      setBrowseResults(items)
-      if (items.length === 0) toast.info('Nenhuma oferta extraída desta página agora.')
+      setBrowseResults((previous) => {
+        if (variables.page === 1) return items
+        const seen = new Set(previous.map(resultKey))
+        const merged = [...previous]
+        for (const item of items) {
+          const key = resultKey(item)
+          if (seen.has(key)) continue
+          seen.add(key)
+          merged.push(item)
+        }
+        return merged
+      })
+      setBrowseHasMore(items.length >= BROWSE_PAGE_SIZE)
+      if (variables.page === 1 && items.length === 0) {
+        toast.info(
+          variables.section === 'lightning'
+            ? 'Essa loja não tem ofertas relâmpago agora.'
+            : 'Nenhuma oferta extraída desta página agora.',
+        )
+      }
     },
     onError: (error) => toast.error(toApiError(error).message),
   })
@@ -101,6 +129,9 @@ export default function DestaquesPage() {
     setResults([])
     setBrowseResults([])
     setBrowseUrl(null)
+    setBrowsePage(1)
+    setBrowseHasMore(false)
+    setBrowseSection('all')
   }
 
   function runBrowse() {
@@ -108,7 +139,28 @@ export default function DestaquesPage() {
     const url = effectiveBrowseUrl.trim()
     if (url.length < 8) return
     setBrowseResults([])
-    browse.mutate({ marketplace, url })
+    setBrowsePage(1)
+    setBrowseHasMore(false)
+    browse.mutate({ marketplace, url, page: 1, ...(browseSection === 'lightning' ? { section: 'lightning' } : {}) })
+  }
+
+  function changeBrowseSection(next: 'all' | 'lightning') {
+    setBrowseSection(next)
+    setBrowseResults([])
+    setBrowsePage(1)
+    setBrowseHasMore(false)
+    const url = effectiveBrowseUrl.trim()
+    if (!marketplace || url.length < 8) return
+    browse.mutate({ marketplace, url, page: 1, ...(next === 'lightning' ? { section: 'lightning' } : {}) })
+  }
+
+  function loadBrowseMore() {
+    if (browse.isPending || !marketplace) return
+    const url = effectiveBrowseUrl.trim()
+    if (url.length < 8) return
+    const next = browsePage + 1
+    setBrowsePage(next)
+    browse.mutate({ marketplace, url, page: next, ...(browseSection === 'lightning' ? { section: 'lightning' } : {}) })
   }
 
   const nothing = platforms.length === 0
@@ -170,6 +222,26 @@ export default function DestaquesPage() {
                   </div>
                 </div>
 
+                {marketplace === 'mercadolivre' ? (
+                  <div className="flex w-full rounded-lg border border-line p-0.5 text-xs font-semibold sm:w-fit">
+                    <button
+                      type="button"
+                      className={`flex-1 whitespace-nowrap rounded-md px-3 py-1.5 sm:flex-none ${browseSection === 'all' ? 'bg-primary text-white' : 'text-muted'}`}
+                      onClick={() => changeBrowseSection('all')}
+                    >
+                      Todos os produtos
+                    </button>
+                    <button
+                      type="button"
+                      className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 sm:flex-none ${browseSection === 'lightning' ? 'bg-primary text-white' : 'text-muted'}`}
+                      onClick={() => changeBrowseSection('lightning')}
+                    >
+                      <Zap className="size-3.5" aria-hidden />
+                      Ofertas relâmpago
+                    </button>
+                  </div>
+                ) : null}
+
                 <p className="text-[11px] text-muted">
                   Coleta sob demanda: lemos a página informada e geramos o <strong>seu link de afiliado</strong> em cada
                   oferta. É best-effort — depende do layout e de bloqueio da plataforma (pode não retornar nada).
@@ -216,7 +288,7 @@ export default function DestaquesPage() {
           </Card>
 
           {isBrowse ? (
-            browse.isPending ? (
+            browse.isPending && browseResults.length === 0 ? (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {Array.from({ length: 8 }).map((_, index) => (
                   <div key={index} className="aspect-[3/4] animate-pulse rounded-xl bg-hover" />
@@ -231,11 +303,35 @@ export default function DestaquesPage() {
                 />
               </Card>
             ) : (
-              <div role="list" aria-live="polite" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {sortedBrowseResults.map((result, index) => (
-                  <ProductResultCard key={`${result.externalProductId ?? 'item'}-${index}`} result={result} onSend={setSendProduct} />
-                ))}
-              </div>
+              <>
+                <BulkSaveBar
+                  allSelected={browseBulk.allSelected}
+                  selectedCount={browseBulk.selectedKeys.size}
+                  selectableCount={browseBulk.selectableCount}
+                  saving={browseBulk.saving}
+                  onToggleAll={browseBulk.toggleAll}
+                  onSave={browseBulk.saveSelected}
+                />
+                <div role="list" aria-live="polite" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {sortedBrowseResults.map((result, index) => (
+                    <ProductResultCard
+                      key={`${result.externalProductId ?? 'item'}-${index}`}
+                      result={result}
+                      onSend={setSendProduct}
+                      selected={browseBulk.isSelected(result)}
+                      onSelectedChange={(value) => browseBulk.toggle(result, value)}
+                      savedProduct={browseBulk.savedProducts[resultKey(result)] ?? null}
+                    />
+                  ))}
+                </div>
+                {browseHasMore && browseSection === 'all' ? (
+                  <div className="flex justify-center pt-3">
+                    <Button variant="outline" loading={browse.isPending} onClick={loadBrowseMore}>
+                      Carregar mais
+                    </Button>
+                  </div>
+                ) : null}
+              </>
             )
           ) : search.isPending ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -252,11 +348,28 @@ export default function DestaquesPage() {
               />
             </Card>
           ) : (
-            <div role="list" aria-live="polite" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {sortedResults.map((result, index) => (
-                <ProductResultCard key={`${result.externalProductId ?? 'item'}-${index}`} result={result} onSend={setSendProduct} />
-              ))}
-            </div>
+            <>
+              <BulkSaveBar
+                allSelected={searchBulk.allSelected}
+                selectedCount={searchBulk.selectedKeys.size}
+                selectableCount={searchBulk.selectableCount}
+                saving={searchBulk.saving}
+                onToggleAll={searchBulk.toggleAll}
+                onSave={searchBulk.saveSelected}
+              />
+              <div role="list" aria-live="polite" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {sortedResults.map((result, index) => (
+                  <ProductResultCard
+                    key={`${result.externalProductId ?? 'item'}-${index}`}
+                    result={result}
+                    onSend={setSendProduct}
+                    selected={searchBulk.isSelected(result)}
+                    onSelectedChange={(value) => searchBulk.toggle(result, value)}
+                    savedProduct={searchBulk.savedProducts[resultKey(result)] ?? null}
+                  />
+                ))}
+              </div>
+            </>
           )}
         </>
       )}

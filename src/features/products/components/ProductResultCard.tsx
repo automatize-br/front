@@ -5,7 +5,7 @@ import { Bookmark, Check, Copy, ExternalLink, Send, ShoppingBag } from 'lucide-r
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import MarketplaceLogo from './MarketplaceLogo.tsx'
-import { productApi } from '../../../services/productApi.ts'
+import { saveProduct } from '../productSaveInput.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { formatBRL } from '../../../utils/format.ts'
 import { MARKETPLACE_LABELS, PRODUCT_CATEGORY_LABELS } from '../../../types/marketplace.ts'
@@ -15,13 +15,20 @@ import type { IProduct } from '../../../types/product.ts'
 export default function ProductResultCard({
   result,
   onSend,
+  selected = false,
+  onSelectedChange,
+  savedProduct,
 }: {
   result: MarketplaceProductSearchResult
   onSend: (product: IProduct) => void
+  selected?: boolean
+  onSelectedChange?: (selected: boolean) => void
+  savedProduct?: IProduct | null
 }) {
   const queryClient = useQueryClient()
   const [copied, setCopied] = useState(false)
   const [saved, setSaved] = useState<IProduct | null>(null)
+  const current = saved ?? savedProduct ?? null
   const link = result.affiliateUrl || result.permalink || ''
   const originalUrl = result.permalink ?? ''
 
@@ -38,30 +45,10 @@ export default function ProductResultCard({
   }
 
   const save = useMutation({
-    mutationFn: () =>
-      productApi.create({
-        marketplace: result.marketplace,
-        title: result.title ?? '',
-        originalUrl,
-        externalProductId: result.externalProductId,
-        images: result.image ? [result.image] : [],
-        currentPrice: result.price,
-        originalPrice: result.originalPrice,
-        commissionPercent:
-          result.commissionRate != null ? Math.min(100, Math.max(0, result.commissionRate)) : null,
-        affiliateUrl: result.affiliateUrl,
-        favorite: true,
-      }),
-    onSuccess: async (product) => {
-      let view = product
-      if (!product.favorite) {
-        try {
-          view = await productApi.update(product.productId, { favorite: true })
-        } catch {
-          view = product
-        }
-      }
-      setSaved(view)
+    mutationFn: () => saveProduct(result),
+    onSuccess: (product) => {
+      setSaved(product)
+      onSelectedChange?.(false)
       void queryClient.invalidateQueries({ queryKey: ['products'] })
       toast.success('Produto salvo! Já pode enviar aos grupos.')
     },
@@ -73,7 +60,10 @@ export default function ProductResultCard({
       ? Math.round((1 - result.price / result.originalPrice) * 100)
       : null
   return (
-    <div role="listitem" className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
+    <div
+      role="listitem"
+      className={`flex flex-col overflow-hidden rounded-xl border border-line bg-surface ${selected && !current ? 'ring-2 ring-primary' : ''}`}
+    >
       <div className="relative aspect-square bg-canvas">
         {result.image ? (
           <img src={result.image} alt="" aria-hidden loading="lazy" className="h-full w-full object-cover" />
@@ -86,6 +76,24 @@ export default function ProductResultCard({
           <span className="absolute left-2 top-2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-white">
             -{discount}% OFF
           </span>
+        ) : null}
+        {onSelectedChange && !current ? (
+          <button
+            type="button"
+            aria-pressed={selected}
+            aria-label="Selecionar oferta"
+            className="absolute right-2 top-2 rounded-md bg-surface/90 p-0.5"
+            onClick={() => onSelectedChange(!selected)}
+          >
+            <span
+              aria-hidden
+              className={`flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                selected ? 'border-primary bg-primary text-white' : 'border-line-strong'
+              }`}
+            >
+              {selected ? <Check className="size-3.5" /> : null}
+            </span>
+          </button>
         ) : null}
         <span className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-full bg-black/70 px-2 py-1 text-[11px] font-semibold text-white">
           <MarketplaceLogo marketplace={result.marketplace} />
@@ -121,8 +129,8 @@ export default function ProductResultCard({
         </div>
 
         <div className="mt-auto grid grid-cols-[1fr_auto_auto] gap-2 pt-1">
-          {saved ? (
-            <Button className="min-w-0 px-2" onClick={() => onSend(saved)}>
+          {current ? (
+            <Button className="min-w-0 px-2" onClick={() => onSend(current)}>
               <Send className="size-4" aria-hidden />
               <span className="truncate">Enviar</span>
             </Button>
