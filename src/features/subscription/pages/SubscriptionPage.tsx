@@ -52,6 +52,7 @@ function statusBadge(status: string | null) {
 export default function SubscriptionPage() {
   const queryClient = useQueryClient()
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
+  const [providerCancelUrl, setProviderCancelUrl] = useState<string | null>(null)
 
   const { data, isLoading } = useQuery({
     queryKey: ['subscription'],
@@ -65,7 +66,13 @@ export default function SubscriptionPage() {
       setCancelConfirmOpen(false)
       void queryClient.invalidateQueries({ queryKey: ['subscription'] })
       if (result.providerCancelRequired) {
-        toast.warning('Assinatura cancelada aqui. Para parar a cobrança, cancele também no painel da PerfectPay.')
+        setProviderCancelUrl(result.providerCancelUrl ?? 'https://app.perfectpay.com.br/customer')
+        toast.warning('Assinatura cancelada aqui. Falta encerrar a cobrança recorrente no portal da PerfectPay.', {
+          action: {
+            label: 'Abrir portal',
+            onClick: () => window.open(result.providerCancelUrl ?? 'https://app.perfectpay.com.br/customer', '_blank', 'noopener'),
+          },
+        })
       } else {
         toast.success('Assinatura cancelada. O acesso permanece até o fim do período.')
       }
@@ -151,6 +158,20 @@ export default function SubscriptionPage() {
               </dl>
             )}
           </Card>
+
+          {providerCancelUrl && (
+            <Card className="border border-warning/40 bg-warning/5 p-5">
+              <h2 className="text-sm font-bold text-ink">Falta encerrar a cobrança na PerfectPay</h2>
+              <p className="mt-1 text-sm text-muted">
+                Seu acesso já está garantido até o fim do período pago. Para interromper a cobrança recorrente,
+                entre no portal da PerfectPay, abra “Minhas Compras”, selecione a assinatura e escolha
+                “Configurar Pagamento” → “Deseja cancelar sua assinatura”.
+              </p>
+              <a href={providerCancelUrl} target="_blank" rel="noreferrer" className="mt-3 inline-block">
+                <Button variant="outline">Abrir portal da PerfectPay</Button>
+              </a>
+            </Card>
+          )}
 
           {/* Números de WhatsApp — assinatura × números adicionais (ciclos independentes) */}
           <Card className="p-6">
