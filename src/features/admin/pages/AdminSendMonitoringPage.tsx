@@ -27,6 +27,7 @@ export default function AdminSendMonitoringPage() {
   const [onlyWithSends, setOnlyWithSends] = useState(false)
   const [page, setPage] = useState(1)
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
+  const [historyPage, setHistoryPage] = useState(1)
 
   const list = useQuery({
     queryKey: ['admin', 'sends', date, search, onlyWithSends, page],
@@ -47,11 +48,12 @@ export default function AdminSendMonitoringPage() {
   })
 
   const history = useQuery({
-    queryKey: ['admin', 'sends', date, selectedUserId, 'history'],
+    queryKey: ['admin', 'sends', date, selectedUserId, 'history', historyPage],
     queryFn: () =>
       adminApi.getSendMonitorHistory(selectedUserId as string, {
         from: new Date(`${date}T00:00:00-03:00`).toISOString(),
         to: new Date(`${date}T23:59:59-03:00`).toISOString(),
+        page: historyPage,
         limit: 50,
       }),
     enabled: Boolean(selectedUserId),
@@ -163,7 +165,13 @@ export default function AdminSendMonitoringPage() {
                     </div>
                   </td>
                   <td className="px-4 py-2 text-right">
-                    <Button variant="ghost" onClick={() => setSelectedUserId(row.userId)}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => {
+                        setSelectedUserId(row.userId)
+                        setHistoryPage(1)
+                      }}
+                    >
                       Detalhes
                     </Button>
                   </td>
@@ -290,6 +298,29 @@ export default function AdminSendMonitoringPage() {
                     ))}
                   </tbody>
                 </table>
+                <div className="mt-2 flex items-center justify-between text-[11px] text-muted">
+                  <span>
+                    {history.data
+                      ? `${history.data.total} execução(ões) · página ${history.data.page} de ${history.data.totalPages}`
+                      : ''}
+                  </span>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="ghost"
+                      disabled={!history.data || history.data.page <= 1}
+                      onClick={() => setHistoryPage((current) => Math.max(1, current - 1))}
+                    >
+                      Anterior
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      disabled={!history.data || history.data.page >= history.data.totalPages}
+                      onClick={() => setHistoryPage((current) => current + 1)}
+                    >
+                      Próxima
+                    </Button>
+                  </div>
+                </div>
               </div>
             )}
           </div>
