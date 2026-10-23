@@ -30,14 +30,22 @@ export interface IAdminSendRow {
   name: string
   email: string
   level: string | null
+  planName: string | null
   total: number
   sent: number
+  pending: number
   bySource: Record<string, number>
   dailyUserTotal: number
+  minSendGapMinutes: number
+  groupsPerSend: number
 }
 
 export interface IAdminSendList {
   day: string
+  page: number
+  limit: number
+  total: number
+  totalPages: number
   items: IAdminSendRow[]
 }
 
@@ -108,8 +116,15 @@ function byEmail(email: string): string {
 
 export const adminApi = {
   // Monitoramento de envios (ledger global) — admin-only.
-  async getSendMonitor(date?: string): Promise<IAdminSendList> {
-    const response = await apiClient.get<ApiSuccess<IAdminSendList>>('/admin/sends', { params: date ? { date } : {} })
+  async getSendMonitor(params: {
+    date?: string
+    search?: string
+    userId?: string
+    onlyWithSends?: boolean
+    page?: number
+    limit?: number
+  } = {}): Promise<IAdminSendList> {
+    const response = await apiClient.get<ApiSuccess<IAdminSendList>>('/admin/sends', { params })
     return response.data.data
   },
 

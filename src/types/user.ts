@@ -105,10 +105,29 @@ export interface IPlanLimitsResponse {
   }
   /** Regras efetivas de envio (para exibir na UI sem hardcode). */
   rules?: Array<{
-    key: 'dailyUserTotal' | 'minSendGapMinutes' | 'groupsPerSend' | 'dailyPerGroup' | 'messagesPerHour'
+    key:
+      | 'dailyUserTotal'
+      | 'minSendGapMinutes'
+      | 'groupsPerSend'
+      | 'dailyPerGroup'
+      | 'messagesPerHour'
+      | 'segments'
+      | 'whatsappConnections'
+      | 'telegramConnections'
+      | 'automations'
+      | 'sendingGroups'
+      | 'monitoringGroups'
+      | 'aiMessagesPerDay'
+      | 'searchBudget'
+      | 'activeAutomations'
     label: string
+    unit?: string
+    value?: number
     limit: number
     used: number | null
     remaining: number | null
+    source?: 'plan' | 'default' | 'legacy'
+    appliesTo?: string
+    description?: string
   }>
 }
