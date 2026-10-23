@@ -90,7 +90,28 @@ export default function AutoOffersPage() {
 
   const { data: groups } = useQuery({
     queryKey: ['auto-offers', 'groups', effectiveAccount],
-    queryFn: () => groupApi.list({ whatsappAccountId: effectiveAccount, status: 'ACTIVE', sendOffers: true, limit: 100 }),
+    queryFn: async () => {
+      const first = await groupApi.list({
+        whatsappAccountId: effectiveAccount,
+        status: 'ACTIVE',
+        sendOffers: true,
+        limit: 100,
+        page: 1,
+      })
+      const items = [...first.items]
+      // Pagina até totalPages (nunca truncar grupos em silêncio).
+      for (let page = 2; page <= first.totalPages; page++) {
+        const next = await groupApi.list({
+          whatsappAccountId: effectiveAccount,
+          status: 'ACTIVE',
+          sendOffers: true,
+          limit: 100,
+          page,
+        })
+        items.push(...next.items)
+      }
+      return { ...first, items }
+    },
     enabled: Boolean(effectiveAccount),
   })
   const accountGroups = groups?.items ?? []

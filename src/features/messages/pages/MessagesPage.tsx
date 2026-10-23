@@ -535,15 +535,16 @@ export default function MessagesPage() {
           <div className="rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-xs font-medium text-ink">
             ⚠️ Atenção: o envio começará imediatamente para{' '}
             <strong>{onlyActiveGroups ? targetGroups.length : effectiveGroupIds.length} grupo(s)</strong> da conta
+            selecionada.
             {groupsPerSend > 0 && (
               <PlanLimitInline
+                className="mt-1"
                 label="Limite do plano"
                 used={onlyActiveGroups ? targetGroups.length : effectiveGroupIds.length}
                 limit={groupsPerSend}
                 unit="grupos por envio"
               />
             )}
-            selecionada.
           </div>
           {preview && (
             <div className="max-h-48 overflow-y-auto rounded-lg bg-[#ECE5DD] p-3">
