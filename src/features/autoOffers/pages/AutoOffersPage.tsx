@@ -58,8 +58,8 @@ export default function AutoOffersPage() {
   const [templateId, setTemplateId] = useState('')
   const [windowStart, setWindowStart] = useState('08:00')
   const [windowEnd, setWindowEnd] = useState('22:00')
-  const [minInterval, setMinInterval] = useState(40)
-  const [maxInterval, setMaxInterval] = useState(70)
+  const [minInterval, setMinInterval] = useState(30)
+  const [maxInterval, setMaxInterval] = useState(60)
   const [dailyPerGroup, setDailyPerGroup] = useState('')
   const [days, setDays] = useState<AutoOfferWeekday[]>([...AUTO_OFFER_WEEKDAYS])
   const [startDate, setStartDate] = useState('')
@@ -90,7 +90,7 @@ export default function AutoOffersPage() {
 
   const { data: groups } = useQuery({
     queryKey: ['auto-offers', 'groups', effectiveAccount],
-    queryFn: () => groupApi.list({ whatsappAccountId: effectiveAccount, status: 'ACTIVE', limit: 100 }),
+    queryFn: () => groupApi.list({ whatsappAccountId: effectiveAccount, status: 'ACTIVE', sendOffers: true, limit: 100 }),
     enabled: Boolean(effectiveAccount),
   })
   const accountGroups = groups?.items ?? []
@@ -246,8 +246,11 @@ export default function AutoOffersPage() {
           </h1>
           <p className="mt-1 text-sm text-muted">Encontre ofertas e programe os envios para seus grupos.</p>
         </div>
-        <Badge variant={activeCount >= maxActive ? 'warning' : 'info'}>
-          {activeCount}/{maxActive} ativas
+        <Badge
+          variant={activeCount >= maxActive ? 'warning' : 'info'}
+          title={`Limite de automações ativas do plano (${maxActive}). Não é limite de envios por grupo.`}
+        >
+          {activeCount} de {maxActive} automações
         </Badge>
       </div>
 
@@ -341,7 +344,10 @@ export default function AutoOffersPage() {
               blocking ? (
                 <p className="text-sm text-warning">{blocking}</p>
               ) : activeCount >= maxActive ? (
-                <p className="text-sm text-warning">Você já tem {maxActive} automações ativas. Desative uma para criar outra.</p>
+                <p className="text-sm text-warning">
+                  Seu plano permite {maxActive} automações ativas. Desative uma para criar outra.{' '}
+                  <strong>Isso não muda o limite de envios por grupo.</strong>
+                </p>
               ) : (
                 <span className="text-sm text-muted">A automação começa ativa dentro da janela configurada.</span>
               )

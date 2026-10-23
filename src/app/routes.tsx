@@ -44,6 +44,7 @@ const SchedulesPage = lazy(() => import('../features/schedules/pages/SchedulesPa
 const AdminUsersPage = lazy(() => import('../features/admin/pages/AdminUsersPage.tsx'))
 const AdminCatalogPage = lazy(() => import('../features/admin/pages/AdminCatalogPage.tsx'))
 const AdminPlansPage = lazy(() => import('../features/admin/pages/AdminPlansPage.tsx'))
+const AdminSendMonitoringPage = lazy(() => import('../features/admin/pages/AdminSendMonitoringPage.tsx'))
 const AdminStoreProductsPage = lazy(() => import('../features/admin/pages/AdminStoreProductsPage.tsx'))
 const AdminScrapeRoutesPage = lazy(() => import('../features/admin/pages/AdminScrapeRoutesPage.tsx'))
 const AdminScrapeProxyUsagePage = lazy(() => import('../features/admin/pages/AdminScrapeProxyUsagePage.tsx'))
@@ -122,6 +123,7 @@ export default function AppRoutes() {
                 <Route index element={<Navigate to="/admin/usuarios" replace />} />
                 <Route path="usuarios" element={<AdminUsersPage />} />
                 <Route path="planos" element={<AdminPlansPage />} />
+                <Route path="envios" element={<AdminSendMonitoringPage />} />
                 <Route path="produtos" element={<AdminStoreProductsPage />} />
                 <Route path="catalogo" element={<AdminCatalogPage />} />
                 <Route path="rotas-coleta" element={<AdminScrapeRoutesPage />} />

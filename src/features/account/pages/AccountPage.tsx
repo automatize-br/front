@@ -19,6 +19,7 @@ import {
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import PlanSummaryCard from '../components/PlanSummaryCard.tsx'
+import PlanLimitsPanel from '../../plans/components/PlanLimitsPanel.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import { authenticationApi } from '../../../services/authenticationApi.ts'
 import { userApi } from '../../../services/userApi.ts'
@@ -65,6 +66,7 @@ export default function AccountPage() {
     <div className="space-y-6">
       {/* Todos os dados do plano do usuário */}
       <PlanSummaryCard />
+      <PlanLimitsPanel />
       <ProfileForms key={`${me.userId}:${me.version}`} me={me} />
     </div>
   )

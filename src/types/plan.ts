@@ -12,6 +12,12 @@ export interface IPlanLimits {
   aiMessagesPerDay: number
   dailyPerGroup: number
   messagesPerHour: number
+  /** Teto global de envios/dia do usuário (0 = sem teto). */
+  dailyUserTotal?: number
+  /** Piso entre envios automáticos do grupo (min). Mínimo 30. */
+  minSendGapMinutes?: number
+  /** Máximo de grupos por envio (0 = todos os ativos). */
+  groupsPerSend?: number
 }
 
 export type PlanInterval = 'month' | 'year'

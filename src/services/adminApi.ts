@@ -24,6 +24,43 @@ import type { IPlatformCatalogEntry, Marketplace } from '../types/marketplace.ts
 import type { IAdminStoreProduct, IAdminStoreProductInput, IAdminStoreProductPatch } from '../types/adminProducts.ts'
 import type { IAdminPlan } from '../types/admin.ts'
 
+// --- Monitoramento de envios (ledger global por usuário/dia) ------------------
+export interface IAdminSendRow {
+  userId: string
+  name: string
+  email: string
+  level: string | null
+  total: number
+  sent: number
+  bySource: Record<string, number>
+  dailyUserTotal: number
+}
+
+export interface IAdminSendList {
+  day: string
+  items: IAdminSendRow[]
+}
+
+export interface IAdminSendDetail {
+  day: string
+  user: { userId: string; name: string; email: string; level: string | null } | null
+  counter: {
+    total: number
+    sent: number
+    bySource: Record<string, number>
+    sentBySource: Record<string, number>
+    lastReservedAt: string | null
+    lastSentAt: string | null
+  } | null
+  gates: Array<{
+    groupId: string
+    groupName: string | null
+    whatsappAccountId: string
+    lastSentAt: string | null
+    reservedBy: string | null
+  }>
+}
+
 // ============================================================================
 // Admin — rotas /admin/users (exigem ADMIN ativo; validado no servidor).
 // O FRONT é só UX: a autorização real é do middleware da API.
@@ -46,6 +83,20 @@ function byEmail(email: string): string {
 }
 
 export const adminApi = {
+  // Monitoramento de envios (ledger global) — admin-only.
+  async getSendMonitor(date?: string): Promise<IAdminSendList> {
+    const response = await apiClient.get<ApiSuccess<IAdminSendList>>('/admin/sends', { params: date ? { date } : {} })
+    return response.data.data
+  },
+
+  async getSendMonitorDetail(userId: string, date?: string): Promise<IAdminSendDetail> {
+    const response = await apiClient.get<ApiSuccess<IAdminSendDetail>>(
+      `/admin/sends/${encodeURIComponent(userId)}`,
+      { params: date ? { date } : {} },
+    )
+    return response.data.data
+  },
+
   async listUsers(params: IAdminUserListParams = {}): Promise<IAdminUserList> {
     const response = await apiClient.get<ApiSuccess<IAdminUserList>>(`/admin/users${buildQuery(params)}`)
     return response.data.data

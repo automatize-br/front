@@ -106,8 +106,17 @@ describe('autoOffers — AutoOfferRow', () => {
     expect((queryByTestId(container, 'delete:ao-1') as HTMLButtonElement).disabled).toBe(false)
     const toggle = container.querySelector('[role="switch"]') as HTMLButtonElement
     expect(toggle.disabled).toBe(true)
+    expect(toggle.getAttribute('title')).toContain('não é limite de envios por grupo')
     const badge = [...container.querySelectorAll('span')].some((el) => el.textContent === 'Inativa')
     expect(badge).toBe(true)
+    await unmount()
+  })
+
+  it('não mostra "teto de ativas atingido" na linha mesmo com o limite cheio', async () => {
+    const { container, unmount } = await renderView(
+      <AutoOfferRow {...PROPS} activeCount={2} maxActive={2} autoOffer={rowFixture({ enabled: true })} />,
+    )
+    expect(container.textContent).not.toContain('teto de ativas atingido')
     await unmount()
   })
 })

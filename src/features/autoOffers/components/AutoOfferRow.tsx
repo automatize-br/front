@@ -3,6 +3,7 @@ import Card from '../../../components/ui/Card.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
 import { Eraser, Trash2 } from 'lucide-react'
 import type { IAutoOfferListItem } from '../../../types/autoOffer.ts'
+import { OFFER_CRITERIA_LABELS } from '../../../types/autoOffer.ts'
 import { categoryLabel, lastExecutionBadge, shortDateTime } from '../helpers.ts'
 
 // ============================================================================
@@ -48,6 +49,11 @@ export default function AutoOfferRow({
           disabled={togglePending || (!autoOffer.enabled && activeCount >= maxActive)}
           onChange={(checked) => onToggle(checked)}
           label={`Ativar ${autoOffer.name}`}
+          title={
+            !autoOffer.enabled && activeCount >= maxActive
+              ? 'Limite de automações ativas do seu plano — não é limite de envios por grupo'
+              : undefined
+          }
         />
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-ink">{autoOffer.name}</p>
@@ -55,10 +61,11 @@ export default function AutoOfferRow({
             {categories.map(categoryLabel).join(', ') || '—'}
             {' · '}
             {autoOffer.offersPerCategory} por categoria · {autoOffer.groupIds.length} grupo(s)
+            {' · '}
+            Prioriza: {OFFER_CRITERIA_LABELS[autoOffer.criterion] ?? autoOffer.criterion}
           </p>
           <p className="mt-0.5 text-[11px] text-muted">
             Próxima: {shortDateTime(autoOffer.nextRunAt)}
-            {autoOffer.enabled && activeCount >= maxActive ? ' · teto de ativas atingido' : ''}
           </p>
         </div>
       </div>

@@ -46,7 +46,7 @@ describe('autoOffers/helpers', () => {
     expect(composeFormValidationError({ ...FORM_OK, categoriesCount: 0 })).toBe('Escolha ao menos uma categoria.')
     expect(composeFormValidationError({ ...FORM_OK, windowStart: '8' })).toBe('Informe os horários da janela (HH:MM).')
     expect(composeFormValidationError({ ...FORM_OK, windowStart: '23:00' })).toBe('O horário de início deve ser antes do fim.')
-    expect(composeFormValidationError({ ...FORM_OK, minInterval: 0 })).toBe('Intervalo entre 1 e 1440 minutos.')
+    expect(composeFormValidationError({ ...FORM_OK, minInterval: 0 })).toBe('Intervalo mínimo de 30 minutos (por grupo).')
     expect(composeFormValidationError({ ...FORM_OK, minInterval: 80 })).toBe('O intervalo mínimo não pode ser maior que o máximo.')
     expect(composeFormValidationError({ ...FORM_OK, repeatDays: 31 })).toBe('Evitar repetidos: entre 0 e 30 dias.')
     expect(composeFormValidationError({ ...FORM_OK, dailyPerGroup: '0' })).toBe('Ofertas/dia por grupo: entre 1 e 1000.')
@@ -135,7 +135,7 @@ describe('autoOffers/helpers — assistente em 3 etapas', () => {
     }
     expect(scheduleStepError({ ...valid, windowStart: '8' })).toBe('Informe os horários da janela (HH:MM).')
     expect(scheduleStepError({ ...valid, windowStart: '23:00' })).toBe('O horário de início deve ser antes do fim.')
-    expect(scheduleStepError({ ...valid, minInterval: 0 })).toBe('Intervalo entre 1 e 1440 minutos.')
+    expect(scheduleStepError({ ...valid, minInterval: 0 })).toBe('Intervalo mínimo de 30 minutos (por grupo).')
     expect(scheduleStepError({ ...valid, minInterval: 80 })).toBe('O intervalo mínimo não pode ser maior que o máximo.')
     expect(scheduleStepError({ ...valid, repeatDays: 31 })).toBe('Evitar repetidos: entre 0 e 30 dias.')
     expect(scheduleStepError({ ...valid, dailyPerGroup: '0' })).toBe('Ofertas/dia por grupo: entre 1 e 1000.')

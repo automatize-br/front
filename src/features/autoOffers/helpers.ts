@@ -103,8 +103,8 @@ export function scheduleStepError({
 }): string | null {
   if (windowStart.length < 4 || windowEnd.length < 4) return 'Informe os horários da janela (HH:MM).'
   if (windowStart >= windowEnd) return 'O horário de início deve ser antes do fim.'
-  if (minInterval < 1 || maxInterval < 1 || minInterval > 1440 || maxInterval > 1440) {
-    return 'Intervalo entre 1 e 1440 minutos.'
+  if (minInterval < 30 || maxInterval < 30 || minInterval > 1440 || maxInterval > 1440) {
+    return 'Intervalo mínimo de 30 minutos (por grupo).'
   }
   if (minInterval > maxInterval) return 'O intervalo mínimo não pode ser maior que o máximo.'
   if (repeatDays < 0 || repeatDays > 30) return 'Evitar repetidos: entre 0 e 30 dias.'
@@ -211,12 +211,21 @@ export function lastExecutionBadge(
   }
 }
 
-/** Prévia: título, preço e plataforma de CADA oferta (linha resumida). */
-export function previewOffersSummary(offers: IAutoOfferFound[]): Array<{ key: string; title: string; marketplace: string; price: number | null }> {
+/** Prévia: título, preço, plataforma e comissão de CADA oferta (linha resumida). */
+export function previewOffersSummary(offers: IAutoOfferFound[]): Array<{
+  key: string
+  title: string
+  marketplace: string
+  price: number | null
+  commissionPercent: number | null
+  commissionValue: number | null
+}> {
   return offers.map((offer) => ({
     key: offer.key,
     title: offer.title,
     marketplace: labelForMarketplace(offer.marketplace),
     price: offer.currentPrice,
+    commissionPercent: offer.commissionPercent,
+    commissionValue: offer.commissionValue,
   }))
 }

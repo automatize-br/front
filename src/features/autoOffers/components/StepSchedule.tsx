@@ -19,6 +19,12 @@ const REPEAT_OPTIONS = [
   { value: '30', label: '30 dias' },
 ]
 
+const INTERVAL_PRESETS = [30, 45, 60, 90, 120, 180, 240]
+
+function uniqueIntervals(values: number[]): number[] {
+  return [...new Set(values.filter((value) => Number.isFinite(value) && value > 0))].sort((a, b) => a - b)
+}
+
 interface StepScheduleProps {
   windowStart: string
   onWindowStart: (value: string) => void
@@ -132,17 +138,26 @@ export default function StepSchedule({
         <h3 className="text-sm font-semibold text-ink">Frequência dos envios</h3>
         <p className="text-xs text-muted">Varie o intervalo entre as mensagens.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          <InputField
+          <Select
             label="Intervalo mínimo (min)"
-            type="number"
             value={String(minInterval)}
-            onChange={(event) => onMinInterval(Number(event.target.value) || 1)}
+            onChange={(value) => {
+              const next = Number(value)
+              onMinInterval(next)
+              if (maxInterval < next) onMaxInterval(next)
+            }}
+            options={uniqueIntervals([...INTERVAL_PRESETS, minInterval]).map((value) => ({
+              value: String(value),
+              label: `${value} min`,
+            }))}
           />
-          <InputField
+          <Select
             label="Intervalo máximo (min)"
-            type="number"
             value={String(maxInterval)}
-            onChange={(event) => onMaxInterval(Number(event.target.value) || 1)}
+            onChange={(value) => onMaxInterval(Number(value))}
+            options={uniqueIntervals([...INTERVAL_PRESETS, maxInterval])
+              .filter((value) => value >= minInterval)
+              .map((value) => ({ value: String(value), label: `${value} min` }))}
           />
           <InputField
             label="Ofertas por dia por grupo (opcional)"
@@ -152,6 +167,9 @@ export default function StepSchedule({
             onChange={(event) => onDailyPerGroup(event.target.value)}
           />
         </div>
+        <p className="mt-2 text-xs text-muted">
+          Intervalo mínimo de 30 minutos por grupo (piso do plano). Distribuímos as ofertas ao longo da janela.
+        </p>
       </div>
 
       <div className="flex flex-col gap-3 rounded-xl border border-line bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between">
