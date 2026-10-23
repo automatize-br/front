@@ -153,22 +153,6 @@ export default function LoginPage() {
           {submitting ? 'Entrando...' : 'Entrar'}
         </Button>
       </form>
-
-      <div className="my-5 flex items-center gap-3 text-xs text-muted">
-        <span className="h-px flex-1 bg-line" aria-hidden />
-        ou
-        <span className="h-px flex-1 bg-line" aria-hidden />
-      </div>
-
-      <Link to="/register" className="block">
-        <Button variant="outline" size="lg" fullWidth>
-          Criar nova conta
-        </Button>
-      </Link>
-
-      <p className="mt-5 text-center text-xs text-muted">
-        Ao entrar, você concorda com os Termos de Uso e a Política de Privacidade.
-      </p>
     </div>
   )
 }
