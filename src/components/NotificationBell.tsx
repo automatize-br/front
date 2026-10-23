@@ -15,7 +15,7 @@ export default function NotificationBell() {
   const containerRef = useRef<HTMLDivElement>(null)
   const queryClient = useQueryClient()
 
-  const { data } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['notifications'],
     queryFn: () => notificationApi.list(15),
     refetchInterval: 60_000,
@@ -37,8 +37,15 @@ export default function NotificationBell() {
     const handler = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) setOpen(false)
     }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
     document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handler)
+      document.removeEventListener('keydown', onKeyDown)
+    }
   }, [open])
 
   const unread = data?.unreadCount ?? 0
@@ -49,6 +56,9 @@ export default function NotificationBell() {
       <button
         type="button"
         aria-label="Notificações"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls="notification-panel"
         title="Notificações"
         onClick={() => setOpen((value) => !value)}
         className="relative rounded-full bg-white/10 p-2 text-white/80 hover:bg-white/15"
@@ -62,7 +72,12 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-11 z-50 w-80 overflow-hidden rounded-xl border border-black/10 bg-white text-slate-800 shadow-xl">
+        <div
+          id="notification-panel"
+          role="menu"
+          aria-label="Notificações"
+          className="absolute right-0 top-11 z-50 w-80 overflow-hidden rounded-xl border border-black/10 bg-white text-slate-800 shadow-xl"
+        >
           <div className="flex items-center justify-between border-b px-3 py-2">
             <span className="text-sm font-semibold">Notificações</span>
             {unread > 0 && (
@@ -78,13 +93,18 @@ export default function NotificationBell() {
           </div>
 
           <div className="max-h-80 overflow-y-auto">
-            {items.length === 0 ? (
+            {isLoading ? (
+              <p className="px-3 py-6 text-center text-sm text-slate-500">Carregando…</p>
+            ) : isError ? (
+              <p className="px-3 py-6 text-center text-sm text-red-600">Falha ao carregar os avisos.</p>
+            ) : items.length === 0 ? (
               <p className="px-3 py-6 text-center text-sm text-slate-500">Nenhum aviso por aqui.</p>
             ) : (
               items.map((item) => (
                 <button
                   key={item._id}
                   type="button"
+                  role="menuitem"
                   onClick={() => !item.readAt && markRead.mutate(item._id)}
                   className={`flex w-full flex-col gap-0.5 border-b px-3 py-2 text-left last:border-b-0 hover:bg-slate-50 ${
                     item.readAt ? 'opacity-70' : 'bg-amber-50/40'

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import Card from '../../../components/ui/Card.tsx'
@@ -24,17 +24,18 @@ const SOURCE_LABELS: Record<string, string> = {
 export default function AdminSendMonitoringPage() {
   const [date, setDate] = useState(localDate)
   const [search, setSearch] = useState('')
+  const deferredSearch = useDeferredValue(search)
   const [onlyWithSends, setOnlyWithSends] = useState(false)
   const [page, setPage] = useState(1)
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
   const [historyPage, setHistoryPage] = useState(1)
 
   const list = useQuery({
-    queryKey: ['admin', 'sends', date, search, onlyWithSends, page],
+    queryKey: ['admin', 'sends', date, deferredSearch, onlyWithSends, page],
     queryFn: () =>
       adminApi.getSendMonitor({
         date,
-        ...(search.trim() ? { search: search.trim() } : {}),
+        ...(deferredSearch.trim() ? { search: deferredSearch.trim() } : {}),
         ...(onlyWithSends ? { onlyWithSends: true } : {}),
         page,
         limit: 25,
@@ -137,7 +138,11 @@ export default function AdminSendMonitoringPage() {
             {items.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-4 py-8 text-center text-muted">
-                  {list.isLoading ? 'Carregando…' : 'Nenhum envio registrado neste dia.'}
+                  {list.isLoading
+                    ? 'Carregando…'
+                    : list.isError
+                      ? 'Falha ao carregar os envios. Tente novamente.'
+                      : 'Nenhum envio registrado neste dia.'}
                 </td>
               </tr>
             ) : (

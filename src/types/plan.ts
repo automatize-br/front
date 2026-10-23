@@ -60,6 +60,7 @@ export interface ISubscriptionView {
   currentPeriodStart: string | null
   currentPeriodEnd: string | null
   cancelAtPeriodEnd: boolean
+  providerCancelUrl?: string | null
   canceledAt: string | null
   daysRemaining: number | null
   paymentMethod: string | null

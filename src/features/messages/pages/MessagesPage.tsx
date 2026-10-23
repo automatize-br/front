@@ -174,6 +174,7 @@ export default function MessagesPage() {
     onSuccess: (message) => {
       setConfirmOpen(false)
       void queryClient.invalidateQueries({ queryKey: ['messages'] })
+      void queryClient.invalidateQueries({ queryKey: ['plan-limits'] })
       toast.success(`Mensagem enviada para ${message.summary.sent} grupo(s)!`)
       resetForm()
     },
@@ -188,6 +189,7 @@ export default function MessagesPage() {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['schedules'] })
+      void queryClient.invalidateQueries({ queryKey: ['plan-limits'] })
       toast.success('Disparo agendado! Veja em Agendamentos.')
       resetForm()
     },

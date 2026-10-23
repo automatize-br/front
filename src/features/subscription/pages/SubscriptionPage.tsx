@@ -81,6 +81,7 @@ export default function SubscriptionPage() {
   })
 
   const subscription = data?.subscription
+  const cancelPortalUrl = providerCancelUrl ?? subscription?.providerCancelUrl ?? null
   const history = data?.history ?? []
   const isActive = subscription?.status === 'active' || subscription?.status === 'trialing'
   const isMock = subscription?.provider === 'mock'
@@ -159,7 +160,7 @@ export default function SubscriptionPage() {
             )}
           </Card>
 
-          {providerCancelUrl && (
+          {cancelPortalUrl && (
             <Card className="border border-warning/40 bg-warning/5 p-5">
               <h2 className="text-sm font-bold text-ink">Falta encerrar a cobrança na PerfectPay</h2>
               <p className="mt-1 text-sm text-muted">
@@ -167,9 +168,13 @@ export default function SubscriptionPage() {
                 entre no portal da PerfectPay, abra “Minhas Compras”, selecione a assinatura e escolha
                 “Configurar Pagamento” → “Deseja cancelar sua assinatura”.
               </p>
-              <a href={providerCancelUrl} target="_blank" rel="noreferrer" className="mt-3 inline-block">
-                <Button variant="outline">Abrir portal da PerfectPay</Button>
-              </a>
+              <Button
+                variant="outline"
+                className="mt-3"
+                onClick={() => window.open(cancelPortalUrl, '_blank', 'noopener,noreferrer')}
+              >
+                Abrir portal da PerfectPay
+              </Button>
             </Card>
           )}
 
