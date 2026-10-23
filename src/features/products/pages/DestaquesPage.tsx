@@ -19,10 +19,6 @@ import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 import type { Marketplace, MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
 
-const DEFAULT_BROWSE_URLS: Partial<Record<Marketplace, string>> = {
-  mercadolivre: 'https://www.mercadolivre.com.br/ofertas',
-}
-
 export default function DestaquesPage() {
   const { data: capabilities, isLoading, isError: capabilitiesError } = useQuery({
     queryKey: ['platforms', 'capabilities'],
@@ -56,14 +52,17 @@ export default function DestaquesPage() {
   const [browseResults, setBrowseResults] = useState<MarketplaceProductSearchResult[]>([])
   const [sort, setSort] = useState<ResultSort>('relevance')
 
-  const platforms = useMemo(() => [...searchable, ...browseable.filter((item) => !searchable.includes(item))], [searchable, browseable])
+  const platforms = useMemo(
+    () => [...searchable, ...browseable.filter((item) => !searchable.includes(item))].filter((item) => item !== 'shopee'),
+    [searchable, browseable],
+  )
   const platformOptions = useMemo(
     () => platforms.map((item) => ({ marketplace: item, enabled: true, hint: searchable.includes(item) ? 'Busca por termo' : 'Coleta por URL' })),
     [platforms, searchable],
   )
   const marketplace = selected ?? platforms[0] ?? null
   const isBrowse = marketplace !== null && !searchable.includes(marketplace)
-  const effectiveBrowseUrl = browseUrl ?? (marketplace ? DEFAULT_BROWSE_URLS[marketplace] ?? '' : '')
+  const effectiveBrowseUrl = browseUrl ?? ''
   const sortedResults = useMemo(() => sortSearchResults(results, sort), [results, sort])
   const sortedBrowseResults = useMemo(() => sortSearchResults(browseResults, sort), [browseResults, sort])
 
@@ -154,7 +153,7 @@ export default function DestaquesPage() {
                     <div className="min-w-0 flex-1">
                       <InputField
                         aria-label="URL da página de ofertas"
-                        placeholder="Cole a URL da página de ofertas/ofertas desta loja"
+                        placeholder="Cole aqui o link da loja"
                         icon={<Globe className="size-4" aria-hidden />}
                         value={effectiveBrowseUrl}
                         onChange={(event) => setBrowseUrl(event.target.value)}
@@ -227,8 +226,8 @@ export default function DestaquesPage() {
               <Card className="p-4">
                 <EmptyState
                   icon={Globe}
-                  title="Cole a URL de uma página de ofertas"
-                  description="Ex.: a página de ofertas ou uma categoria da loja. Tentamos extrair os anúncios e aplicar o seu link."
+                  title="Cole o link da loja"
+                  description="Ex.: a página da loja no Mercado Livre. Tentamos extrair os anúncios e aplicar o seu link."
                 />
               </Card>
             ) : (

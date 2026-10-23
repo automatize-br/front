@@ -1,14 +1,14 @@
 import Badge from '../../../components/ui/Badge.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
-import { Eraser, Play, Trash2 } from 'lucide-react'
+import { Eraser, Trash2 } from 'lucide-react'
 import type { IAutoOfferListItem } from '../../../types/autoOffer.ts'
 import { categoryLabel, lastExecutionBadge, shortDateTime } from '../helpers.ts'
 
 // ============================================================================
 // AutoOfferRow — linha da lista "Minhas automações": toggle on/off, resumo,
-// badge da ÚLTIMA execução, "Próxima" e AÇÕES (executar agora / limpar /
-// excluir). Dumb component: recebe callbacks.
+// badge da ÚLTIMA execução, "Próxima" e AÇÕES (limpar / excluir).
+// Dumb component: recebe callbacks.
 // ============================================================================
 
 interface AutoOfferRowProps {
@@ -16,12 +16,9 @@ interface AutoOfferRowProps {
   activeCount: number
   maxActive: number
   togglePending: boolean
-  runPending: boolean
-  runExpired?: boolean
   clearPending: boolean
   removePending: boolean
   onToggle: (enabled: boolean) => void
-  onRun: () => void
   onClear: () => void
   onDelete: () => void
 }
@@ -31,20 +28,16 @@ export default function AutoOfferRow({
   activeCount,
   maxActive,
   togglePending,
-  runPending,
-  runExpired = false,
   clearPending,
   removePending,
   onToggle,
-  onRun,
   onClear,
   onDelete,
 }: AutoOfferRowProps) {
   const last = autoOffer.lastExecution
   const statusBadge = last ? lastExecutionBadge(last) : null
   const hasRequest = Boolean(autoOffer.runNowRequestedAt)
-  const requestExpired = hasRequest && runExpired
-  const preparing = hasRequest && !requestExpired
+  const preparing = hasRequest
   const categories = [...(autoOffer.categories.canonical ?? []), ...(autoOffer.categories.curated ?? [])]
 
   return (
@@ -72,23 +65,10 @@ export default function AutoOfferRow({
       <div className="flex items-center gap-1">
         {preparing ? (
           <Badge variant="info">Preparando disparo…</Badge>
-        ) : requestExpired ? (
-          <Badge variant="warning">Disparo pendente</Badge>
         ) : (
           statusBadge && <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
         )}
         <Badge variant={autoOffer.enabled ? 'success' : 'neutral'}>{autoOffer.enabled ? 'Ativa' : 'Inativa'}</Badge>
-        <button
-          type="button"
-          title={preparing ? 'Disparo em preparação' : requestExpired ? 'Disparo pendente — tentar novamente' : 'Executar agora'}
-          aria-label={`Executar agora ${autoOffer.name}`}
-          disabled={!autoOffer.enabled || runPending || preparing}
-          data-testid={`run:${autoOffer.autoOfferId}`}
-          className="rounded-lg p-2 text-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
-          onClick={onRun}
-        >
-          <Play className="size-4" aria-hidden />
-        </button>
         <button
           type="button"
           title="Limpar ofertas salvas"
