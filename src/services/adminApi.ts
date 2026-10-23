@@ -41,6 +41,30 @@ export interface IAdminSendList {
   items: IAdminSendRow[]
 }
 
+export interface IAdminSendHistoryItem {
+  id: string
+  at: string
+  source: 'manual' | 'scheduled' | 'bulk' | 'automation' | 'autoOffer' | 'unknown'
+  status: string
+  groupId: string
+  groupName: string | null
+  productId: string | null
+  productTitle: string | null
+  offerUrl: string | null
+  errorCode: string | null
+  errorMessage: string | null
+}
+
+export interface IAdminSendHistory {
+  from: string
+  to: string
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+  items: IAdminSendHistoryItem[]
+}
+
 export interface IAdminSendDetail {
   day: string
   user: { userId: string; name: string; email: string; level: string | null } | null
@@ -86,6 +110,17 @@ export const adminApi = {
   // Monitoramento de envios (ledger global) — admin-only.
   async getSendMonitor(date?: string): Promise<IAdminSendList> {
     const response = await apiClient.get<ApiSuccess<IAdminSendList>>('/admin/sends', { params: date ? { date } : {} })
+    return response.data.data
+  },
+
+  async getSendMonitorHistory(
+    userId: string,
+    params: { from?: string; to?: string; source?: string; status?: string; page?: number; limit?: number } = {},
+  ): Promise<IAdminSendHistory> {
+    const response = await apiClient.get<ApiSuccess<IAdminSendHistory>>(
+      `/admin/sends/${encodeURIComponent(userId)}/history`,
+      { params },
+    )
     return response.data.data
   },
 

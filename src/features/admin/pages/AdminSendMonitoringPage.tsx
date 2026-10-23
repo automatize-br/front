@@ -36,6 +36,17 @@ export default function AdminSendMonitoringPage() {
     enabled: Boolean(selectedUserId),
   })
 
+  const history = useQuery({
+    queryKey: ['admin', 'sends', date, selectedUserId, 'history'],
+    queryFn: () =>
+      adminApi.getSendMonitorHistory(selectedUserId as string, {
+        from: new Date(`${date}T00:00:00-03:00`).toISOString(),
+        to: new Date(`${date}T23:59:59-03:00`).toISOString(),
+        limit: 50,
+      }),
+    enabled: Boolean(selectedUserId),
+  })
+
   const items = useMemo(() => list.data?.items ?? [], [list.data])
   const totals = useMemo(
     () => items.reduce((acc, row) => ({ total: acc.total + row.total, sent: acc.sent + row.sent }), { total: 0, sent: 0 }),
@@ -179,6 +190,53 @@ export default function AdminSendMonitoringPage() {
               </div>
             </div>
           )}
+
+          <div>
+            <p className="text-xs font-semibold uppercase text-muted">Histórico do dia</p>
+            {history.isLoading ? (
+              <p className="mt-1 text-sm text-muted">Carregando…</p>
+            ) : (history.data?.items.length ?? 0) === 0 ? (
+              <p className="mt-1 text-sm text-muted">Nenhuma execução neste dia.</p>
+            ) : (
+              <div className="mt-1 overflow-x-auto">
+                <table className="w-full min-w-[640px] text-xs">
+                  <thead>
+                    <tr className="border-b border-line text-left uppercase tracking-wide text-muted">
+                      <th className="py-1 pr-3">Hora</th>
+                      <th className="py-1 pr-3">Origem</th>
+                      <th className="py-1 pr-3">Status</th>
+                      <th className="py-1 pr-3">Grupo</th>
+                      <th className="py-1 pr-3">Produto</th>
+                      <th className="py-1">Erro</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {history.data?.items.map((item) => (
+                      <tr key={item.id} className="border-b border-line/60 last:border-b-0">
+                        <td className="py-1 pr-3">{new Date(item.at).toLocaleTimeString('pt-BR')}</td>
+                        <td className="py-1 pr-3">{SOURCE_LABELS[item.source] ?? item.source}</td>
+                        <td className="py-1 pr-3">{item.status}</td>
+                        <td className="py-1 pr-3">
+                          <span className="text-ink">{item.groupName ?? item.groupId}</span>
+                          <span className="block text-[10px] text-muted">{item.groupId}</span>
+                        </td>
+                        <td className="py-1 pr-3">
+                          {item.offerUrl ? (
+                            <a href={item.offerUrl} target="_blank" rel="noreferrer" className="text-plum hover:underline">
+                              {item.productTitle ?? 'Abrir oferta'}
+                            </a>
+                          ) : (
+                            (item.productTitle ?? '—')
+                          )}
+                        </td>
+                        <td className="py-1 text-red-600">{item.errorCode ?? ''}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </Card>
       )}
     </div>
