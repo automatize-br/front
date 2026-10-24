@@ -86,6 +86,7 @@ export default function MessagesPage() {
   const [templateId, setTemplateId] = useState('')
   const [productId, setProductId] = useState('')
   const [freeContent, setFreeContent] = useState('')
+  const [freeImageUrl, setFreeImageUrl] = useState('')
   const [customValues, setCustomValues] = useState<Record<string, string>>({})
   const [preview, setPreview] = useState<string | null>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -119,7 +120,12 @@ export default function MessagesPage() {
   })
   // Produto selecionado → imagem (mídia) mostrada no preview
   const selectedProduct = (productsData?.items ?? []).find((product) => product.productId === productId) ?? null
-  const previewImage = selectedProduct?.images?.[0] ?? null
+  const previewImage =
+    mode === 'template'
+      ? (selectedProduct?.images?.[0] ?? null)
+      : /^https:\/\//i.test(freeImageUrl.trim())
+        ? freeImageUrl.trim()
+        : null
 
   const groups = groupsData?.items ?? []
   const targetGroups = onlyActiveGroups ? groups.filter((group) => group.sendOffers) : groups
@@ -141,7 +147,7 @@ export default function MessagesPage() {
     }
     return mode === 'template'
       ? { ...base, templateId, productId, ...(customFields.length > 0 ? { customValues: scopedCustomValues } : {}) }
-      : { ...base, content: freeContent }
+      : { ...base, content: freeContent, ...(freeImageUrl.trim() ? { imageUrl: freeImageUrl.trim() } : {}) }
   }
 
   const send = useMutation({
@@ -374,13 +380,22 @@ export default function MessagesPage() {
                 </div>
               </div>
             ) : (
-              <textarea
-                rows={7}
-                placeholder="Escreva a mensagem (variáveis {{product.*}} não se aplicam ao texto livre)..."
-                className="w-full rounded-lg border border-line-strong bg-surface p-3 text-sm text-ink placeholder:text-muted/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                value={freeContent}
-                onChange={(event) => setFreeContent(event.target.value)}
-              />
+              <div className="space-y-3">
+                <textarea
+                  rows={7}
+                  placeholder="Escreva a mensagem (variáveis {{product.*}} não se aplicam ao texto livre)..."
+                  className="w-full rounded-lg border border-line-strong bg-surface p-3 text-sm text-ink placeholder:text-muted/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  value={freeContent}
+                  onChange={(event) => setFreeContent(event.target.value)}
+                />
+                <InputField
+                  label="URL da imagem (opcional)"
+                  placeholder="https://exemplo.com/imagem.jpg"
+                  hint="Link direto de imagem (.jpg ou .png). Ela vai junto com o texto."
+                  value={freeImageUrl}
+                  onChange={(event) => setFreeImageUrl(event.target.value)}
+                />
+              </div>
             )}
 
             {mode === 'template' && customFields.length > 0 && (

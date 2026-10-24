@@ -3,7 +3,7 @@ import InputField from '../../../components/ui/Input.tsx'
 import Select from '../../../components/ui/Select.tsx'
 import { AUTO_OFFER_WEEKDAYS } from '../../../types/autoOffer.ts'
 import type { AutoOfferWeekday } from '../../../types/autoOffer.ts'
-import { labelForWeekday, scheduleSummary } from '../helpers.ts'
+import { labelForWeekday, scheduleSummary, INTERVAL_OPTIONS } from '../helpers.ts'
 import CheckIndicator from './CheckIndicator.tsx'
 
 // ============================================================================
@@ -18,6 +18,11 @@ const REPEAT_OPTIONS = [
   { value: '15', label: '15 dias' },
   { value: '30', label: '30 dias' },
 ]
+
+const INTERVAL_SELECT_OPTIONS = INTERVAL_OPTIONS.map((minutes) => ({
+  value: String(minutes),
+  label: minutes >= 60 && minutes % 60 === 0 ? `${minutes / 60} h` : `${minutes} min`,
+}))
 
 interface StepScheduleProps {
   windowStart: string
@@ -132,17 +137,17 @@ export default function StepSchedule({
         <h3 className="text-sm font-semibold text-ink">Frequência dos envios</h3>
         <p className="text-xs text-muted">Varie o intervalo entre as mensagens.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          <InputField
+          <Select
             label="Intervalo mínimo (min)"
-            type="number"
             value={String(minInterval)}
-            onChange={(event) => onMinInterval(Number(event.target.value) || 1)}
+            onChange={(value) => onMinInterval(Number(value))}
+            options={INTERVAL_SELECT_OPTIONS}
           />
-          <InputField
+          <Select
             label="Intervalo máximo (min)"
-            type="number"
             value={String(maxInterval)}
-            onChange={(event) => onMaxInterval(Number(event.target.value) || 1)}
+            onChange={(value) => onMaxInterval(Number(value))}
+            options={INTERVAL_SELECT_OPTIONS}
           />
           <InputField
             label="Ofertas por dia por grupo (opcional)"

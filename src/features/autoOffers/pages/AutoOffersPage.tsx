@@ -96,13 +96,27 @@ export default function AutoOffersPage() {
   const accountGroups = groups?.items ?? []
   const sendingLimit = planLimits?.limits.sendingGroups ?? null
 
-  const categoryOptions = useMemo(
-    () => mergeCategoryOptions(capabilities?.categories.canonical ?? [], capabilities?.categories.curated ?? []),
-    [capabilities],
-  )
+  const tree = useMemo(() => capabilities?.categories.tree ?? [], [capabilities])
+  const categoryOptions = useMemo(() => {
+    const childIds = new Set(tree.filter((node) => node.parent !== null).map((node) => node.id))
+    const base = mergeCategoryOptions(
+      capabilities?.categories.canonical ?? [],
+      capabilities?.categories.curated ?? [],
+    ).filter((id) => !childIds.has(id))
+    const topLevel = tree
+      .filter((node) => node.parent === null)
+      .map((node) => node.id)
+      .filter((id) => !base.includes(id))
+    return [...base, ...topLevel]
+  }, [capabilities, tree])
   const categories = useMemo(
-    () => splitCategories(categoryIds, capabilities?.categories.canonical ?? [], capabilities?.categories.curated ?? []),
-    [categoryIds, capabilities],
+    () =>
+      splitCategories(
+        categoryIds,
+        [...(capabilities?.categories.canonical ?? []), ...tree.map((node) => node.id)],
+        capabilities?.categories.curated ?? [],
+      ),
+    [categoryIds, capabilities, tree],
   )
   const scheduleText = scheduleSummary({ days, windowStart, windowEnd, minInterval, maxInterval })
   const activeCount = list?.activeCount ?? 0
@@ -281,9 +295,8 @@ export default function AutoOffersPage() {
                 }}
                 categoryOptions={categoryOptions}
                 selectedCategories={categoryIds}
-                onToggleCategory={(id) => {
-                  setCategoryIds(toggleInList(categoryIds, id))
-                }}
+                onCategoriesChange={setCategoryIds}
+                tree={tree}
                 offersPerCategory={offersPerCategory}
                 onOffersPerCategory={(value) => {
                   setOffersPerCategory(value)
