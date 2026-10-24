@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { ChevronDown, LogOut, ShieldCheck } from 'lucide-react'
+import { ChevronDown, Lock, LogOut, ShieldCheck, Users } from 'lucide-react'
 import { useAuthenticationStore } from '../stores/authenticationStore.ts'
 
 // ============================================================================
 // Menu do usuário (dropdown do avatar) — estrutura clonada da referência
 // (FRONT/docs/001.png):
-//   Perfil → Assinatura → divisor → Sair (vermelho)
+//   Perfil → Configurações → Assinatura → divisor → Comunidade (locked)
+//   → divisor → Sair (vermelho)
 // ============================================================================
 
 export default function UserMenu() {
@@ -82,8 +83,25 @@ export default function UserMenu() {
           <button type="button" className={itemClass} role="menuitem" onClick={() => goTo('/account')}>
             Perfil
           </button>
+          <button type="button" className={itemClass} role="menuitem" onClick={() => goTo('/settings')}>
+            Configurações
+          </button>
           <button type="button" className={itemClass} role="menuitem" onClick={() => goTo('/subscription')}>
             Assinatura
+          </button>
+
+          <div className="my-1.5 h-px bg-line" role="separator" />
+
+          <button
+            type="button"
+            className={`${itemClass} cursor-not-allowed text-muted`}
+            role="menuitem"
+            disabled
+            title="Disponível em uma próxima fase"
+          >
+            <Users className="size-4" aria-hidden />
+            Comunidade
+            <Lock className="ml-auto size-3.5" aria-hidden />
           </button>
 
           {user?.level === 'admin' && (

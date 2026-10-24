@@ -10,6 +10,7 @@ import {
   KeyRound,
   LockKeyhole,
   Mail,
+  MapPin,
   Phone,
   Save,
   Trash2,
@@ -18,19 +19,28 @@ import {
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import PlanSummaryCard from '../components/PlanSummaryCard.tsx'
+import PlanLimitsPanel from '../../plans/components/PlanLimitsPanel.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import { authenticationApi } from '../../../services/authenticationApi.ts'
 import { userApi } from '../../../services/userApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
-import { formatCpfCnpj, maskPhone } from '../../../utils/format.ts'
+import { formatCpfCnpj, maskCep, maskPhone } from '../../../utils/format.ts'
 import type { IUser } from '../../../types/user.ts'
 
 // ============================================================================
-// Meu Perfil — referência FRONT/docs/000.png (3 cards com salvamento por
-// seção): Dados do Usuário · Dados da Empresa · Segurança.
+// Meu Perfil — referência FRONT/docs/000.png (4 cards com salvamento por
+// seção): Dados do Usuário · Dados da Empresa · Endereço · Segurança.
 // Regras da API: CPF é set-once (bloqueado após definido) e email é imutável.
 // ============================================================================
+
+interface ViaCepResult {
+  erro?: boolean
+  logradouro?: string
+  bairro?: string
+  localidade?: string
+  uf?: string
+}
 
 export default function AccountPage() {
   const { data: me, isLoading } = useQuery({
@@ -56,6 +66,7 @@ export default function AccountPage() {
     <div className="space-y-6">
       {/* Todos os dados do plano do usuário */}
       <PlanSummaryCard />
+      <PlanLimitsPanel />
       <ProfileForms key={`${me.userId}:${me.version}`} me={me} />
     </div>
   )
@@ -76,6 +87,14 @@ function ProfileForms({ me }: { me: IUser }) {
   // --- Empresa ---
   const [companyName, setCompanyName] = useState(me.company?.name ?? '')
   const [companyCnpj, setCompanyCnpj] = useState(me.company?.cnpj ?? '')
+
+  // --- Endereço ---
+  const [cep, setCep] = useState(me.address?.cep ?? '')
+  const [street, setStreet] = useState(me.address?.street ?? '')
+  const [number, setNumber] = useState(me.address?.number ?? '')
+  const [district, setDistrict] = useState(me.address?.district ?? '')
+  const [city, setCity] = useState(me.address?.city ?? '')
+  const [state, setState] = useState(me.address?.state ?? '')
 
   // --- Segurança ---
   const [currentPassword, setCurrentPassword] = useState('')
@@ -114,6 +133,16 @@ function ProfileForms({ me }: { me: IUser }) {
     onError: (error) => toast.error(toApiError(error).message),
   })
 
+  const saveAddress = useMutation({
+    mutationFn: () => userApi.updateMe({ address: { cep, street, number, district, city, state } }),
+    onSuccess: (user) => {
+      setUser(user)
+      invalidateMe()
+      toast.success('Endereço salvo!')
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
   const savePassword = useMutation({
     mutationFn: () => userApi.updatePassword(currentPassword, newPassword),
     onSuccess: () => {
@@ -136,6 +165,26 @@ function ProfileForms({ me }: { me: IUser }) {
     },
     onError: (error) => toast.error(toApiError(error).message),
   })
+
+  async function handleCepBlur() {
+    const digits = cep.replace(/\D/g, '')
+    if (digits.length !== 8) return
+    try {
+      const response = await fetch(`https://viacep.com.br/ws/${digits}/json/`)
+      const data = (await response.json()) as ViaCepResult
+      if (data.erro) {
+        toast.error('CEP não encontrado')
+        return
+      }
+      if (data.logradouro) setStreet(data.logradouro)
+      if (data.bairro) setDistrict(data.bairro)
+      if (data.localidade) setCity(data.localidade)
+      if (data.uf) setState(data.uf)
+      toast.success('Endereço preenchido pelo CEP')
+    } catch {
+      toast.error('Não foi possível consultar o CEP')
+    }
+  }
 
   function handleSubmitPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -238,6 +287,57 @@ function ProfileForms({ me }: { me: IUser }) {
               />
               <Button fullWidth loading={saveCompany.isPending} onClick={() => saveCompany.mutate()}>
                 {!saveCompany.isPending && <Save className="size-4" aria-hidden />}
+                Salvar Alterações
+              </Button>
+            </div>
+          </Card>
+
+          {/* Endereço */}
+          <Card className="p-6">
+            <div className="mb-4 flex items-center gap-2.5">
+              <span className="flex size-9 items-center justify-center rounded-lg bg-info text-primary">
+                <MapPin className="size-4.5" aria-hidden />
+              </span>
+              <div>
+                <h2 className="text-sm font-bold text-ink">Endereço</h2>
+                <p className="text-xs text-muted">Endereço de cobrança da empresa</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
+                <InputField
+                  label="CEP"
+                  value={cep}
+                  onChange={(event) => setCep(maskCep(event.target.value))}
+                  onBlur={() => void handleCepBlur()}
+                  placeholder="00000-000"
+                />
+                <InputField
+                  label="Endereço"
+                  value={street}
+                  onChange={(event) => setStreet(event.target.value)}
+                  placeholder="Rua / Avenida"
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-[100px_1fr]">
+                <InputField label="Número" value={number} onChange={(event) => setNumber(event.target.value)} />
+                <InputField
+                  label="Bairro"
+                  value={district}
+                  onChange={(event) => setDistrict(event.target.value)}
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-[1fr_80px]">
+                <InputField label="Cidade" value={city} onChange={(event) => setCity(event.target.value)} />
+                <InputField
+                  label="UF"
+                  value={state}
+                  onChange={(event) => setState(event.target.value.toUpperCase().slice(0, 2))}
+                />
+              </div>
+              <Button fullWidth loading={saveAddress.isPending} onClick={() => saveAddress.mutate()}>
+                {!saveAddress.isPending && <Save className="size-4" aria-hidden />}
                 Salvar Alterações
               </Button>
             </div>

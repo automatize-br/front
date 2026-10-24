@@ -3,7 +3,7 @@ import InputField from '../../../components/ui/Input.tsx'
 import Select from '../../../components/ui/Select.tsx'
 import { AUTO_OFFER_WEEKDAYS } from '../../../types/autoOffer.ts'
 import type { AutoOfferWeekday } from '../../../types/autoOffer.ts'
-import { labelForWeekday, scheduleSummary, INTERVAL_OPTIONS } from '../helpers.ts'
+import { labelForWeekday, scheduleSummary } from '../helpers.ts'
 import CheckIndicator from './CheckIndicator.tsx'
 
 // ============================================================================
@@ -19,10 +19,11 @@ const REPEAT_OPTIONS = [
   { value: '30', label: '30 dias' },
 ]
 
-const INTERVAL_SELECT_OPTIONS = INTERVAL_OPTIONS.map((minutes) => ({
-  value: String(minutes),
-  label: minutes >= 60 && minutes % 60 === 0 ? `${minutes / 60} h` : `${minutes} min`,
-}))
+const INTERVAL_PRESETS = [30, 45, 60, 90, 120, 180, 240]
+
+function uniqueIntervals(values: number[]): number[] {
+  return [...new Set(values.filter((value) => Number.isFinite(value) && value > 0))].sort((a, b) => a - b)
+}
 
 interface StepScheduleProps {
   windowStart: string
@@ -140,14 +141,23 @@ export default function StepSchedule({
           <Select
             label="Intervalo mínimo (min)"
             value={String(minInterval)}
-            onChange={(value) => onMinInterval(Number(value))}
-            options={INTERVAL_SELECT_OPTIONS}
+            onChange={(value) => {
+              const next = Number(value)
+              onMinInterval(next)
+              if (maxInterval < next) onMaxInterval(next)
+            }}
+            options={uniqueIntervals([...INTERVAL_PRESETS, minInterval]).map((value) => ({
+              value: String(value),
+              label: `${value} min`,
+            }))}
           />
           <Select
             label="Intervalo máximo (min)"
             value={String(maxInterval)}
             onChange={(value) => onMaxInterval(Number(value))}
-            options={INTERVAL_SELECT_OPTIONS}
+            options={uniqueIntervals([...INTERVAL_PRESETS, maxInterval])
+              .filter((value) => value >= minInterval)
+              .map((value) => ({ value: String(value), label: `${value} min` }))}
           />
           <InputField
             label="Ofertas por dia por grupo (opcional)"
@@ -157,6 +167,9 @@ export default function StepSchedule({
             onChange={(event) => onDailyPerGroup(event.target.value)}
           />
         </div>
+        <p className="mt-2 text-xs text-muted">
+          Intervalo mínimo de 30 minutos por grupo (piso do plano). Distribuímos as ofertas ao longo da janela.
+        </p>
       </div>
 
       <div className="flex flex-col gap-3 rounded-xl border border-line bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between">

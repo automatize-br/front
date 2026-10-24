@@ -3,8 +3,6 @@ import type { CategoryTreeNode } from '../../types/marketplace.ts'
 import { AUTO_OFFER_WEEKDAYS, AUTO_OFFER_WEEKDAY_LABELS } from '../../types/autoOffer.ts'
 import type { IAutoOfferListItem, AutoOfferWeekday, IAutoOfferFound } from '../../types/autoOffer.ts'
 
-export const INTERVAL_OPTIONS = [10, 15, 20, 30, 40, 50, 60, 70, 90, 120, 180, 240]
-
 // ============================================================================
 // Helpers PUROS da página de Ofertas Automáticas — fora do component para
 // testar sem montar React (formatação, validação, badge de status).
@@ -132,8 +130,8 @@ export function scheduleStepError({
 }): string | null {
   if (windowStart.length < 4 || windowEnd.length < 4) return 'Informe os horários da janela (HH:MM).'
   if (windowStart >= windowEnd) return 'O horário de início deve ser antes do fim.'
-  if (minInterval < 10 || maxInterval < 10 || minInterval > 1440 || maxInterval > 1440) {
-    return 'Intervalo entre 10 e 1440 minutos.'
+  if (minInterval < 30 || maxInterval < 30 || minInterval > 1440 || maxInterval > 1440) {
+    return 'Intervalo mínimo de 30 minutos (por grupo).'
   }
   if (minInterval > maxInterval) return 'O intervalo mínimo não pode ser maior que o máximo.'
   if (repeatDays < 0 || repeatDays > 30) return 'Evitar repetidos: entre 0 e 30 dias.'
@@ -240,12 +238,21 @@ export function lastExecutionBadge(
   }
 }
 
-/** Prévia: título, preço e plataforma de CADA oferta (linha resumida). */
-export function previewOffersSummary(offers: IAutoOfferFound[]): Array<{ key: string; title: string; marketplace: string; price: number | null }> {
+/** Prévia: título, preço, plataforma e comissão de CADA oferta (linha resumida). */
+export function previewOffersSummary(offers: IAutoOfferFound[]): Array<{
+  key: string
+  title: string
+  marketplace: string
+  price: number | null
+  commissionPercent: number | null
+  commissionValue: number | null
+}> {
   return offers.map((offer) => ({
     key: offer.key,
     title: offer.title,
     marketplace: labelForMarketplace(offer.marketplace),
     price: offer.currentPrice,
+    commissionPercent: offer.commissionPercent,
+    commissionValue: offer.commissionValue,
   }))
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { safeExternalUrl } from '../../../utils/urlSafety.ts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -7,6 +8,7 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  Plus,
   Receipt,
   XCircle,
 } from 'lucide-react'
@@ -50,6 +52,7 @@ function statusBadge(status: string | null) {
 export default function SubscriptionPage() {
   const queryClient = useQueryClient()
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
+  const [providerCancelUrl, setProviderCancelUrl] = useState<string | null>(null)
 
   const { data, isLoading } = useQuery({
     queryKey: ['subscription'],
@@ -63,7 +66,13 @@ export default function SubscriptionPage() {
       setCancelConfirmOpen(false)
       void queryClient.invalidateQueries({ queryKey: ['subscription'] })
       if (result.providerCancelRequired) {
-        toast.warning('Assinatura cancelada aqui. Para parar a cobrança, cancele também no painel da PerfectPay.')
+        setProviderCancelUrl(result.providerCancelUrl ?? 'https://app.perfectpay.com.br/customer')
+        toast.warning('Assinatura cancelada aqui. Falta encerrar a cobrança recorrente no portal da PerfectPay.', {
+          action: {
+            label: 'Abrir portal',
+            onClick: () => window.open(result.providerCancelUrl ?? 'https://app.perfectpay.com.br/customer', '_blank', 'noopener'),
+          },
+        })
       } else {
         toast.success('Assinatura cancelada. O acesso permanece até o fim do período.')
       }
@@ -72,6 +81,7 @@ export default function SubscriptionPage() {
   })
 
   const subscription = data?.subscription
+  const cancelPortalUrl = providerCancelUrl ?? subscription?.providerCancelUrl ?? null
   const history = data?.history ?? []
   const isActive = subscription?.status === 'active' || subscription?.status === 'trialing'
   const isMock = subscription?.provider === 'mock'
@@ -150,6 +160,24 @@ export default function SubscriptionPage() {
             )}
           </Card>
 
+          {cancelPortalUrl && (
+            <Card className="border border-warning/40 bg-warning/5 p-5">
+              <h2 className="text-sm font-bold text-ink">Falta encerrar a cobrança na PerfectPay</h2>
+              <p className="mt-1 text-sm text-muted">
+                Seu acesso já está garantido até o fim do período pago. Para interromper a cobrança recorrente,
+                entre no portal da PerfectPay, abra “Minhas Compras”, selecione a assinatura e escolha
+                “Configurar Pagamento” → “Deseja cancelar sua assinatura”.
+              </p>
+              <Button
+                variant="outline"
+                className="mt-3"
+                onClick={() => window.open(cancelPortalUrl, '_blank', 'noopener,noreferrer')}
+              >
+                Abrir portal da PerfectPay
+              </Button>
+            </Card>
+          )}
+
           {/* Números de WhatsApp — assinatura × números adicionais (ciclos independentes) */}
           <Card className="p-6">
             <div className="mb-4 flex items-center justify-between">
@@ -174,6 +202,12 @@ export default function SubscriptionPage() {
             <p className="mt-3 text-xs text-muted">
               Os números adicionais têm ciclo próprio (não renovam junto com o plano) e só funcionam com a assinatura ativa.
             </p>
+            <Link to="/store" className="mt-4 inline-block">
+              <Button variant="outline">
+                <Plus className="size-4" aria-hidden />
+                Comprar número adicional
+              </Button>
+            </Link>
           </Card>
 
           {/* Histórico de Pagamentos */}

@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { BarChart3, Gauge, Layers, Link2, Mail, Package, ScrollText, ShoppingBag, Users } from 'lucide-react'
+import { BarChart3, Gauge, Layers, Link2, Mail, Package, ScrollText, Send, ShoppingBag, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 // ============================================================================
@@ -16,6 +16,7 @@ interface AdminTab {
 const ADMIN_TABS: AdminTab[] = [
   { to: '/admin/usuarios', label: 'Usuários', icon: Users },
   { to: '/admin/planos', label: 'Planos', icon: Layers },
+  { to: '/admin/envios', label: 'Envios', icon: Send },
   { to: '/admin/produtos', label: 'Produtos', icon: ShoppingBag },
   { to: '/admin/catalogo', label: 'Catálogo', icon: Package },
   { to: '/admin/rotas-coleta', label: 'Rotas de coleta', icon: Link2 },
