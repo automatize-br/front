@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { safeImageUrl } from '../../../utils/urlSafety.ts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -285,14 +284,6 @@ export default function WhatsAppPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          {atLimit && (
-            <Link to="/store">
-              <Button variant="outline">
-                <Plus className="size-4" aria-hidden />
-                Comprar número adicional
-              </Button>
-            </Link>
-          )}
           <Button onClick={() => setModalOpen(true)} disabled={atLimit}>
             <Plus className="size-4" aria-hidden />
             Conectar WhatsApp

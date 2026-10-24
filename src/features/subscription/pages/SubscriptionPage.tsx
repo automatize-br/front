@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { safeExternalUrl } from '../../../utils/urlSafety.ts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -8,7 +7,6 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
-  Plus,
   Receipt,
   XCircle,
 } from 'lucide-react'
@@ -29,8 +27,8 @@ import { useSubscriptionCheckout } from '../../../hooks/useSubscriptionCheckout.
 // comprado na Loja (que lista os pacotes de conexão com os links de checkout).
 // ============================================================================
 
-// Suporte — placeholder até definir o número oficial do produto
-const SUPPORT_WHATSAPP = '5500000000000'
+// Suporte via WhatsApp
+const SUPPORT_WHATSAPP = '5571984631170'
 
 type StatusVariant = 'success' | 'danger' | 'warning' | 'info' | 'neutral'
 
@@ -176,12 +174,6 @@ export default function SubscriptionPage() {
             <p className="mt-3 text-xs text-muted">
               Os números adicionais têm ciclo próprio (não renovam junto com o plano) e só funcionam com a assinatura ativa.
             </p>
-            <Link to="/store" className="mt-4 inline-block">
-              <Button variant="outline">
-                <Plus className="size-4" aria-hidden />
-                Comprar número adicional
-              </Button>
-            </Link>
           </Card>
 
           {/* Histórico de Pagamentos */}
@@ -272,7 +264,7 @@ export default function SubscriptionPage() {
               <span className="flex size-8 items-center justify-center rounded-lg bg-whatsapp/10 text-whatsapp">
                 <CreditCard className="size-4" aria-hidden />
               </span>
-              WhatsApp: (00) 00000-0000
+              WhatsApp: (71) 98463-1170
             </li>
             <li className="flex items-center gap-2">
               <span className="flex size-8 items-center justify-center rounded-lg bg-info text-primary">

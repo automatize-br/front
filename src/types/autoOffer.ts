@@ -1,4 +1,4 @@
-import type { Marketplace } from './marketplace.ts'
+import type { CategoryTreeNode, Marketplace } from './marketplace.ts'
 
 // ============================================================================
 // Ofertas Automáticas (Beta) — espelha API/src/types/autoOffer.ts (visão pública).
@@ -93,7 +93,7 @@ export interface IAutoOfferFound {
 
 export interface IAutoOfferCapabilities {
   marketplaces: Marketplace[]
-  categories: { canonical: string[]; curated: string[] }
+  categories: { canonical: string[]; curated: string[]; tree?: CategoryTreeNode[] }
   maxActive: number
   activeCount: number
   searchBudget: { remaining: number; limit: number }

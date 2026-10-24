@@ -6,10 +6,20 @@ import Select from '../../../components/ui/Select.tsx'
 import { PLATFORM_LOGOS } from '../../settings/platformLogos.ts'
 import { OFFER_CRITERIA_LABELS } from '../../../types/autoOffer.ts'
 import type { Marketplace } from '../../../types/marketplace.ts'
+import type { CategoryTreeNode } from '../../../types/marketplace.ts'
 import type { OfferCriterion } from '../../../types/autoOffer.ts'
-import { categoryLabel, labelForMarketplace, normalizeSearch } from '../helpers.ts'
+import {
+  categoryLabel,
+  childrenOf,
+  isTileChecked,
+  labelForMarketplace,
+  normalizeSearch,
+  toggleSubcategory,
+  toggleTile,
+} from '../helpers.ts'
 import { categoryIcon } from './categoryIcons.ts'
 import CheckIndicator from './CheckIndicator.tsx'
+import ChipGroup from './ChipGroup.tsx'
 
 // ============================================================================
 // StepOffers — etapa 1: nome, plataformas, categorias e critérios da busca.
@@ -24,7 +34,8 @@ interface StepOffersProps {
   onToggleMarketplace: (marketplace: Marketplace) => void
   categoryOptions: readonly string[]
   selectedCategories: readonly string[]
-  onToggleCategory: (id: string) => void
+  onCategoriesChange: (ids: string[]) => void
+  tree: readonly CategoryTreeNode[]
   offersPerCategory: number
   onOffersPerCategory: (value: number) => void
   criterion: OfferCriterion
@@ -40,7 +51,8 @@ export default function StepOffers({
   onToggleMarketplace,
   categoryOptions,
   selectedCategories,
-  onToggleCategory,
+  onCategoriesChange,
+  tree,
   offersPerCategory,
   onOffersPerCategory,
   criterion,
@@ -54,6 +66,10 @@ export default function StepOffers({
   const filteredCategories = categoryOptions.filter((id) => normalizeSearch(categoryLabel(id)).includes(term))
   const visibleCategories = search ? filteredCategories : expanded ? categoryOptions : categoryOptions.slice(0, 12)
   const totalOffers = selectedCategories.length * offersPerCategory
+  const labelById = new Map(tree.map((node) => [node.id, node.label]))
+  const refinementTiles = categoryOptions.filter(
+    (id) => isTileChecked(selectedCategories, id, tree) && childrenOf(tree, id).length > 0,
+  )
 
   return (
     <div className="space-y-5">
@@ -121,7 +137,7 @@ export default function StepOffers({
         ) : (
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {visibleCategories.map((id) => {
-              const active = selectedCategories.includes(id)
+              const active = isTileChecked(selectedCategories, id, tree)
               const Icon = categoryIcon(id)
               return (
                 <button
@@ -130,7 +146,7 @@ export default function StepOffers({
                   role="checkbox"
                   aria-checked={active}
                   data-testid={`category:${id}`}
-                  onClick={() => onToggleCategory(id)}
+                  onClick={() => onCategoriesChange(toggleTile(selectedCategories, id, tree))}
                   className={`flex items-center gap-2 rounded-lg border px-2.5 py-2.5 text-left transition-colors sm:gap-2.5 sm:px-3 ${
                     active ? 'border-primary bg-primary/10' : 'border-line-strong bg-surface hover:border-primary/50'
                   }`}
@@ -162,6 +178,32 @@ export default function StepOffers({
           </button>
         ) : null}
       </section>
+
+      {refinementTiles.length > 0 ? (
+        <section className="rounded-xl border border-line bg-canvas p-4">
+          <h3 className="text-sm font-semibold text-ink">Subcategorias (opcional)</h3>
+          <p className="mt-0.5 text-xs text-muted">
+            Refine uma categoria marcada; ao escolher subcategorias, a categoria inteira deixa de ser buscada.
+          </p>
+          <div className="mt-3 space-y-3">
+            {refinementTiles.map((parentId) => (
+              <div key={parentId}>
+                <p className="mb-1.5 text-xs font-medium text-ink">
+                  {labelById.get(parentId) ?? categoryLabel(parentId)}
+                </p>
+                <ChipGroup
+                  options={childrenOf(tree, parentId).map((node) => node.id)}
+                  selected={selectedCategories}
+                  onToggle={(subId) => onCategoriesChange(toggleSubcategory(selectedCategories, subId, tree))}
+                  getLabel={(id) => labelById.get(id) ?? categoryLabel(id)}
+                  size="small"
+                  testId={`subcategory:${parentId}`}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Select
