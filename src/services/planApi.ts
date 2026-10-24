@@ -48,9 +48,17 @@ export const planApi = {
     return response.data.data
   },
 
-  async cancel(): Promise<{ subscription: IMySubscription['subscription']; providerCancelRequired?: boolean }> {
+  async cancel(): Promise<{
+    subscription: IMySubscription['subscription']
+    providerCancelRequired?: boolean
+    providerCancelUrl?: string
+  }> {
     const response = await apiClient.post<
-      ApiSuccess<{ subscription: IMySubscription['subscription']; providerCancelRequired?: boolean }>
+      ApiSuccess<{
+        subscription: IMySubscription['subscription']
+        providerCancelRequired?: boolean
+        providerCancelUrl?: string
+      }>
     >('/subscription/cancel')
     return response.data.data
   },

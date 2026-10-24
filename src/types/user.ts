@@ -82,6 +82,9 @@ export interface IPlanLimits {
   aiMessagesPerDay: number
   dailyPerGroup: number
   messagesPerHour: number
+  dailyUserTotal: number
+  minSendGapMinutes: number
+  groupsPerSend: number
 }
 
 export interface IPlanLimitsResponse {
@@ -91,4 +94,40 @@ export interface IPlanLimitsResponse {
   extraWhatsappConnections?: number
   /** Limite EFETIVO de números = plano + extras (0 sem assinatura ativa) */
   effectiveWhatsappConnections?: number
+  /** Uso de hoje do ledger global (todas as origens). */
+  usage?: {
+    day: string
+    sendsToday: number
+    sentToday: number
+    bySource: Record<string, number>
+    dailyUserTotal: number
+    remaining: number | null
+  }
+  /** Regras efetivas de envio (para exibir na UI sem hardcode). */
+  rules?: Array<{
+    key:
+      | 'dailyUserTotal'
+      | 'minSendGapMinutes'
+      | 'groupsPerSend'
+      | 'dailyPerGroup'
+      | 'messagesPerHour'
+      | 'segments'
+      | 'whatsappConnections'
+      | 'telegramConnections'
+      | 'automations'
+      | 'sendingGroups'
+      | 'monitoringGroups'
+      | 'aiMessagesPerDay'
+      | 'searchBudget'
+      | 'activeAutomations'
+    label: string
+    unit?: string
+    value?: number
+    limit: number
+    used: number | null
+    remaining: number | null
+    source?: 'plan' | 'default' | 'legacy'
+    appliesTo?: string
+    description?: string
+  }>
 }

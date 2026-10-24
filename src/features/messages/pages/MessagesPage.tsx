@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { safeImageUrl } from '../../../utils/urlSafety.ts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -14,6 +14,8 @@ import Toggle from '../../../components/ui/Toggle.tsx'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { productApi } from '../../../services/productApi.ts'
 import { messageApi, templateApi } from '../../../services/messageApi.ts'
+import { planApi } from '../../../services/planApi.ts'
+import PlanLimitInline from '../../plans/components/PlanLimitInline.tsx'
 import { toApiError } from '../../../services/apiClient.ts'
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 
@@ -128,6 +130,8 @@ export default function MessagesPage() {
         : null
 
   const groups = groupsData?.items ?? []
+  const { data: planLimits } = useQuery({ queryKey: ['plan-limits'], queryFn: planApi.getLimits })
+  const groupsPerSend = planLimits?.limits.groupsPerSend ?? 0
   const targetGroups = onlyActiveGroups ? groups.filter((group) => group.sendOffers) : groups
   const effectiveGroupIds = onlyActiveGroups ? targetGroups.map((group) => group.groupId) : selectedGroups
 
@@ -140,7 +144,28 @@ export default function MessagesPage() {
     onError: (error) => toast.error(toApiError(error).message),
   })
 
+  const warnedUsageRef = useRef('')
+
+  // Aviso de uso do teto diário (80%/100%) — uma vez por faixa/dia.
+  function warnUsage() {
+    const usage = planLimits?.usage
+    if (!usage || usage.dailyUserTotal <= 0) return
+    const ratio = usage.sendsToday / usage.dailyUserTotal
+    if (ratio < 0.8) return
+    const key = `${usage.day}:${ratio >= 1 ? 'full' : 'near'}`
+    if (warnedUsageRef.current === key) return
+    warnedUsageRef.current = key
+    if (ratio >= 1) {
+      toast.error(
+        `Você atingiu o teto de ${usage.dailyUserTotal} envios hoje. O limite renova à meia-noite; nada será enviado acima dele.`,
+      )
+    } else {
+      toast.warning(`Você já usou ${usage.sendsToday} de ${usage.dailyUserTotal} envios de hoje.`)
+    }
+  }
+
   function buildInput() {
+    warnUsage()
     const base = {
       whatsappAccountId: accountId,
       ...(onlyActiveGroups ? { toAllActiveGroups: true } : { groupIds: effectiveGroupIds }),
@@ -155,6 +180,7 @@ export default function MessagesPage() {
     onSuccess: (message) => {
       setConfirmOpen(false)
       void queryClient.invalidateQueries({ queryKey: ['messages'] })
+      void queryClient.invalidateQueries({ queryKey: ['plan-limits'] })
       toast.success(`Mensagem enviada para ${message.summary.sent} grupo(s)!`)
       resetForm()
     },
@@ -169,6 +195,7 @@ export default function MessagesPage() {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['schedules'] })
+      void queryClient.invalidateQueries({ queryKey: ['plan-limits'] })
       toast.success('Disparo agendado! Veja em Agendamentos.')
       resetForm()
     },
@@ -241,7 +268,13 @@ export default function MessagesPage() {
                 <label className="flex items-center gap-2 text-xs font-medium text-muted">
                   <Toggle
                     checked={onlyActiveGroups}
-                    onChange={setOnlyActiveGroups}
+                    onChange={(value) => {
+                      if (value && groupsPerSend > 0 && targetGroups.length > groupsPerSend) {
+                        toast.warning(`Seu plano permite até ${groupsPerSend} grupo(s) por envio.`)
+                        return
+                      }
+                      setOnlyActiveGroups(value)
+                    }}
                     label="Usar apenas grupos com Enviar Ofertas ativo"
                   />
                   Somente grupos ativos ({targetGroups.length})
@@ -264,13 +297,21 @@ export default function MessagesPage() {
                           type="checkbox"
                           className="size-4 accent-primary"
                           checked={selectedGroups.includes(group.groupId)}
-                          onChange={(event) =>
+                          onChange={(event) => {
+                            if (
+                              event.target.checked &&
+                              groupsPerSend > 0 &&
+                              selectedGroups.length >= groupsPerSend
+                            ) {
+                              toast.warning(`Seu plano permite até ${groupsPerSend} grupo(s) por envio.`)
+                              return
+                            }
                             setSelectedGroups((current) =>
                               event.target.checked
                                 ? [...current, group.groupId]
                                 : current.filter((id) => id !== group.groupId),
                             )
-                          }
+                          }}
                         />
                         <span className="min-w-0 flex-1 truncate">{group.name}</span>
                         <span className="text-xs text-muted">{group.participantCount} membros</span>
@@ -512,6 +553,15 @@ export default function MessagesPage() {
             ⚠️ Atenção: o envio começará imediatamente para{' '}
             <strong>{onlyActiveGroups ? targetGroups.length : effectiveGroupIds.length} grupo(s)</strong> da conta
             selecionada.
+            {groupsPerSend > 0 && (
+              <PlanLimitInline
+                className="mt-1"
+                label="Limite do plano"
+                used={onlyActiveGroups ? targetGroups.length : effectiveGroupIds.length}
+                limit={groupsPerSend}
+                unit="grupos por envio"
+              />
+            )}
           </div>
           {preview && (
             <div className="max-h-48 overflow-y-auto rounded-lg bg-[#ECE5DD] p-3">
