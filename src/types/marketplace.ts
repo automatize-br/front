@@ -308,6 +308,8 @@ export interface IConvertedProduct {
 
 export interface IAffiliateLinkConversion extends IAffiliateLink {
   product: IConvertedProduct | null
+  /** Nosso link curto (`/s/...`) em volta da URL de afiliado (quando gerado). */
+  shortUrl?: string | null
 }
 
 export interface IPaginated<T> {
