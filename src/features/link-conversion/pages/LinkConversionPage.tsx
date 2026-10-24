@@ -143,6 +143,15 @@ function ResultCard({ result }: { result: IAffiliateLinkConversion }) {
       ) : null}
 
       <dl className="space-y-2.5 text-sm">
+        {result.shortUrl ? (
+          <div>
+            <dt className="text-xs font-medium text-muted">Link curto (pronto para publicar)</dt>
+            <dd className="mt-0.5 flex items-center gap-1.5">
+              <span className="min-w-0 flex-1 truncate font-semibold text-primary">{result.shortUrl}</span>
+              <CopyButton value={result.shortUrl} />
+            </dd>
+          </div>
+        ) : null}
         <div>
           <dt className="text-xs font-medium text-muted">URL original</dt>
           <dd className="mt-0.5 flex items-center gap-1.5">
