@@ -21,7 +21,11 @@ export const shortLinkApi = {
     return res.data.data
   },
   async create(data: { targetUrl: string; kind?: 'affiliate' | 'product' | 'custom'; label?: string | null }): Promise<IShortLinkView> {
-    const res = await apiClient.post<ApiSuccess<IShortLinkView>>('/shortlinks', data)
+    // Texto colado pode vir com quebras de linha do wrap visual → remove.
+    const res = await apiClient.post<ApiSuccess<IShortLinkView>>('/shortlinks', {
+      ...data,
+      targetUrl: data.targetUrl.replace(/\s+/g, ''),
+    })
     return res.data.data
   },
 }

@@ -134,9 +134,15 @@ export const marketplaceApi = {
   },
 }
 
+// Texto colado do WhatsApp pode vir com quebras de linha/espaços do "wrap"
+// visual. URL não tem espaço cru → normaliza antes de mandar para a API.
+const normalizePastedUrl = (url: string): string => url.replace(/\s+/g, '')
+
 export const linkConversionApi = {
   async convert(url: string): Promise<IAffiliateLinkConversion> {
-    const response = await apiClient.post<ApiSuccess<IAffiliateLinkConversion>>('/link-conversion', { url })
+    const response = await apiClient.post<ApiSuccess<IAffiliateLinkConversion>>('/link-conversion', {
+      url: normalizePastedUrl(url),
+    })
     return response.data.data
   },
 
@@ -144,7 +150,7 @@ export const linkConversionApi = {
   async shorten(url: string): Promise<{ shortUrl: string; marketplace: Marketplace }> {
     const response = await apiClient.post<ApiSuccess<{ shortUrl: string; marketplace: Marketplace }>>(
       '/link-conversion/shorten',
-      { url },
+      { url: normalizePastedUrl(url) },
     )
     return response.data.data
   },
