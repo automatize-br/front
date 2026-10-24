@@ -7,8 +7,11 @@ import {
   Flame,
   Gamepad2,
   Headphones,
+  HeartPulse,
   Laptop,
   PawPrint,
+  PencilLine,
+  Refrigerator,
   Shirt,
   ShoppingBasket,
   Smartphone,
@@ -19,6 +22,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import Select from '../../../components/ui/Select.tsx'
+import type { CategoryTreeNode } from '../../../types/marketplace.ts'
 
 const ICONS: Record<string, LucideIcon> = {
   ofertas: Flame,
@@ -37,20 +41,32 @@ const ICONS: Record<string, LucideIcon> = {
   mercado: ShoppingBasket,
   livros: BookOpen,
   acessorios: Watch,
+  eletrodomesticos: Refrigerator,
+  saude: HeartPulse,
+  bebes: Baby,
+  papelaria: PencilLine,
 }
 
 export default function CategorySelect({
   categories,
+  tree = [],
   selected,
   onSelect,
   className,
 }: {
   categories: Array<{ id: string; label: string }>
+  tree?: CategoryTreeNode[]
   selected: string
   onSelect: (id: string) => void
   className?: string
 }) {
-  const options = categories.map((item) => {
+  const options = (tree.length > 0
+    ? [
+        ...categories.filter((item) => item.id === 'ofertas'),
+        ...tree.filter((node) => node.parent === null),
+      ]
+    : categories
+  ).map((item) => {
     const Icon = ICONS[item.id] ?? Tag
     return {
       value: item.id,

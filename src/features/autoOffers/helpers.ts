@@ -1,4 +1,5 @@
 import { PRODUCT_CATEGORY_LABELS, MARKETPLACE_LABELS } from '../../types/marketplace.ts'
+import type { CategoryTreeNode } from '../../types/marketplace.ts'
 import { AUTO_OFFER_WEEKDAYS, AUTO_OFFER_WEEKDAY_LABELS } from '../../types/autoOffer.ts'
 import type { IAutoOfferListItem, AutoOfferWeekday, IAutoOfferFound } from '../../types/autoOffer.ts'
 
@@ -66,6 +67,32 @@ export function splitCategories(
     canonical: selected.filter((id) => canonicalSet.has(id)),
     curated: selected.filter((id) => !canonicalSet.has(id) && curatedSet.has(id)),
   }
+}
+
+export function childrenOf(tree: readonly CategoryTreeNode[], parentId: string): CategoryTreeNode[] {
+  return tree.filter((node) => node.parent === parentId)
+}
+
+export function isTileChecked(ids: readonly string[], parentId: string, tree: readonly CategoryTreeNode[]): boolean {
+  if (ids.includes(parentId)) return true
+  return childrenOf(tree, parentId).some((child) => ids.includes(child.id))
+}
+
+export function toggleTile(ids: readonly string[], parentId: string, tree: readonly CategoryTreeNode[]): string[] {
+  if (ids.includes(parentId)) return ids.filter((id) => id !== parentId)
+  const children = childrenOf(tree, parentId)
+  if (children.some((child) => ids.includes(child.id))) {
+    const childIds = new Set(children.map((child) => child.id))
+    return ids.filter((id) => !childIds.has(id))
+  }
+  return [...ids, parentId]
+}
+
+export function toggleSubcategory(ids: readonly string[], subId: string, tree: readonly CategoryTreeNode[]): string[] {
+  if (ids.includes(subId)) return ids.filter((id) => id !== subId)
+  const parentId = tree.find((node) => node.id === subId)?.parent
+  const withoutParent = parentId ? ids.filter((id) => id !== parentId) : [...ids]
+  return [...withoutParent, subId]
 }
 
 /** Busca sem caixa/acentos. */

@@ -2,6 +2,7 @@ import apiClient from './apiClient.ts'
 import type { ApiSuccess } from '../types/api.ts'
 import type {
   AffiliateNetwork,
+  CategoryTreeNode,
   IAffiliateLink,
   IAffiliateLinkConversion,
   IMarketplaceAccountView,
@@ -12,6 +13,8 @@ import type {
   MarketplaceCapability,
   MarketplaceProductSearchResult,
 } from '../types/marketplace.ts'
+
+export type TrendingSort = 'default' | 'commission' | 'price_asc' | 'price_desc'
 
 export const marketplaceApi = {
   // Catálogo de plataformas (só as ATIVAS, na ordem definida pelo admin).
@@ -87,12 +90,23 @@ export const marketplaceApi = {
     return response.data.data.items
   },
 
+  async trendingOffers(
+    marketplace: Marketplace,
+    params: { page?: number; limit?: number; sort?: TrendingSort },
+  ): Promise<MarketplaceProductSearchResult[]> {
+    const response = await apiClient.get<ApiSuccess<{ items: MarketplaceProductSearchResult[] }>>(
+      `/platforms/${marketplace}/trending`,
+      { params: { ...params, limit: params.limit ?? 30 }, timeout: 30_000 },
+    )
+    return response.data.data.items
+  },
+
   // Coleta SOB DEMANDA de ofertas de uma PÁGINA da plataforma (sem API oficial).
   // Aceita `url` própria OU `category`/`q` (o servidor monta a URL da plataforma).
   // Best-effort: devolve cada oferta com o link de afiliado do usuário (se houver).
   async browseOffers(
     marketplace: Marketplace,
-    params: { url?: string; q?: string; category?: string; page?: number; limit?: number },
+    params: { url?: string; q?: string; category?: string; page?: number; limit?: number; section?: 'lightning' },
   ): Promise<MarketplaceProductSearchResult[]> {
     const response = await apiClient.get<ApiSuccess<{ items: MarketplaceProductSearchResult[] }>>(
       `/platforms/${marketplace}/offers`,
@@ -107,11 +121,13 @@ export const marketplaceApi = {
   async scrapeSources(): Promise<{
     categories: Array<{ id: string; label: string; slug: string }>
     sources: Array<{ marketplace: Marketplace; hasSearch: boolean; defaultUrl: string | null }>
+    tree?: CategoryTreeNode[]
   }> {
     const response = await apiClient.get<
       ApiSuccess<{
         categories: Array<{ id: string; label: string; slug: string }>
         sources: Array<{ marketplace: Marketplace; hasSearch: boolean; defaultUrl: string | null }>
+        tree?: CategoryTreeNode[]
       }>
     >('/platforms/scrape-sources')
     return response.data.data

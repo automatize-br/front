@@ -15,8 +15,13 @@ import {
   scheduleSummary,
   joinPt,
   automationSummary,
+  childrenOf,
+  isTileChecked,
+  toggleTile,
+  toggleSubcategory,
 } from './helpers.ts'
 import { PRODUCT_CATEGORY_LABELS, MARKETPLACE_LABELS } from '../../types/marketplace.ts'
+import type { CategoryTreeNode } from '../../types/marketplace.ts'
 
 // ============================================================================
 // TESTES UNITÁRIOS — helpers puros da página de Ofertas Automáticas
@@ -212,5 +217,40 @@ describe('autoOffers/helpers — assistente em 3 etapas', () => {
         groupsCount: 1,
       }),
     ).toEqual(['Achadinhos · Todas as plataformas · 1 categoria', 'Seg, das 08:00 às 22:00 · 1 grupo'])
+  })
+})
+
+describe('autoOffers/helpers — árvore de categorias', () => {
+  const TREE: CategoryTreeNode[] = [
+    { id: 'eletrodomesticos', label: 'Eletrodomésticos', parent: null },
+    { id: 'air-fryers', label: 'Air fryers', parent: 'eletrodomesticos' },
+    { id: 'cafeteiras', label: 'Cafeteiras', parent: 'eletrodomesticos' },
+    { id: 'eletronicos', label: 'Eletrônicos', parent: null },
+    { id: 'fones', label: 'Fones de ouvido', parent: 'eletronicos' },
+  ]
+
+  it('childrenOf: devolve só os filhos do pai', () => {
+    expect(childrenOf(TREE, 'eletrodomesticos').map((node) => node.id)).toEqual(['air-fryers', 'cafeteiras'])
+    expect(childrenOf(TREE, 'eletronicos').map((node) => node.id)).toEqual(['fones'])
+    expect(childrenOf(TREE, 'nao-existe')).toEqual([])
+  })
+
+  it('isTileChecked: pai marcado ou qualquer filho marcado', () => {
+    expect(isTileChecked([], 'eletrodomesticos', TREE)).toBe(false)
+    expect(isTileChecked(['eletrodomesticos'], 'eletrodomesticos', TREE)).toBe(true)
+    expect(isTileChecked(['air-fryers'], 'eletrodomesticos', TREE)).toBe(true)
+    expect(isTileChecked(['eletronicos'], 'eletrodomesticos', TREE)).toBe(false)
+  })
+
+  it('toggleTile: remove pai, remove filhos ou adiciona o pai', () => {
+    expect(toggleTile(['eletrodomesticos'], 'eletrodomesticos', TREE)).toEqual([])
+    expect(toggleTile(['air-fryers', 'cafeteiras'], 'eletrodomesticos', TREE)).toEqual([])
+    expect(toggleTile([], 'eletrodomesticos', TREE)).toEqual(['eletrodomesticos'])
+  })
+
+  it('toggleSubcategory: refinar remove o pai e alterna o filho', () => {
+    expect(toggleSubcategory(['eletrodomesticos', 'fones'], 'air-fryers', TREE)).toEqual(['fones', 'air-fryers'])
+    expect(toggleSubcategory(['air-fryers'], 'air-fryers', TREE)).toEqual([])
+    expect(toggleSubcategory(['air-fryers'], 'cafeteiras', TREE)).toEqual(['air-fryers', 'cafeteiras'])
   })
 })

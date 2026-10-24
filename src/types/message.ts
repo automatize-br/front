@@ -92,6 +92,7 @@ export interface ISendMessageInput {
   templateId?: string
   productId?: string
   content?: string
+  imageUrl?: string
   groupIds?: string[]
   toAllActiveGroups?: boolean
   // Valores dos campos personalizados {{custom.<nome>}} do template
