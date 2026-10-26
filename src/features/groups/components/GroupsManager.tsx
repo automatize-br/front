@@ -83,7 +83,7 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
   const activeLimit = isSending ? (stats?.sendingLimit ?? 0) : (stats?.monitoredLimit ?? 0)
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-ink">{title}</h1>

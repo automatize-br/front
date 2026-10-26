@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AlertTriangle, Globe, PackageSearch, Search } from 'lucide-react'
@@ -9,12 +9,17 @@ import Card from '../../../components/ui/Card.tsx'
 import EmptyState from '../../../components/ui/EmptyState.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import Select from '../../../components/ui/Select.tsx'
+import Tabs from '../../../components/ui/Tabs.tsx'
+import BulkSaveBar from '../components/BulkSaveBar.tsx'
 import CategorySelect from '../components/CategorySelect.tsx'
 import ProductResultCard from '../components/ProductResultCard.tsx'
 import SendProductModal from '../components/SendProductModal.tsx'
 import PlatformSelect from '../components/PlatformSelect.tsx'
+import TrendingOffers from '../components/TrendingOffers.tsx'
+import { resultKey } from '../productSaveInput.ts'
 import { RESULT_SORT_OPTIONS, sortSearchResults } from '../sortSearchResults.ts'
 import type { ResultSort } from '../sortSearchResults.ts'
+import { useBulkSave } from '../useBulkSave.ts'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
 import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
@@ -33,6 +38,8 @@ const SHOW_CATEGORIES = true
 const PAGE_SIZE = 30
 
 export default function WebScrappingPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [tab, setTab] = useState<'search' | 'trending'>(() => (searchParams.get('tab') === 'em-alta' ? 'trending' : 'search'))
   const user = useAuthenticationStore((state) => state.user)
   const isAdmin = user?.level === 'admin'
   const { data: sources, isLoading: loadingSources } = useQuery({
@@ -100,9 +107,11 @@ export default function WebScrappingPage() {
     [platforms, connected, capabilityByMarketplace, routeMarketplaces, isAdmin],
   )
   const categories = useMemo(() => sources?.categories ?? [], [sources])
+  const tree = useMemo(() => sources?.tree ?? [], [sources])
 
   const [selected, setSelected] = useState<Marketplace | null>(null)
   const [category, setCategory] = useState('ofertas')
+  const [subcategory, setSubcategory] = useState('')
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<MarketplaceProductSearchResult[]>([])
   const [discarded, setDiscarded] = useState<BrowseDiscarded>(EMPTY_BROWSE_DISCARDED)
@@ -112,6 +121,7 @@ export default function WebScrappingPage() {
   const [hasMore, setHasMore] = useState(false)
   const [sort, setSort] = useState<ResultSort>('relevance')
   const sortedResults = useMemo(() => sortSearchResults(results, sort), [results, sort])
+  const bulk = useBulkSave(sortedResults)
   const discardedTotal = useMemo(
     () => Object.values(discarded).reduce((sum, value) => sum + value, 0),
     [discarded],
@@ -136,11 +146,15 @@ export default function WebScrappingPage() {
   const marketplace = selected ?? enabledPlatforms[0] ?? null
   const affiliateReady = marketplace ? connected.has(marketplace) : false
   const selectedSource = sources?.sources.find((source) => source.marketplace === marketplace)
+  const subcategories = useMemo(() => tree.filter((node) => node.parent === category), [tree, category])
+  const selectedCategoryLabel =
+    tree.find((node) => node.id === category)?.label ?? categories.find((item) => item.id === category)?.label ?? ''
+  const effectiveCategory = subcategory || category
   const canCollect =
     Boolean(marketplace) &&
     (routeMarketplaces.has(marketplace) ||
       query.trim().length >= 2 ||
-      category !== 'ofertas' ||
+      effectiveCategory !== 'ofertas' ||
       Boolean(selectedSource?.defaultUrl))
 
   const collect = useMutation({
@@ -179,7 +193,7 @@ export default function WebScrappingPage() {
         const total = Object.values(payload.discarded).reduce((sum, value) => sum + value, 0)
         toast.info(
           total > 0
-            ? `${total} oferta(s) descartada(s) por dados incompletos.`
+            ? `${total} oferta(s) descartada(s).`
             : 'Nenhuma oferta extraída desta página agora.',
         )
       }
@@ -201,7 +215,7 @@ export default function WebScrappingPage() {
     if (loadingRef.current || !marketplace || !canCollect) return
     const params: { q?: string; category?: string } = {}
     if (query.trim().length >= 2) params.q = query.trim()
-    if (category) params.category = category
+    if (effectiveCategory) params.category = effectiveCategory
     lastParams.current = params
     setResults([])
     setDiscarded(EMPTY_BROWSE_DISCARDED)
@@ -220,121 +234,180 @@ export default function WebScrappingPage() {
     collect.mutate({ marketplace, page: next, ...lastParams.current })
   }
 
+  function changeTab(next: string) {
+    const value = next === 'trending' ? 'trending' : 'search'
+    setTab(value)
+    if (value === 'trending') setSearchParams({ tab: 'em-alta' })
+    else setSearchParams({})
+  }
+
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-ink">Buscar na Web</h1>
+        <h1 className="text-2xl font-bold text-ink">Explorar ofertas</h1>
         <p className="mt-1 text-sm text-muted">
           Busque ofertas direto na web das plataformas (mesmo as sem API). Escolha a plataforma, a categoria ou um
           termo — as ofertas vêm com o seu link de afiliado quando configurado.
         </p>
       </div>
 
-      {!loadingSources && !loadingCapabilities && platforms.length === 0 ? (
-        <EmptyState icon={PackageSearch} title="Nenhuma plataforma disponível" description="Tente novamente em instantes." />
-      ) : null}
+      <Tabs
+        tabs={[
+          { id: 'search', label: 'Buscar ofertas' },
+          { id: 'trending', label: 'Produtos em alta' },
+        ]}
+        active={tab}
+        onChange={changeTab}
+      />
 
-      <Card className="space-y-4 p-4">
-        {/* Linha 1: filtros (plataforma, categoria, ordenação) · Linha 2: termo + ação */}
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {loadingSources || loadingCapabilities ? (
-            <div className="h-11 animate-pulse rounded-lg bg-hover" />
-          ) : (
-            <PlatformSelect platforms={platformOptions} selected={marketplace} onSelect={selectPlatform} />
-          )}
-          {SHOW_CATEGORIES ? (
-            <CategorySelect categories={categories} selected={category} onSelect={setCategory} />
-          ) : null}
-          <Select aria-label="Ordenar por" value={sort} onChange={(value) => setSort(value as ResultSort)} options={RESULT_SORT_OPTIONS.map((option) => ({ value: option.value, label: option.label }))} />
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <div className="min-w-0 flex-1">
-            <InputField
-              aria-label="Buscar termo"
-              placeholder="Ex: fone de ouvido"
-              icon={<Search className="size-4" aria-hidden />}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') run()
-              }}
-            />
-          </div>
-          <Button className="shrink-0 sm:h-11" loading={collect.isPending} disabled={!canCollect} onClick={run}>
-            <Globe className="size-4" aria-hidden />
-            Coletar ofertas
-          </Button>
-        </div>
+      {tab === 'trending' ? (
+        <TrendingOffers />
 
-        <p className="text-[11px] text-muted">
-          Coleta best-effort: lemos a página da loja e aplicamos o seu link de afiliado (quando configurado).
-        </p>
-      </Card>
-
-      {marketplace && !affiliateReady ? (
-        <div className="flex flex-col items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning sm:flex-row sm:items-center sm:gap-3">
-          <div className="flex min-w-0 flex-1 items-start gap-2">
-            <AlertTriangle className="size-4 shrink-0" aria-hidden />
-            <span>
-              Você ainda não configurou os dados de afiliado de {MARKETPLACE_LABELS[marketplace]}. As ofertas serão salvas
-              com o link original e poderão ser ajustadas depois.
-            </span>
-          </div>
-          <Link to="/settings/platforms" className="w-full sm:w-auto">
-            <Button variant="outline" size="md" className="w-full sm:w-auto">
-              Configurar afiliado
-            </Button>
-          </Link>
-        </div>
-      ) : null}
-
-      {collect.isPending && results.length === 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, index) => (
-            <div key={index} className="aspect-[3/4] animate-pulse rounded-xl bg-hover" />
-          ))}
-        </div>
-      ) : results.length === 0 ? (
-        <Card className="p-4">
-          {!hasCollected ? (
-            <EmptyState
-              icon={Globe}
-              title="Nenhuma oferta coletada"
-              description="Escolha uma plataforma, categoria ou termo e clique em 'Coletar ofertas'."
-            />
-          ) : discardedTotal > 0 ? (
-            <EmptyState
-              icon={PackageSearch}
-              title="Ofertas descartadas por dados incompletos"
-              description={`${discardedTotal} oferta(s) descartada(s): ${discardedParts.join(', ')}. Ajuste o termo/categoria ou tente outra página.`}
-            />
-          ) : (
-            <EmptyState
-              icon={PackageSearch}
-              title="Nenhuma oferta encontrada"
-              description="A página não retornou ofertas para esta busca. Tente outro termo, categoria ou plataforma."
-            />
-          )}
-        </Card>
       ) : (
         <>
-          {marketplace ? (
-            <p className="mb-3 text-xs text-muted">
-              <Badge variant="neutral">{MARKETPLACE_LABELS[marketplace]}</Badge> {results.length} oferta(s)
-            </p>
+          {!loadingSources && !loadingCapabilities && platforms.length === 0 ? (
+            <EmptyState icon={PackageSearch} title="Nenhuma plataforma disponível" description="Tente novamente em instantes." />
           ) : null}
-          <div role="list" aria-live="polite" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {sortedResults.map((result, index) => (
-              <ProductResultCard key={`${result.externalProductId ?? 'item'}-${index}`} result={result} onSend={setSendProduct} />
-            ))}
-          </div>
-          {hasMore ? (
-            <div className="flex justify-center pt-3">
-              <Button variant="outline" loading={collect.isPending} onClick={loadMore}>
-                Carregar mais
+
+          <Card className="space-y-4 p-4">
+            {/* Linha 1: filtros (plataforma, categoria, ordenação) · Linha 2: termo + ação */}
+            <div className={`grid grid-cols-1 gap-2 sm:grid-cols-2 ${subcategories.length > 0 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+              {loadingSources || loadingCapabilities ? (
+                <div className="h-11 animate-pulse rounded-lg bg-hover" />
+              ) : (
+                <PlatformSelect platforms={platformOptions} selected={marketplace} onSelect={selectPlatform} />
+              )}
+              {SHOW_CATEGORIES ? (
+                <>
+                  <CategorySelect
+                    categories={categories}
+                    tree={tree}
+                    selected={category}
+                    onSelect={(id) => {
+                      setCategory(id)
+                      setSubcategory('')
+                    }}
+                  />
+                  {subcategories.length > 0 ? (
+                    <Select
+                      aria-label="Subcategoria"
+                      value={subcategory}
+                      onChange={setSubcategory}
+                      options={[
+                        { value: '', label: `Todas em ${selectedCategoryLabel}` },
+                        ...subcategories.map((node) => ({ value: node.id, label: node.label })),
+                      ]}
+                    />
+                  ) : null}
+                </>
+              ) : null}
+              <Select aria-label="Ordenar por" value={sort} onChange={(value) => setSort(value as ResultSort)} options={RESULT_SORT_OPTIONS.map((option) => ({ value: option.value, label: option.label }))} />
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="min-w-0 flex-1">
+                <InputField
+                  aria-label="Buscar termo"
+                  placeholder="Ex: fone de ouvido"
+                  icon={<Search className="size-4" aria-hidden />}
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') run()
+                  }}
+                />
+              </div>
+              <Button className="shrink-0 sm:h-11" loading={collect.isPending} disabled={!canCollect} onClick={run}>
+                <Globe className="size-4" aria-hidden />
+                Coletar ofertas
               </Button>
             </div>
+
+            <p className="text-[11px] text-muted">
+              Coleta best-effort: lemos a página da loja e aplicamos o seu link de afiliado (quando configurado).
+            </p>
+          </Card>
+
+          {marketplace && !affiliateReady ? (
+            <div className="flex flex-col items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning sm:flex-row sm:items-center sm:gap-3">
+              <div className="flex min-w-0 flex-1 items-start gap-2">
+                <AlertTriangle className="size-4 shrink-0" aria-hidden />
+                <span>
+                  Você ainda não configurou os dados de afiliado de {MARKETPLACE_LABELS[marketplace]}. As ofertas serão salvas
+                  com o link original e poderão ser ajustadas depois.
+                </span>
+              </div>
+              <Link to="/settings/platforms" className="w-full sm:w-auto">
+                <Button variant="outline" size="md" className="w-full sm:w-auto">
+                  Configurar afiliado
+                </Button>
+              </Link>
+            </div>
           ) : null}
+
+          {collect.isPending && results.length === 0 ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {Array.from({ length: 8 }).map((_, index) => (
+                <div key={index} className="aspect-[3/4] animate-pulse rounded-xl bg-hover" />
+              ))}
+            </div>
+          ) : results.length === 0 ? (
+            <Card className="p-4">
+              {!hasCollected ? (
+                <EmptyState
+                  icon={Globe}
+                  title="Nenhuma oferta coletada"
+                  description="Escolha uma plataforma, categoria ou termo e clique em 'Coletar ofertas'."
+                />
+              ) : discardedTotal > 0 ? (
+                <EmptyState
+                  icon={PackageSearch}
+                  title="Ofertas descartadas"
+                  description={`${discardedTotal} oferta(s) descartada(s): ${discardedParts.join(', ')}. Ajuste o termo/categoria ou tente outra página.`}
+                />
+              ) : (
+                <EmptyState
+                  icon={PackageSearch}
+                  title="Nenhuma oferta encontrada"
+                  description="A página não retornou ofertas para esta busca. Tente outro termo, categoria ou plataforma."
+                />
+              )}
+            </Card>
+          ) : (
+            <>
+              {marketplace ? (
+                <p className="mb-3 text-xs text-muted">
+                  <Badge variant="neutral">{MARKETPLACE_LABELS[marketplace]}</Badge> {results.length} oferta(s)
+                </p>
+              ) : null}
+              <BulkSaveBar
+                allSelected={bulk.allSelected}
+                selectedCount={bulk.selectedKeys.size}
+                selectableCount={bulk.selectableCount}
+                saving={bulk.saving}
+                onToggleAll={bulk.toggleAll}
+                onSave={bulk.saveSelected}
+              />
+              <div role="list" aria-live="polite" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {sortedResults.map((result, index) => (
+                  <ProductResultCard
+                    key={`${result.externalProductId ?? 'item'}-${index}`}
+                    result={result}
+                    onSend={setSendProduct}
+                    selected={bulk.isSelected(result)}
+                    onSelectedChange={(value) => bulk.toggle(result, value)}
+                    savedProduct={bulk.savedProducts[resultKey(result)] ?? null}
+                  />
+                ))}
+              </div>
+              {hasMore ? (
+                <div className="flex justify-center pt-3">
+                  <Button variant="outline" loading={collect.isPending} onClick={loadMore}>
+                    Carregar mais
+                  </Button>
+                </div>
+              ) : null}
+            </>
+          )}
         </>
       )}
 

@@ -29,8 +29,8 @@ import { useSubscriptionCheckout } from '../../../hooks/useSubscriptionCheckout.
 // comprado na Loja (que lista os pacotes de conexão com os links de checkout).
 // ============================================================================
 
-// Suporte — placeholder até definir o número oficial do produto
-const SUPPORT_WHATSAPP = '5500000000000'
+// Suporte via WhatsApp
+const SUPPORT_WHATSAPP = '5571984631170'
 
 type StatusVariant = 'success' | 'danger' | 'warning' | 'info' | 'neutral'
 
@@ -52,6 +52,7 @@ function statusBadge(status: string | null) {
 export default function SubscriptionPage() {
   const queryClient = useQueryClient()
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
+  const [providerCancelUrl, setProviderCancelUrl] = useState<string | null>(null)
 
   const { data, isLoading } = useQuery({
     queryKey: ['subscription'],
@@ -65,7 +66,13 @@ export default function SubscriptionPage() {
       setCancelConfirmOpen(false)
       void queryClient.invalidateQueries({ queryKey: ['subscription'] })
       if (result.providerCancelRequired) {
-        toast.warning('Assinatura cancelada aqui. Para parar a cobrança, cancele também no painel da PerfectPay.')
+        setProviderCancelUrl(result.providerCancelUrl ?? 'https://app.perfectpay.com.br/customer')
+        toast.warning('Assinatura cancelada aqui. Falta encerrar a cobrança recorrente no portal da PerfectPay.', {
+          action: {
+            label: 'Abrir portal',
+            onClick: () => window.open(result.providerCancelUrl ?? 'https://app.perfectpay.com.br/customer', '_blank', 'noopener'),
+          },
+        })
       } else {
         toast.success('Assinatura cancelada. O acesso permanece até o fim do período.')
       }
@@ -74,6 +81,7 @@ export default function SubscriptionPage() {
   })
 
   const subscription = data?.subscription
+  const cancelPortalUrl = providerCancelUrl ?? subscription?.providerCancelUrl ?? null
   const history = data?.history ?? []
   const isActive = subscription?.status === 'active' || subscription?.status === 'trialing'
   const isMock = subscription?.provider === 'mock'
@@ -151,6 +159,24 @@ export default function SubscriptionPage() {
               </dl>
             )}
           </Card>
+
+          {cancelPortalUrl && (
+            <Card className="border border-warning/40 bg-warning/5 p-5">
+              <h2 className="text-sm font-bold text-ink">Falta encerrar a cobrança na PerfectPay</h2>
+              <p className="mt-1 text-sm text-muted">
+                Seu acesso já está garantido até o fim do período pago. Para interromper a cobrança recorrente,
+                entre no portal da PerfectPay, abra “Minhas Compras”, selecione a assinatura e escolha
+                “Configurar Pagamento” → “Deseja cancelar sua assinatura”.
+              </p>
+              <Button
+                variant="outline"
+                className="mt-3"
+                onClick={() => window.open(cancelPortalUrl, '_blank', 'noopener,noreferrer')}
+              >
+                Abrir portal da PerfectPay
+              </Button>
+            </Card>
+          )}
 
           {/* Números de WhatsApp — assinatura × números adicionais (ciclos independentes) */}
           <Card className="p-6">
@@ -272,7 +298,7 @@ export default function SubscriptionPage() {
               <span className="flex size-8 items-center justify-center rounded-lg bg-whatsapp/10 text-whatsapp">
                 <CreditCard className="size-4" aria-hidden />
               </span>
-              WhatsApp: (00) 00000-0000
+              WhatsApp: (71) 98463-1170
             </li>
             <li className="flex items-center gap-2">
               <span className="flex size-8 items-center justify-center rounded-lg bg-info text-primary">

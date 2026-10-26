@@ -241,11 +241,15 @@ export default function WhatsAppPage() {
   const { data: accounts, isLoading } = useQuery({
     queryKey: ['whatsapp-accounts'],
     queryFn: whatsappApi.listAccounts,
-    // Poll enquanto houver instância conectando (QR → CONNECTED)
-    refetchInterval: (query) =>
-      (query.state.data ?? []).some((account: IWhatsappAccountView) => account.status === 'CONNECTING')
-        ? 3000
-        : false,
+    // Poll enquanto houver instância conectando (QR → CONNECTED). Contas
+    // CONECTADAS também são revalidadas (60s): o provedor pode derrubar a sessão
+    // sem o webhook chegar; o polling atualiza o card para "Desconectado".
+    refetchInterval: (query) => {
+      const list = query.state.data ?? []
+      if (list.some((account: IWhatsappAccountView) => account.status === 'CONNECTING')) return 3000
+      if (list.some((account: IWhatsappAccountView) => account.status === 'CONNECTED')) return 60_000
+      return false
+    },
   })
 
   const { data: planLimits } = useQuery({ queryKey: ['plan-limits'], queryFn: planApi.getLimits })

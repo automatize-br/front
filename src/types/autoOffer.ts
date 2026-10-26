@@ -1,15 +1,16 @@
-import type { Marketplace } from './marketplace.ts'
+import type { CategoryTreeNode, Marketplace } from './marketplace.ts'
 
 // ============================================================================
 // Ofertas Automáticas (Beta) — espelha API/src/types/autoOffer.ts (visão pública).
 // Comissões omitidas: critérios = desconto e menor preço.
 // ============================================================================
 
-export const OFFER_CRITERIA = ['discount', 'lowest_price'] as const
+export const OFFER_CRITERIA = ['discount', 'lowest_price', 'commission'] as const
 export type OfferCriterion = (typeof OFFER_CRITERIA)[number]
 export const OFFER_CRITERIA_LABELS: Record<OfferCriterion, string> = {
   discount: 'Maior desconto',
   lowest_price: 'Menor preço',
+  commission: 'Maior comissão',
 }
 
 export const AUTO_OFFER_WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
@@ -93,10 +94,10 @@ export interface IAutoOfferFound {
 
 export interface IAutoOfferCapabilities {
   marketplaces: Marketplace[]
-  categories: { canonical: string[]; curated: string[] }
+  categories: { canonical: string[]; curated: string[]; tree?: CategoryTreeNode[] }
   maxActive: number
   activeCount: number
-  searchBudget: { remaining: number; limit: number }
+  searchBudget: { remaining: number; limit: number; used?: number; resetAt?: string }
 }
 
 /** Item da listagem — com o resumo da ÚLTIMA execução (visibilidade na UI). */

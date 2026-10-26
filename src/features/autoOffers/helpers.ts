@@ -1,4 +1,5 @@
 import { PRODUCT_CATEGORY_LABELS, MARKETPLACE_LABELS } from '../../types/marketplace.ts'
+import type { CategoryTreeNode } from '../../types/marketplace.ts'
 import { AUTO_OFFER_WEEKDAYS, AUTO_OFFER_WEEKDAY_LABELS } from '../../types/autoOffer.ts'
 import type { IAutoOfferListItem, AutoOfferWeekday, IAutoOfferFound } from '../../types/autoOffer.ts'
 
@@ -68,6 +69,32 @@ export function splitCategories(
   }
 }
 
+export function childrenOf(tree: readonly CategoryTreeNode[], parentId: string): CategoryTreeNode[] {
+  return tree.filter((node) => node.parent === parentId)
+}
+
+export function isTileChecked(ids: readonly string[], parentId: string, tree: readonly CategoryTreeNode[]): boolean {
+  if (ids.includes(parentId)) return true
+  return childrenOf(tree, parentId).some((child) => ids.includes(child.id))
+}
+
+export function toggleTile(ids: readonly string[], parentId: string, tree: readonly CategoryTreeNode[]): string[] {
+  if (ids.includes(parentId)) return ids.filter((id) => id !== parentId)
+  const children = childrenOf(tree, parentId)
+  if (children.some((child) => ids.includes(child.id))) {
+    const childIds = new Set(children.map((child) => child.id))
+    return ids.filter((id) => !childIds.has(id))
+  }
+  return [...ids, parentId]
+}
+
+export function toggleSubcategory(ids: readonly string[], subId: string, tree: readonly CategoryTreeNode[]): string[] {
+  if (ids.includes(subId)) return ids.filter((id) => id !== subId)
+  const parentId = tree.find((node) => node.id === subId)?.parent
+  const withoutParent = parentId ? ids.filter((id) => id !== parentId) : [...ids]
+  return [...withoutParent, subId]
+}
+
 /** Busca sem caixa/acentos. */
 export function normalizeSearch(text: string): string {
   return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
@@ -103,8 +130,8 @@ export function scheduleStepError({
 }): string | null {
   if (windowStart.length < 4 || windowEnd.length < 4) return 'Informe os horários da janela (HH:MM).'
   if (windowStart >= windowEnd) return 'O horário de início deve ser antes do fim.'
-  if (minInterval < 1 || maxInterval < 1 || minInterval > 1440 || maxInterval > 1440) {
-    return 'Intervalo entre 1 e 1440 minutos.'
+  if (minInterval < 30 || maxInterval < 30 || minInterval > 1440 || maxInterval > 1440) {
+    return 'Intervalo mínimo de 30 minutos (por grupo).'
   }
   if (minInterval > maxInterval) return 'O intervalo mínimo não pode ser maior que o máximo.'
   if (repeatDays < 0 || repeatDays > 30) return 'Evitar repetidos: entre 0 e 30 dias.'
@@ -211,12 +238,21 @@ export function lastExecutionBadge(
   }
 }
 
-/** Prévia: título, preço e plataforma de CADA oferta (linha resumida). */
-export function previewOffersSummary(offers: IAutoOfferFound[]): Array<{ key: string; title: string; marketplace: string; price: number | null }> {
+/** Prévia: título, preço, plataforma e comissão de CADA oferta (linha resumida). */
+export function previewOffersSummary(offers: IAutoOfferFound[]): Array<{
+  key: string
+  title: string
+  marketplace: string
+  price: number | null
+  commissionPercent: number | null
+  commissionValue: number | null
+}> {
   return offers.map((offer) => ({
     key: offer.key,
     title: offer.title,
     marketplace: labelForMarketplace(offer.marketplace),
     price: offer.currentPrice,
+    commissionPercent: offer.commissionPercent,
+    commissionValue: offer.commissionValue,
   }))
 }

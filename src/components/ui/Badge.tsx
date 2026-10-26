@@ -6,6 +6,7 @@ interface BadgeProps {
   variant?: BadgeVariant
   children: ReactNode
   className?: string
+  title?: string
 }
 
 const variantClasses: Record<BadgeVariant, string> = {
@@ -16,9 +17,10 @@ const variantClasses: Record<BadgeVariant, string> = {
   neutral: 'bg-hover text-muted',
 }
 
-export default function Badge({ variant = 'neutral', children, className = '' }: BadgeProps) {
+export default function Badge({ variant = 'neutral', children, className = '', title }: BadgeProps) {
   return (
     <span
+      title={title}
       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${variantClasses[variant]} ${className}`}
     >
       {children}

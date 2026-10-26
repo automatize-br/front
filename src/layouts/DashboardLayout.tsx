@@ -30,6 +30,7 @@ import { useAuthenticationStore } from '../stores/authenticationStore.ts'
 import Logo from '../components/Logo.tsx'
 import { PLAN_LABELS } from '../types/plan.ts'
 import UserMenu from '../components/UserMenu.tsx'
+import NotificationBell from '../components/NotificationBell.tsx'
 import VerifyEmailBanner from '../features/authentication/components/VerifyEmailBanner.tsx'
 import { useTheme } from '../hooks/useTheme.ts'
 
@@ -65,7 +66,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     label: 'Ofertas',
     items: [
       { label: 'Ofertas da Loja', icon: PackageSearch, to: '/destaques' },
-      { label: 'Buscar na Web', icon: Globe, to: '/webscraping' },
+      { label: 'Explorar ofertas', icon: Globe, to: '/webscraping' },
       // { label: 'Explorar ofertas', icon: Package, to: '/products' },
       { label: 'Minhas ofertas', icon: BookmarkCheck, to: '/offers' },
       { label: 'Ofertas automáticas', icon: Sparkles, to: '/offers/automatic', beta: true },
@@ -275,6 +276,7 @@ export default function DashboardLayout() {
             <span className="hidden rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white capitalize sm:inline">
               {PLAN_LABELS[user?.level ?? 'none']}
             </span>
+            <NotificationBell />
             <UserMenu />
           </div>
         </header>

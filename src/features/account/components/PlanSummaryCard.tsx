@@ -40,6 +40,9 @@ const LIMIT_LABELS: Record<keyof IPlanLimits, string> = {
   aiMessagesPerDay: 'Mensagens aprimoradas/dia',
   dailyPerGroup: 'Envios por grupo/dia',
   messagesPerHour: 'Envios por hora',
+  dailyUserTotal: 'Envios/dia (total)',
+  minSendGapMinutes: 'Intervalo mínimo (min)',
+  groupsPerSend: 'Grupos por envio',
 }
 
 export default function PlanSummaryCard() {
@@ -122,11 +125,11 @@ export default function PlanSummaryCard() {
               <li key={key} className="flex items-center justify-between gap-2 border-b border-line/60 py-1">
                 <span className="text-muted">{LIMIT_LABELS[key]}</span>
                 <span className="font-semibold">
-                  {(key === 'whatsappConnections' ? (data.effectiveWhatsappConnections ?? limits[key]) : limits[key]) >= 9999
+                  {(key === 'whatsappConnections' ? (data.effectiveWhatsappConnections ?? limits[key] ?? 0) : limits[key] ?? 0) >= 9999
                     ? 'Ilimitado'
                     : key === 'whatsappConnections'
-                      ? (data.effectiveWhatsappConnections ?? limits[key])
-                      : limits[key]}
+                      ? (data.effectiveWhatsappConnections ?? limits[key] ?? 0)
+                      : limits[key] ?? 0}
                 </span>
               </li>
             ))}

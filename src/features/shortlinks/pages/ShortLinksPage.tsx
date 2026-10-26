@@ -38,7 +38,7 @@ export default function ShortLinksPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-ink">Links curtos</h1>
         <p className="mt-1 text-sm text-muted">
@@ -86,14 +86,14 @@ export default function ShortLinksPage() {
               <tbody>
                 {(links as IShortLinkView[]).map((link) => (
                   <tr key={link.shortLinkId} className="border-b border-line/60 last:border-0 hover:bg-hover/40">
-                    <td className="max-w-56 px-3 py-2">
+                    <td className="whitespace-nowrap px-3 py-2">
                       <div className="flex flex-col">
                         <code className="truncate font-mono text-xs text-ink" title={link.shortUrl}>{link.shortUrl}</code>
                         {link.label && <span className="text-[11px] text-muted">{link.label}</span>}
                       </div>
                     </td>
-                    <td className="max-w-64 px-3 py-2">
-                      <span className="truncate text-xs text-muted" title={link.targetUrl}>{link.targetUrl}</span>
+                    <td className="px-3 py-2">
+                      <span className="block max-w-xs truncate text-xs text-muted xl:max-w-sm" title={link.targetUrl}>{link.targetUrl}</span>
                     </td>
                     <td className="px-3 py-2">
                       <Badge variant={link.kind === 'product' || link.kind === 'affiliate' ? 'success' : 'neutral'}>

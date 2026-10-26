@@ -23,6 +23,12 @@ export const MARKETPLACES = [
 ] as const
 export type Marketplace = (typeof MARKETPLACES)[number]
 
+export interface CategoryTreeNode {
+  id: string
+  label: string
+  parent: string | null
+}
+
 export const MARKETPLACE_LABELS: Record<Marketplace, string> = {
   shopee: 'Shopee',
   amazon: 'Amazon',
@@ -233,6 +239,82 @@ export const PRODUCT_CATEGORY_LABELS: Record<string, string> = {
   mercado: 'Mercado',
   livros: 'Livros',
   acessorios: 'Acessórios',
+  eletrodomesticos: 'Eletrodomésticos',
+  saude: 'Saúde e Suplementos',
+  bebes: 'Mãe e Bebê',
+  papelaria: 'Papelaria',
+  fones: 'Fones de ouvido',
+  'caixas-de-som': 'Caixas de som',
+  tvs: 'TVs e projetores',
+  'cameras-drones': 'Câmeras e drones',
+  tablets: 'Tablets e e-readers',
+  iphone: 'iPhone',
+  'samsung-galaxy': 'Samsung Galaxy',
+  xiaomi: 'Xiaomi',
+  motorola: 'Motorola',
+  notebooks: 'Notebooks',
+  monitores: 'Monitores',
+  perifericos: 'Teclados e mouses',
+  armazenamento: 'SSD, HD e pendrive',
+  impressoras: 'Impressoras',
+  redes: 'Roteadores e redes',
+  consoles: 'Consoles',
+  controles: 'Controles e acessórios gamer',
+  jogos: 'Jogos',
+  'roupas-femininas': 'Roupas femininas',
+  'roupas-masculinas': 'Roupas masculinas',
+  calcados: 'Calçados',
+  'bolsas-mochilas': 'Bolsas e mochilas',
+  'moda-intima': 'Moda íntima',
+  relogios: 'Relógios',
+  oculos: 'Óculos',
+  cozinha: 'Cozinha',
+  'cama-mesa-banho': 'Cama, mesa e banho',
+  decoracao: 'Decoração',
+  moveis: 'Móveis',
+  organizacao: 'Organização',
+  'air-fryers': 'Air fryers',
+  cafeteiras: 'Cafeteiras',
+  aspiradores: 'Aspiradores',
+  ventilacao: 'Ventiladores e climatizadores',
+  'preparo-alimentos': 'Liquidificadores e batedeiras',
+  perfumes: 'Perfumes',
+  maquiagem: 'Maquiagem',
+  skincare: 'Cuidados com a pele',
+  cabelos: 'Cabelos',
+  barbear: 'Barbear',
+  'whey-proteinas': 'Whey e proteínas',
+  creatina: 'Creatina',
+  vitaminas: 'Vitaminas',
+  'pre-treino': 'Pré-treino e termogênicos',
+  academia: 'Academia e fitness',
+  ciclismo: 'Ciclismo',
+  futebol: 'Futebol',
+  'patins-skate': 'Skate, patins e patinetes',
+  brinquedos: 'Brinquedos',
+  'controle-remoto': 'Carrinhos de controle remoto',
+  fantasias: 'Fantasias',
+  fraldas: 'Fraldas e higiene',
+  'carrinhos-bebe': 'Carrinhos e cadeirinhas',
+  'alimentacao-bebe': 'Alimentação do bebê',
+  'som-multimidia': 'Som e multimídia',
+  'manutencao-auto': 'Pneus e manutenção',
+  'acessorios-carro': 'Acessórios para carro',
+  motos: 'Motos',
+  'racao-petiscos': 'Ração e petiscos',
+  'acessorios-pet': 'Acessórios pet',
+  'higiene-pet': 'Higiene pet',
+  'ferramentas-eletricas': 'Ferramentas elétricas',
+  'ferramentas-manuais': 'Ferramentas manuais',
+  'iluminacao-eletrica': 'Iluminação e elétrica',
+  bebidas: 'Bebidas',
+  alimentos: 'Alimentos e despensa',
+  limpeza: 'Limpeza',
+  'carregadores-cabos': 'Carregadores e cabos',
+  'capas-peliculas': 'Capas e películas',
+  suportes: 'Suportes',
+  'material-escolar': 'Material escolar',
+  escritorio: 'Escritório',
 }
 
 export type SearchSupport = 'api' | 'none'
@@ -274,6 +356,8 @@ export interface IConvertedProduct {
 
 export interface IAffiliateLinkConversion extends IAffiliateLink {
   product: IConvertedProduct | null
+  /** Nosso link curto (`/s/...`) em volta da URL de afiliado (quando gerado). */
+  shortUrl?: string | null
 }
 
 export interface IPaginated<T> {
