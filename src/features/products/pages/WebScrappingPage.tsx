@@ -17,6 +17,7 @@ import SendProductModal from '../components/SendProductModal.tsx'
 import PlatformSelect from '../components/PlatformSelect.tsx'
 import TrendingOffers from '../components/TrendingOffers.tsx'
 import { resultKey } from '../productSaveInput.ts'
+import { browseEmptyCopy } from '../browseEmptyState.ts'
 import { RESULT_SORT_OPTIONS, sortSearchResults } from '../sortSearchResults.ts'
 import type { ResultSort } from '../sortSearchResults.ts'
 import { useBulkSave } from '../useBulkSave.ts'
@@ -121,6 +122,7 @@ export default function WebScrappingPage() {
   const [systemNotice, setSystemNotice] = useState<{ tone: 'degraded' | 'unavailable'; text: string } | null>(null)
   // Feedback após 500ms de espera: a coleta pode aguardar capacidade do pool.
   const [slowPending, setSlowPending] = useState(false)
+  const [extraction, setExtraction] = useState<{ reason?: string; quality?: string; rejected?: number } | null>(null)
   const [sendProduct, setSendProduct] = useState<IProduct | null>(null)
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
@@ -144,6 +146,13 @@ export default function WebScrappingPage() {
     ]
     return labels.filter(([key]) => discarded[key] > 0).map(([key, label]) => `${discarded[key]} ${label}`)
   }, [discarded])
+  const emptyCopy = browseEmptyCopy({
+    hasCollected,
+    unavailableText: systemNotice?.tone === 'unavailable' ? systemNotice.text : null,
+    quality: extraction?.quality ?? null,
+    discardedTotal,
+    discardedParts,
+  })
   const lastParams = useRef<{ q?: string; category?: string } | null>(null)
   // Trava SÍNCRONA: impede disparar duas coletas (clique duplo) antes do re-render.
   const loadingRef = useRef(false)
@@ -163,6 +172,8 @@ export default function WebScrappingPage() {
       Boolean(selectedSource?.defaultUrl))
 
   const collect = useMutation({
+    // Sem retry cego: 503/Retry-After é decisão do usuário (plano §7.7).
+    retry: false,
     mutationFn: (params: { marketplace: Marketplace; q?: string; category?: string; page: number }) =>
       marketplaceApi.browseOffersDetailed(params.marketplace, {
         ...(params.q ? { q: params.q } : {}),
@@ -180,12 +191,13 @@ export default function WebScrappingPage() {
               text:
                 payload.systemStatus === 'unavailable'
                   ? 'A extração está indisponível no momento; os resultados podem não vir completos.'
-                  : 'A extração está degradada; parte das ofertas pode faltar nesta coleta.',
+                  : 'A extração está degradada; a busca pode estar usando a extração local.',
             }
           : null,
       )
       if (variables.page === 1) {
         setDiscarded(payload.discarded)
+        setExtraction(payload.extraction ?? null)
         setHasCollected(true)
       }
       // Página 1 substitui; as seguintes ACUMULAM (lista completa das rotas).
@@ -218,12 +230,10 @@ export default function WebScrappingPage() {
       const normalized = toApiError(error)
       const unavailable =
         normalized.status === 503 ||
-        normalized.status === 429 ||
         normalized.systemStatus === 'unavailable'
       if (unavailable) {
         const text = unavailableMessage(normalized.retryAfterMs ?? null)
         setSystemNotice({ tone: 'unavailable', text })
-        toast.error(text)
         // Um 503/Retry-After não deve parecer "vazio": mantém collected=false
         // para a UI mostrar indisponibilidade, não ausência de ofertas.
         setHasCollected(false)
@@ -250,6 +260,7 @@ export default function WebScrappingPage() {
     setDiscarded(EMPTY_BROWSE_DISCARDED)
     setHasCollected(false)
     setSystemNotice(null)
+    setExtraction(null)
   }
 
   function run() {
@@ -262,6 +273,7 @@ export default function WebScrappingPage() {
     setDiscarded(EMPTY_BROWSE_DISCARDED)
     setHasCollected(false)
     setSystemNotice(null)
+    setExtraction(null)
     setPage(1)
     setHasMore(false)
     loadingRef.current = true
@@ -305,7 +317,11 @@ export default function WebScrappingPage() {
       {tab === 'search' && systemNotice ? (
         <div
           role="status"
-          className="flex items-start gap-2 rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+          className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-sm ${
+            systemNotice.tone === 'unavailable'
+              ? 'border-danger/40 bg-danger/10 text-danger'
+              : 'border-amber-300/60 bg-amber-50 text-amber-900'
+          }`}
         >
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>{systemNotice.text}</span>
@@ -374,7 +390,7 @@ export default function WebScrappingPage() {
               </Button>
             </div>
 
-            <p className="text-[11px] text-muted">
+            <p className="text-[11px] text-muted" role="status" aria-live="polite">
               {slowPending
                 ? 'Aguardando capacidade de extração…'
                 : 'Coleta best-effort: lemos a página da loja e aplicamos o seu link de afiliado (quando configurado).'}
@@ -406,25 +422,11 @@ export default function WebScrappingPage() {
             </div>
           ) : results.length === 0 ? (
             <Card className="p-4">
-              {!hasCollected ? (
-                <EmptyState
-                  icon={Globe}
-                  title="Nenhuma oferta coletada"
-                  description="Escolha uma plataforma, categoria ou termo e clique em 'Coletar ofertas'."
-                />
-              ) : discardedTotal > 0 ? (
-                <EmptyState
-                  icon={PackageSearch}
-                  title="Ofertas descartadas"
-                  description={`${discardedTotal} oferta(s) descartada(s): ${discardedParts.join(', ')}. Ajuste o termo/categoria ou tente outra página.`}
-                />
-              ) : (
-                <EmptyState
-                  icon={PackageSearch}
-                  title="Nenhuma oferta encontrada"
-                  description="A página não retornou ofertas para esta busca. Tente outro termo, categoria ou plataforma."
-                />
-              )}
+              <EmptyState
+                icon={systemNotice?.tone === 'unavailable' ? AlertTriangle : hasCollected ? PackageSearch : Globe}
+                title={emptyCopy.title}
+                description={emptyCopy.description}
+              />
             </Card>
           ) : (
             <>

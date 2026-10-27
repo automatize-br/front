@@ -120,7 +120,7 @@ export const marketplaceApi = {
     marketplace: Marketplace,
     params: { url?: string; q?: string; category?: string; page?: number; limit?: number },
   ): Promise<BrowseOffersResult> {
-    const response = await apiClient.get<ApiSuccess<{ items: MarketplaceProductSearchResult[]; discarded?: BrowseOffersResult['discarded'] }>>(
+    const response = await apiClient.get<ApiSuccess<{ items: MarketplaceProductSearchResult[]; discarded?: BrowseOffersResult['discarded']; extraction?: BrowseOffersResult['extraction'] }>>(
       `/platforms/${marketplace}/offers`,
       // A coleta pode usar o navegador (páginas só-JS) e a máquina pode ser fraca
       // → timeout generoso (fetch + render + rolagens).
@@ -132,6 +132,7 @@ export const marketplaceApi = {
       items: data.items,
       discarded: data.discarded ?? EMPTY_BROWSE_DISCARDED,
       ...(systemStatus !== null ? { systemStatus } : {}),
+      ...(data.extraction ? { extraction: data.extraction } : {}),
     }
   },
 

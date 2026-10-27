@@ -197,6 +197,12 @@ export interface BrowseOffersResult {
   discarded: BrowseDiscarded
   /** Estado do pool informado pelo header `X-System-Status` (quando presente). */
   systemStatus?: 'ok' | 'degraded' | 'unavailable'
+  /** Resultado da extração remota (quality/reason/rejected) quando aplicável. */
+  extraction?: {
+    reason?: string
+    quality?: string
+    rejected?: number
+  }
 }
 
 export const REVIEW_REASON_LABELS: Record<string, string> = {
@@ -208,10 +214,24 @@ export const REVIEW_REASON_LABELS: Record<string, string> = {
   missing_title: 'sem título',
   missing_image: 'sem imagem',
   invalid_model_output: 'resposta inválida do modelo',
+  // Revalidação central do pool.
+  extractor_needs_review: 'extrator pediu revisão',
+  evidence_title_mismatch: 'título não confere com a página',
+  evidence_price_mismatch: 'preço não confere com a página',
+  price_not_in_candidates: 'preço fora dos candidatos',
+  external_id_mismatch: 'ID do produto não confere com o link',
+  original_price_invalid: 'preço original inconsistente',
+  not_a_product: 'não é produto',
 }
 
 /** Motivos de revisão que impedem o envio (preço/moeda não confiáveis). */
-export const PRICE_REVIEW_REASONS = new Set(['currency_mismatch', 'ambiguous_price', 'missing_price'])
+export const PRICE_REVIEW_REASONS = new Set([
+  'currency_mismatch',
+  'ambiguous_price',
+  'missing_price',
+  'evidence_price_mismatch',
+  'price_not_in_candidates',
+])
 
 export const EMPTY_BROWSE_DISCARDED: BrowseDiscarded = {
   missingTitle: 0,

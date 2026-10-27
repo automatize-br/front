@@ -118,7 +118,6 @@ export default function DestaquesPage() {
       const normalized = toApiError(error)
       const unavailable =
         normalized.status === 503 ||
-        normalized.status === 429 ||
         normalized.systemStatus === 'unavailable'
       toast.error(unavailable ? unavailableMessage(normalized.retryAfterMs ?? null) : normalized.message)
     },
