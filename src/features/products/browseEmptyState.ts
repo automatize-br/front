@@ -32,6 +32,13 @@ export function browseEmptyCopy(input: BrowseEmptyInput): BrowseEmptyCopy {
       description: 'O conteúdo desta página excedeu o limite de extração. Tente outra categoria, termo ou página.',
     }
   }
+  if (input.quality === 'all_rejected') {
+    return {
+      title: 'Nenhum produto identificado',
+      description:
+        'Os cards encontrados não foram reconhecidos como produto. Tente outra categoria, termo ou página.',
+    }
+  }
   if (input.quality === 'no_cards' && input.discardedTotal === 0) {
     return {
       title: 'Página sem cards de produto',
