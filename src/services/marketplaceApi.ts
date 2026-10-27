@@ -1,4 +1,5 @@
 import apiClient from './apiClient.ts'
+import { parseSystemStatus } from './apiErrorMeta.ts'
 import type { ApiSuccess } from '../types/api.ts'
 import { EMPTY_BROWSE_DISCARDED } from '../types/marketplace.ts'
 import type {
@@ -126,7 +127,12 @@ export const marketplaceApi = {
       { params: { ...params, limit: params.limit ?? 24 }, timeout: 90_000 },
     )
     const data = response.data.data
-    return { items: data.items, discarded: data.discarded ?? EMPTY_BROWSE_DISCARDED }
+    const systemStatus = parseSystemStatus((response.headers as Record<string, unknown>)['x-system-status'])
+    return {
+      items: data.items,
+      discarded: data.discarded ?? EMPTY_BROWSE_DISCARDED,
+      ...(systemStatus !== null ? { systemStatus } : {}),
+    }
   },
 
   // Fontes/categorias do WebScrapping (categorias curadas + suporte a busca).

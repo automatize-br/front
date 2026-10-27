@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -23,6 +23,7 @@ import { useBulkSave } from '../useBulkSave.ts'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
 import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
+import { unavailableMessage } from '../../../services/apiErrorMeta.ts'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
 import { EMPTY_BROWSE_DISCARDED, MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 import type {
@@ -116,6 +117,10 @@ export default function WebScrappingPage() {
   const [results, setResults] = useState<MarketplaceProductSearchResult[]>([])
   const [discarded, setDiscarded] = useState<BrowseDiscarded>(EMPTY_BROWSE_DISCARDED)
   const [hasCollected, setHasCollected] = useState(false)
+  // Estado do pool de extração (header x-system-status / 503 + Retry-After).
+  const [systemNotice, setSystemNotice] = useState<{ tone: 'degraded' | 'unavailable'; text: string } | null>(null)
+  // Feedback após 500ms de espera: a coleta pode aguardar capacidade do pool.
+  const [slowPending, setSlowPending] = useState(false)
   const [sendProduct, setSendProduct] = useState<IProduct | null>(null)
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
@@ -168,6 +173,17 @@ export default function WebScrappingPage() {
     onSuccess: (payload, variables) => {
       if (variables.marketplace !== marketplace) return
       const items = payload.items
+      setSystemNotice(
+        payload.systemStatus === 'degraded' || payload.systemStatus === 'unavailable'
+          ? {
+              tone: payload.systemStatus === 'unavailable' ? 'unavailable' : 'degraded',
+              text:
+                payload.systemStatus === 'unavailable'
+                  ? 'A extração está indisponível no momento; os resultados podem não vir completos.'
+                  : 'A extração está degradada; parte das ofertas pode faltar nesta coleta.',
+            }
+          : null,
+      )
       if (variables.page === 1) {
         setDiscarded(payload.discarded)
         setHasCollected(true)
@@ -198,17 +214,42 @@ export default function WebScrappingPage() {
         )
       }
     },
-    onError: (error) => toast.error(toApiError(error).message),
+    onError: (error) => {
+      const normalized = toApiError(error)
+      const unavailable =
+        normalized.status === 503 ||
+        normalized.status === 429 ||
+        normalized.systemStatus === 'unavailable'
+      if (unavailable) {
+        const text = unavailableMessage(normalized.retryAfterMs ?? null)
+        setSystemNotice({ tone: 'unavailable', text })
+        toast.error(text)
+        // Um 503/Retry-After não deve parecer "vazio": mantém collected=false
+        // para a UI mostrar indisponibilidade, não ausência de ofertas.
+        setHasCollected(false)
+        return
+      }
+      setSystemNotice(null)
+      toast.error(normalized.message)
+    },
     onSettled: () => {
       loadingRef.current = false
+      setSlowPending(false)
     },
   })
+
+  useEffect(() => {
+    if (!collect.isPending) return
+    const timer = setTimeout(() => setSlowPending(true), 500)
+    return () => clearTimeout(timer)
+  }, [collect.isPending])
 
   function selectPlatform(next: Marketplace) {
     setSelected(next)
     setResults([])
     setDiscarded(EMPTY_BROWSE_DISCARDED)
     setHasCollected(false)
+    setSystemNotice(null)
   }
 
   function run() {
@@ -220,6 +261,7 @@ export default function WebScrappingPage() {
     setResults([])
     setDiscarded(EMPTY_BROWSE_DISCARDED)
     setHasCollected(false)
+    setSystemNotice(null)
     setPage(1)
     setHasMore(false)
     loadingRef.current = true
@@ -259,6 +301,16 @@ export default function WebScrappingPage() {
         active={tab}
         onChange={changeTab}
       />
+
+      {tab === 'search' && systemNotice ? (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+        >
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>{systemNotice.text}</span>
+        </div>
+      ) : null}
 
       {tab === 'trending' ? (
         <TrendingOffers />
@@ -323,7 +375,9 @@ export default function WebScrappingPage() {
             </div>
 
             <p className="text-[11px] text-muted">
-              Coleta best-effort: lemos a página da loja e aplicamos o seu link de afiliado (quando configurado).
+              {slowPending
+                ? 'Aguardando capacidade de extração…'
+                : 'Coleta best-effort: lemos a página da loja e aplicamos o seu link de afiliado (quando configurado).'}
             </p>
           </Card>
 

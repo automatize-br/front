@@ -3,6 +3,7 @@ import type { AxiosError, InternalAxiosRequestConfig } from 'axios'
 import { toast } from 'sonner'
 import { useAuthenticationStore } from '../stores/authenticationStore.ts'
 import type { ApiFailure, NormalizedApiError } from '../types/api.ts'
+import { parseRetryAfterMs, parseSystemStatus } from './apiErrorMeta.ts'
 
 // Base: VITE_API_URL (produção) ou proxy do Vite '/api' → localhost:2222 (dev)
 export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1'
@@ -23,11 +24,16 @@ apiClient.interceptors.request.use((config) => {
 export function toApiError(error: unknown): NormalizedApiError {
   const axiosError = error as AxiosError<ApiFailure>
   const data = axiosError?.response?.data
+  const headers = axiosError?.response?.headers as Record<string, unknown> | undefined
+  const retryAfterMs = parseRetryAfterMs(headers?.['retry-after'])
+  const systemStatus = parseSystemStatus(headers?.['x-system-status'])
   return {
     message: data?.message || axiosError?.message || 'Unexpected error',
     status: axiosError?.response?.status ?? 0,
     code: data?.code ?? 'UNKNOWN',
     ...(data?.emailSent !== undefined ? { emailSent: data.emailSent } : {}),
+    ...(retryAfterMs !== null ? { retryAfterMs } : {}),
+    ...(systemStatus !== null ? { systemStatus } : {}),
   }
 }
 

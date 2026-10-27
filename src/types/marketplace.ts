@@ -195,6 +195,8 @@ export interface BrowseDiscarded {
 export interface BrowseOffersResult {
   items: MarketplaceProductSearchResult[]
   discarded: BrowseDiscarded
+  /** Estado do pool informado pelo header `X-System-Status` (quando presente). */
+  systemStatus?: 'ok' | 'degraded' | 'unavailable'
 }
 
 export const REVIEW_REASON_LABELS: Record<string, string> = {

@@ -18,6 +18,7 @@ import type { ResultSort } from '../sortSearchResults.ts'
 import { useBulkSave } from '../useBulkSave.ts'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
+import { unavailableMessage } from '../../../services/apiErrorMeta.ts'
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 import type { Marketplace, MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
@@ -113,7 +114,14 @@ export default function DestaquesPage() {
         )
       }
     },
-    onError: (error) => toast.error(toApiError(error).message),
+    onError: (error) => {
+      const normalized = toApiError(error)
+      const unavailable =
+        normalized.status === 503 ||
+        normalized.status === 429 ||
+        normalized.systemStatus === 'unavailable'
+      toast.error(unavailable ? unavailableMessage(normalized.retryAfterMs ?? null) : normalized.message)
+    },
   })
 
   function runSearch() {

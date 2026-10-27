@@ -23,4 +23,8 @@ export interface NormalizedApiError {
   status: number
   code: string
   emailSent?: boolean
+  /** Prazo pedido pelo servidor em `Retry-After` (ms). */
+  retryAfterMs?: number
+  /** Estado do pool informado no header `X-System-Status`. */
+  systemStatus?: 'ok' | 'degraded' | 'unavailable'
 }
