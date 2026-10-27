@@ -26,6 +26,12 @@ describe('browseEmptyCopy', () => {
     expect(browseEmptyCopy({ ...base, quality: 'html_too_large_after_trim' }).title).toContain('muito grande')
   })
 
+  it('todos os cards rejeitados tem copy própria (all_rejected)', () => {
+    const copy = browseEmptyCopy({ ...base, quality: 'all_rejected' })
+    expect(copy.title).toBe('Nenhum produto identificado')
+    expect(copy.title).not.toBe('Página sem cards de produto')
+  })
+
   it('descartes mostram contadores', () => {
     const copy = browseEmptyCopy({ ...base, discardedTotal: 3, discardedParts: ['2 sem preço', '1 sem imagem'] })
     expect(copy.title).toBe('Ofertas descartadas')
