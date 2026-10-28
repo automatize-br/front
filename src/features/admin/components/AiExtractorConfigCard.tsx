@@ -11,6 +11,7 @@ import type {
   IAiExtractorConfigInput,
   IAiExtractorConfigTestResult,
 } from '../../../types/admin.ts'
+import { AI_EXTRACTOR_PRESETS } from '../aiExtractorPresets.ts'
 
 interface Props {
   config: IAiExtractorConfig
@@ -53,7 +54,27 @@ function fromConfig(config: IAiExtractorConfig): FormState {
 
 export default function AiExtractorConfigCard({ config, saving, testing, testResult, onSave, onTest }: Props) {
   const [form, setForm] = useState<FormState>(() => fromConfig(config))
+  const [presetId, setPresetId] = useState<string>(() => {
+    const match = AI_EXTRACTOR_PRESETS.find(
+      (preset) => preset.baseUrl === config.baseUrl && preset.model === config.model,
+    )
+    return match?.id ?? 'custom'
+  })
   const patch = (value: Partial<FormState>): void => setForm((current) => ({ ...current, ...value }))
+
+  function applyPreset(id: string): void {
+    setPresetId(id)
+    const preset = AI_EXTRACTOR_PRESETS.find((item) => item.id === id)
+    if (!preset) return
+    patch({
+      provider: preset.provider,
+      baseUrl: preset.baseUrl,
+      model: preset.model,
+      ...(preset.provider === 'fake' ? { apiKey: '', clearApiKey: true } : {}),
+    })
+  }
+
+  const selectedPreset = AI_EXTRACTOR_PRESETS.find((preset) => preset.id === presetId)
 
   function submit(): void {
     onSave({
@@ -92,6 +113,22 @@ export default function AiExtractorConfigCard({ config, saving, testing, testRes
             {config.enabled ? 'IA habilitada' : 'IA desligada'}
           </Badge>
           <Badge variant="neutral">v{config.version}</Badge>
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <Select
+          aria-label="Preset de provider"
+          label="Preset de provider"
+          value={presetId}
+          onChange={applyPreset}
+          options={[
+            { value: 'custom', label: 'Personalizado' },
+            ...AI_EXTRACTOR_PRESETS.map((preset) => ({ value: preset.id, label: preset.label })),
+          ]}
+        />
+        <div className="flex items-end pb-2 text-[11px] text-muted">
+          {selectedPreset?.note ?? 'Preencha manualmente a base URL e o modelo.'}
         </div>
       </div>
 
