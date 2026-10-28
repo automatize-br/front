@@ -21,6 +21,7 @@ function rowFixture(overrides: Partial<IAutoOfferListItem> = {}): IAutoOfferList
     repeatDays: 7,
     whatsappAccountId: 'acc-1',
     groupIds: ['g1', 'g2'],
+    mentionAll: false,
     templateId: null,
     timezone: 'America/Sao_Paulo',
     schedule: {

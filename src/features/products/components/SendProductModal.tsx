@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { CalendarClock, ListChecks, Search, Send, Users, Zap } from 'lucide-react'
+import { AtSign, CalendarClock, ListChecks, Search, Send, Users, Zap } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
 import DateTimeField from '../../../components/ui/DateTimeField.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
 import Select from '../../../components/ui/Select.tsx'
+import Toggle from '../../../components/ui/Toggle.tsx'
 import { messageApi, templateApi } from '../../../services/messageApi.ts'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
@@ -32,6 +33,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([])
   const [groupSearch, setGroupSearch] = useState('')
   const [ignoreGuards, setIgnoreGuards] = useState(false)
+  const [mentionAll, setMentionAll] = useState(false)
   const [eligibility, setEligibility] = useState<IMessageTargetPreview | null>(null)
   const [minDateTime] = useState(() =>
     new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16),
@@ -81,6 +83,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
   const target = {
     ...(mode === 'all' ? { toAllActiveGroups: true } : { groupIds: selectedGroupIds }),
     ...(ignoreGuards ? { ignoreGuards: true } : {}),
+    ...(mentionAll ? { mentionAll: true } : {}),
   }
   const noTarget = mode === 'selected' && selectedGroupIds.length === 0
   // só avalia "sem grupos" depois que a lista de grupos carregou (evita flash)
@@ -294,6 +297,17 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
                 ) : null}
               </div>
             ) : null}
+
+            <div className="mt-3 flex min-h-11 items-center justify-between gap-3 border-t border-line pt-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <AtSign className="size-4 text-primary" aria-hidden />
+                  <span className="text-sm font-medium text-ink">Mencionar todos</span>
+                </div>
+                <p className="mt-0.5 text-xs text-muted">Marca todos os membros do grupo na mensagem</p>
+              </div>
+              <Toggle checked={mentionAll} onChange={setMentionAll} label="Mencionar todos os membros" />
+            </div>
 
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button

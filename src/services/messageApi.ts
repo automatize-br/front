@@ -78,6 +78,7 @@ export const messageApi = {
     productIds: string[]
     groupIds?: string[]
     toAllActiveGroups?: boolean
+    mentionAll?: boolean
     mode: 'now' | 'scheduled' | 'random'
     scheduledAt?: string
     staggerSeconds?: number
@@ -106,6 +107,7 @@ export const messageApi = {
     productIds: string[]
     groupIds?: string[]
     toAllActiveGroups?: boolean
+    mentionAll?: boolean
     mode: 'now' | 'scheduled' | 'random'
     scheduledAt?: string
     staggerSeconds?: number
