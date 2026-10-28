@@ -18,7 +18,7 @@ export const AI_EXTRACTOR_PRESETS: AiExtractorPreset[] = [
     provider: 'openai-compatible',
     baseUrl: 'https://opencode.ai/inference/go/openai/v1',
     model: 'deepseek-v4.1-flash',
-    note: 'Requer assinatura OpenCode Go. Cole a API key do Go; o model id é o slug (ex.: deepseek-v4.1-flash).',
+    note: 'Requer assinatura OpenCode Go. A chave começa com oc_sk_. Model id é o slug (ex.: deepseek-v4.1-flash).',
   },
   {
     id: 'opencode-console',
@@ -26,7 +26,7 @@ export const AI_EXTRACTOR_PRESETS: AiExtractorPreset[] = [
     provider: 'openai-compatible',
     baseUrl: 'https://opencode.ai/inference/openai/v1',
     model: 'kimi-k3',
-    note: 'API key do Console (modelos pagos). Use o model id, não o nome exibido (ex.: kimi-k3).',
+    note: 'API key do Console começa com oc_sk_ (modelos pagos). Use o model id, não o nome exibido (ex.: kimi-k3).',
   },
   {
     id: '9router',
