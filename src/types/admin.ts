@@ -293,8 +293,48 @@ export interface IAiExtractorStatus {
   stats: IAiExtractorStats | null
 }
 
-export interface IAiAdjudicationResult {
-  packVersion: string
+export interface IAiExtractorConfig {
+  configId: string
+  enabled: boolean
+  mode: AiAdjMode
+  provider: 'openai-compatible' | 'fake'
+  baseUrl: string
+  model: string
+  hasApiKey: boolean
+  apiKeyHint: string | null
+  temperature: number
+  maxTokens: number
+  timeoutMs: number
+  structuredOutput: 'json_schema' | 'json_object' | 'none'
+  version: number
+  updatedByUserId: string | null
+  updatedAt: string | null
+  lastTestAt: string | null
+  lastTestOk: boolean | null
+  lastTestMessage: string | null
+}
+
+export type IAiExtractorConfigInput = Partial<{
+  enabled: boolean
+  mode: AiAdjMode
+  provider: IAiExtractorConfig['provider']
+  baseUrl: string
+  model: string
+  apiKey: string
+  clearApiKey: boolean
+  temperature: number
+  maxTokens: number
+  timeoutMs: number
+  structuredOutput: IAiExtractorConfig['structuredOutput']
+}>
+
+export interface IAiExtractorConfigTestResult {
+  ok: boolean
+  message: string
+  results: Array<{ target: string; ok: boolean; status?: number; message: string; latencyMs: number }>
+}
+
+export interface IAiAdjudicationResult {  packVersion: string
   packHash: string
   mode: string
   modelId: string | null

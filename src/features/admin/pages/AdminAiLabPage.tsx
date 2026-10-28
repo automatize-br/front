@@ -8,9 +8,18 @@ import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import Select from '../../../components/ui/Select.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
+import AiExtractorConfigCard from '../components/AiExtractorConfigCard.tsx'
 import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
-import type { AiAdjMode, IAiAdjudicationResult, IAiExtractorModel, IAiExtractorStatus } from '../../../types/admin.ts'
+import type {
+  AiAdjMode,
+  IAiAdjudicationResult,
+  IAiExtractorConfig,
+  IAiExtractorConfigInput,
+  IAiExtractorConfigTestResult,
+  IAiExtractorModel,
+  IAiExtractorStatus,
+} from '../../../types/admin.ts'
 
 // ============================================================================
 // Laboratório de IA — ADMIN. Observa o microserviço de adjudicação
@@ -208,6 +217,35 @@ export default function AdminAiLabPage() {
     retry: false,
   })
 
+  const [testResult, setTestResult] = useState<IAiExtractorConfigTestResult | null>(null)
+  const config = useQuery({
+    queryKey: ['admin', 'ai-extractor', 'config'],
+    queryFn: () => adminApi.getAiExtractorConfig(),
+    retry: false,
+  })
+
+  const saveConfig = useMutation({
+    mutationFn: (input: IAiExtractorConfigInput) => adminApi.saveAiExtractorConfig(input),
+    onSuccess: (saved: IAiExtractorConfig) => {
+      setTestResult(null)
+      toast.success(`Configuração de IA salva (v${saved.version}).`)
+      void config.refetch()
+      void status.refetch()
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
+  const testConfig = useMutation({
+    mutationFn: () => adminApi.testAiExtractorConfig(),
+    onSuccess: (result) => {
+      setTestResult(result)
+      if (result.ok) toast.success(result.message)
+      else toast.error(result.message)
+      void config.refetch()
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
   const draftMode: AiAdjMode = modeDraft ?? status.data?.apiMode ?? 'off'
 
   const setMode = useMutation({
@@ -275,6 +313,18 @@ export default function AdminAiLabPage() {
       ) : (
         <StatusPanel status={status.data} />
       )}
+
+      {config.data ? (
+        <AiExtractorConfigCard
+          key={config.data.version}
+          config={config.data}
+          saving={saveConfig.isPending}
+          testing={testConfig.isPending}
+          testResult={testResult}
+          onSave={(input) => saveConfig.mutate(input)}
+          onTest={() => testConfig.mutate()}
+        />
+      ) : null}
 
       {status.data ? (
         <Card className="space-y-3 p-4">

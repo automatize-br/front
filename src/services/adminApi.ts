@@ -21,6 +21,9 @@ import type {
   IScrapeProxyUsage,
   IAiAdjudicationResult,
   IAiExtractorStatus,
+  IAiExtractorConfig,
+  IAiExtractorConfigInput,
+  IAiExtractorConfigTestResult,
 } from '../types/admin.ts'
 import type { IPlatformCatalogEntry, Marketplace } from '../types/marketplace.ts'
 import type { IAdminStoreProduct, IAdminStoreProductInput, IAdminStoreProductPatch } from '../types/adminProducts.ts'
@@ -503,5 +506,26 @@ export const adminApi = {
     await apiClient.post(`/admin/ai-extractor/models/${encodeURIComponent(modelId)}/unload`, undefined, {
       timeout: 30_000,
     })
+  },
+
+  async getAiExtractorConfig(): Promise<IAiExtractorConfig> {
+    const response = await apiClient.get<ApiSuccess<IAiExtractorConfig>>('/admin/ai-extractor/config')
+    return response.data.data
+  },
+
+  async saveAiExtractorConfig(input: IAiExtractorConfigInput): Promise<IAiExtractorConfig> {
+    const response = await apiClient.put<ApiSuccess<IAiExtractorConfig>>('/admin/ai-extractor/config', input, {
+      timeout: 20_000,
+    })
+    return response.data.data
+  },
+
+  async testAiExtractorConfig(): Promise<IAiExtractorConfigTestResult> {
+    const response = await apiClient.post<ApiSuccess<IAiExtractorConfigTestResult>>(
+      '/admin/ai-extractor/config/test',
+      undefined,
+      { timeout: 45_000 },
+    )
+    return response.data.data
   },
 }
