@@ -13,7 +13,6 @@ import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import type {
   AiAdjMode,
-  IAiAdjudicationResult,
   IAiExtractorConfig,
   IAiExtractorConfigInput,
   IAiExtractorConfigTestResult,
@@ -207,7 +206,7 @@ function ModelsPanel({ models }: { models: IAiExtractorModel[] }) {
 
 export default function AdminAiLabPage() {
   const [packText, setPackText] = useState(() => JSON.stringify(SAMPLE_PACK, null, 2))
-  const [result, setResult] = useState<IAiAdjudicationResult | null>(null)
+  const [result, setResult] = useState<Record<string, unknown> | null>(null)
   const [modeDraft, setModeDraft] = useState<AiAdjMode | null>(null)
 
   const status = useQuery({
@@ -419,11 +418,13 @@ export default function AdminAiLabPage() {
         <Card className="space-y-3 p-4">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-semibold text-ink">Resultado</p>
-            <Badge variant="info">modo: {result.mode}</Badge>
-            <Badge variant="neutral">{result.latencyMs}ms</Badge>
-            {result.fallbackReason ? <Badge variant="danger">fallback: {result.fallbackReason}</Badge> : null}
+            <Badge variant="info">modo: {String(result['mode'] ?? '—')}</Badge>
+            <Badge variant="neutral">{String(result['latencyMs'] ?? '—')}ms</Badge>
+            {result['fallbackReason'] ? (
+              <Badge variant="danger">fallback: {String(result['fallbackReason'])}</Badge>
+            ) : null}
             <span className="text-[11px] text-muted">
-              modelo: {result.modelId ?? '—'} · prompt v{result.promptVersion}
+              modelo: {String(result['modelId'] ?? '—')} · versão: {String(result['modelVersion'] ?? '—')}
             </span>
           </div>
           <pre className="max-h-[28rem] overflow-auto rounded-lg bg-canvas p-3 text-[11px] text-ink">

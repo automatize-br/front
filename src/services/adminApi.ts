@@ -19,7 +19,6 @@ import type {
   IEmailTemplate,
   IDecodoUsage,
   IScrapeProxyUsage,
-  IAiAdjudicationResult,
   IAiExtractorStatus,
   IAiExtractorConfig,
   IAiExtractorConfigInput,
@@ -486,8 +485,8 @@ export const adminApi = {
     return response.data.data
   },
 
-  async adjudicateAiPack(pack: unknown): Promise<IAiAdjudicationResult> {
-    const response = await apiClient.post<ApiSuccess<{ result: IAiAdjudicationResult }>>(
+  async adjudicateAiPack(pack: unknown): Promise<Record<string, unknown>> {
+    const response = await apiClient.post<ApiSuccess<{ result: Record<string, unknown> }>>(
       '/admin/ai-extractor/adjudicate',
       pack,
       // O serviço tem orçamento de 12s; o hop interno ganha folga.
