@@ -334,6 +334,11 @@ export interface IAiExtractorConfigTestResult {
   results: Array<{ target: string; ok: boolean; status?: number; message: string; latencyMs: number }>
 }
 
+export interface IAiExtractorModelsResult {
+  models: string[]
+  source: string
+}
+
 export interface IAiAdjudicationResult {  packVersion: string
   packHash: string
   mode: string

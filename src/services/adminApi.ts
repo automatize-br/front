@@ -23,6 +23,7 @@ import type {
   IAiExtractorConfig,
   IAiExtractorConfigInput,
   IAiExtractorConfigTestResult,
+  IAiExtractorModelsResult,
 } from '../types/admin.ts'
 import type { IPlatformCatalogEntry, Marketplace } from '../types/marketplace.ts'
 import type { IAdminStoreProduct, IAdminStoreProductInput, IAdminStoreProductPatch } from '../types/adminProducts.ts'
@@ -524,6 +525,19 @@ export const adminApi = {
       '/admin/ai-extractor/config/test',
       undefined,
       { timeout: 45_000 },
+    )
+    return response.data.data
+  },
+
+  async listAiExtractorModels(input: {
+    baseUrl?: string
+    apiKey?: string
+    provider?: IAiExtractorConfig['provider']
+  }): Promise<IAiExtractorModelsResult> {
+    const response = await apiClient.post<ApiSuccess<IAiExtractorModelsResult>>(
+      '/admin/ai-extractor/config/models',
+      input,
+      { timeout: 20_000 },
     )
     return response.data.data
   },

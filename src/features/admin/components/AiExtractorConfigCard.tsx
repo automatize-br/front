@@ -1,10 +1,14 @@
 import { useState } from 'react'
-import { KeyRound, Save, Wifi } from 'lucide-react'
+import { useMutation } from '@tanstack/react-query'
+import { KeyRound, Save, Search, Wifi } from 'lucide-react'
+import { toast } from 'sonner'
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import Select from '../../../components/ui/Select.tsx'
+import { adminApi } from '../../../services/adminApi.ts'
+import { toApiError } from '../../../services/apiClient.ts'
 import type {
   AiAdjMode,
   IAiExtractorConfig,
@@ -60,7 +64,15 @@ export default function AiExtractorConfigCard({ config, saving, testing, testRes
     )
     return match?.id ?? 'custom'
   })
-  const patch = (value: Partial<FormState>): void => setForm((current) => ({ ...current, ...value }))
+  const [models, setModels] = useState<string[] | null>(null)
+  const [modelsSource, setModelsSource] = useState<string | null>(null)
+  const patch = (value: Partial<FormState>): void => {
+    if ('provider' in value || 'baseUrl' in value || 'apiKey' in value) {
+      setModels(null)
+      setModelsSource(null)
+    }
+    setForm((current) => ({ ...current, ...value }))
+  }
 
   function applyPreset(id: string): void {
     setPresetId(id)
@@ -75,6 +87,26 @@ export default function AiExtractorConfigCard({ config, saving, testing, testRes
   }
 
   const selectedPreset = AI_EXTRACTOR_PRESETS.find((preset) => preset.id === presetId)
+  const localBase = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])/i.test(form.baseUrl.trim())
+  const canSearchModels =
+    form.provider === 'fake' ||
+    (form.baseUrl.trim() !== '' && (form.apiKey.trim() !== '' || config.hasApiKey || localBase))
+
+  const listModels = useMutation({
+    mutationFn: () =>
+      adminApi.listAiExtractorModels({
+        baseUrl: form.baseUrl.trim(),
+        apiKey: form.apiKey.trim(),
+        provider: form.provider,
+      }),
+    onSuccess: (data) => {
+      setModels(data.models)
+      setModelsSource(data.source)
+      if (data.models.length === 0) toast.info('O provider respondeu sem modelos disponíveis para esta chave.')
+      else toast.success(`${data.models.length} modelo(s) disponível(is). Clique em um id para usar.`)
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
 
   function submit(): void {
     onSave({
@@ -175,6 +207,53 @@ export default function AiExtractorConfigCard({ config, saving, testing, testRes
         placeholder="http://127.0.0.1:8080/v1"
         onChange={(event) => patch({ baseUrl: event.target.value })}
       />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="outline"
+          loading={listModels.isPending}
+          disabled={!canSearchModels}
+          onClick={() => listModels.mutate()}
+        >
+          <Search className="size-4" aria-hidden />
+          Buscar Modelos
+        </Button>
+        {models ? (
+          <span className="text-[11px] text-muted">
+            {models.length} modelo(s) — clique em um id para preencher o campo.
+          </span>
+        ) : (
+          <span className="text-[11px] text-muted">
+            {canSearchModels
+              ? 'Consulta o catálogo usando a chave/URL atuais (sem salvar).'
+              : 'Informe a API key (ou use um provider local) para buscar os modelos.'}
+          </span>
+        )}
+      </div>
+
+      {models && models.length > 0 ? (
+        <div
+          role="group"
+          aria-label="Modelos disponíveis"
+          title={modelsSource ?? undefined}
+          className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-line p-2"
+        >
+          {models.map((modelId) => (
+            <button
+              key={modelId}
+              type="button"
+              onClick={() => patch({ model: modelId })}
+              className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                form.model === modelId
+                  ? 'border-primary bg-primary/10 font-semibold text-primary'
+                  : 'border-line text-ink hover:bg-hover'
+              }`}
+            >
+              {modelId}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <InputField
