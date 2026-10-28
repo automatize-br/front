@@ -29,6 +29,14 @@ export const AI_EXTRACTOR_PRESETS: AiExtractorPreset[] = [
     note: 'API key do Console (modelos pagos). Use o model id, não o nome exibido (ex.: kimi-k3).',
   },
   {
+    id: '9router',
+    label: '9router local',
+    provider: 'openai-compatible',
+    baseUrl: 'http://127.0.0.1:20128/v1',
+    model: 'dev',
+    note: 'Router local OpenAI-compatible. Use o model id configurado no 9router (o projeto usa "dev").',
+  },
+  {
     id: 'openrouter',
     label: 'OpenRouter',
     provider: 'openai-compatible',
