@@ -13,12 +13,20 @@ export interface AiExtractorPreset {
 
 export const AI_EXTRACTOR_PRESETS: AiExtractorPreset[] = [
   {
-    id: 'opencode',
-    label: 'OpenCode',
+    id: 'opencode-go',
+    label: 'OpenCode Go',
+    provider: 'openai-compatible',
+    baseUrl: 'https://opencode.ai/inference/go/openai/v1',
+    model: 'deepseek-v4.1-flash',
+    note: 'Requer assinatura OpenCode Go. Cole a API key do Go; o model id é o slug (ex.: deepseek-v4.1-flash).',
+  },
+  {
+    id: 'opencode-console',
+    label: 'OpenCode Console',
     provider: 'openai-compatible',
     baseUrl: 'https://opencode.ai/inference/openai/v1',
-    model: 'kimi-k2.6',
-    note: 'Cole sua OPENCODE_API_KEY no campo API key.',
+    model: 'kimi-k3',
+    note: 'API key do Console (modelos pagos). Use o model id, não o nome exibido (ex.: kimi-k3).',
   },
   {
     id: 'openrouter',
