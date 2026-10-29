@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { BarChart3, Gauge, Layers, Link2, Mail, Package, ScrollText, Send, ShoppingBag, Users } from 'lucide-react'
+import { BarChart3, Gauge, Layers, Link2, Mail, MessageCircle, Package, ScrollText, Send, ShoppingBag, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 // ============================================================================
@@ -25,6 +25,7 @@ const ADMIN_TABS: AdminTab[] = [
   { to: '/admin/assinaturas', label: 'Assinaturas', icon: BarChart3 },
   { to: '/admin/auditoria', label: 'Auditoria', icon: ScrollText },
   { to: '/admin/emails', label: 'E-mails', icon: Mail },
+  { to: '/admin/whatsapp', label: 'Comunicado WhatsApp', icon: MessageCircle },
 ]
 
 export default function AdminLayout() {
