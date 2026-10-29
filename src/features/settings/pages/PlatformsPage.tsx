@@ -143,7 +143,10 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
     marketplace: 'shopee',
     name: 'Shopee',
     description: 'Configure os dados da sua conta Shopee para integração.',
-    linkExtract: true,
+    // Shopee NÃO usa mais extração por link: a extração pegava o App ID de um
+    // link qualquer e confundia o usuário (o ID correto vem da Open API).
+    // Fluxo atual: App ID + Senha da API (abaixo) e "Testar API".
+    linkExtract: false,
     apiVerify: true,
     icon: ShoppingBag,
     iconClass: 'bg-warning/15 text-warning',
