@@ -2,17 +2,24 @@ import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { CalendarClock, Info, Send, Shuffle, Zap } from 'lucide-react'
+import { AtSign, CalendarClock, Check, Clock, Info, Send, Shuffle, Zap } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
-import DateTimeField from '../../../components/ui/DateTimeField.tsx'
+import DatePicker from '../../../components/ui/DatePicker.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
 import Select from '../../../components/ui/Select.tsx'
+import Toggle from '../../../components/ui/Toggle.tsx'
 import { messageApi, templateApi } from '../../../services/messageApi.ts'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 
 type TargetMode = 'all' | 'selected'
 type WhenMode = 'now' | 'scheduled' | 'random'
+
+const WHEN_OPTIONS = [
+  { value: 'now', label: 'Agora', icon: Zap },
+  { value: 'scheduled', label: 'Agendar', icon: CalendarClock },
+  { value: 'random', label: 'Aleatório', icon: Shuffle },
+] as const
 
 function dayKeyFromOffset(days: number): string {
   const date = new Date(Date.now() + days * 24 * 60 * 60 * 1000)
@@ -24,9 +31,18 @@ function formatDayKey(key: string): string {
   return year && month && day ? `${day}/${month}/${year}` : '--/--'
 }
 
-function minLocalDateTime(): string {
-  const date = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000)
-  return date.toISOString().slice(0, 16)
+function nextFullHour(): { day: string; time: string } {
+  const date = new Date()
+  date.setHours(date.getHours() + 1, 0, 0, 0)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return {
+    day: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+    time: `${pad(date.getHours())}:00`,
+  }
+}
+
+function isPastLocal(localDateTime: string): boolean {
+  return new Date(localDateTime).getTime() <= Date.now()
 }
 
 function canDispatchToday(windowTo: string): boolean {
@@ -53,6 +69,33 @@ function randomSeed(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
+function TimeInput({
+  label,
+  ariaLabel,
+  value,
+  onChange,
+}: {
+  label: string
+  ariaLabel: string
+  value: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted">
+        {label}
+      </span>
+      <input
+        type="time"
+        aria-label={ariaLabel}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-11 w-full rounded-lg border border-line-strong bg-surface pl-9 pr-2 text-sm text-ink [color-scheme:light] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:[color-scheme:dark]"
+      />
+    </div>
+  )
+}
+
 export default function BatchDispatchModal({
   productIds,
   onClose,
@@ -65,20 +108,25 @@ export default function BatchDispatchModal({
   const [templateId, setTemplateId] = useState('')
   const [mode, setMode] = useState<TargetMode>('all')
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([])
+  const [mentionAll, setMentionAll] = useState(false)
   const [when, setWhen] = useState<WhenMode>('now')
-  const [scheduleAt, setScheduleAt] = useState('')
+  // Sugestão inicial do "Agendar": próxima hora cheia (o envio usa o relógio local, como antes)
+  const [initialSchedule] = useState(nextFullHour)
+  const [scheduleDay, setScheduleDay] = useState(initialSchedule.day)
+  const [scheduleTime, setScheduleTime] = useState(initialSchedule.time)
   const [windowFrom, setWindowFrom] = useState('06:00')
   const [windowTo, setWindowTo] = useState('18:00')
+  const scheduleAt = scheduleDay && scheduleTime ? `${scheduleDay}T${scheduleTime}` : ''
   const validWindow = /^\d{2}:\d{2}$/.test(windowFrom) && /^\d{2}:\d{2}$/.test(windowTo) && windowFrom < windowTo
   // Recalcula a cada render (o modal pode cruzar o fim da janela aberto)
   const canToday = canDispatchToday(validWindow ? windowTo : '18:00')
   const minDayKey = dayKeyFromOffset(canToday ? 0 : 1)
   const maxDayKey = dayKeyFromOffset(365)
+  const todayKey = dayKeyFromOffset(0)
   const [dayKey, setDayKey] = useState(() => dayKeyFromOffset(canToday ? 0 : 1))
   // Dia passado (ou "hoje" que saiu da janela com o modal aberto) → usa o 1º dia válido
   const effectiveDayKey = dayKey && dayKey < minDayKey ? minDayKey : dayKey
   const missingDay = when === 'random' && !/^\d{4}-\d{2}-\d{2}$/.test(effectiveDayKey)
-  const [minDateTime] = useState(minLocalDateTime)
   // Seed estável do modal (uma vez): a prévia e o envio aleatório usam a mesma → horários iguais.
   const seedRef = useRef<string | null>(null)
   seedRef.current ??= randomSeed()
@@ -105,13 +153,15 @@ export default function BatchDispatchModal({
   const noTarget = mode === 'selected' && selectedGroupIds.length === 0
   const overLimit = mode === 'selected' && sendingLimit !== null && selectedGroupIds.length > sendingLimit
   const missingSchedule = when === 'scheduled' && !scheduleAt
+  // Horário de hoje que já passou (o calendário só barra o dia, não a hora)
+  const pastSchedule = when === 'scheduled' && Boolean(scheduleAt) && isPastLocal(scheduleAt)
   const invalidWindow = when === 'random' && !validWindow
-  const blocked = noTarget || overLimit || missingSchedule || invalidWindow || missingDay
+  const blocked = noTarget || overLimit || missingSchedule || pastSchedule || invalidWindow || missingDay
 
   const previewEnabled =
     Boolean(effectiveAccount) &&
     productIds.length > 0 &&
-    ((when === 'random' && validWindow && !missingDay) || (when === 'scheduled' && Boolean(scheduleAt)))
+    ((when === 'random' && validWindow && !missingDay) || (when === 'scheduled' && Boolean(scheduleAt) && !pastSchedule))
   const { data: preview } = useQuery({
     queryKey: [
       'batch-preview',
@@ -148,6 +198,7 @@ export default function BatchDispatchModal({
         ...(effectiveTemplate ? { templateId: effectiveTemplate } : {}),
         productIds,
         ...(mode === 'all' ? { toAllActiveGroups: true } : { groupIds: selectedGroupIds }),
+        ...(mentionAll ? { mentionAll: true } : {}),
         mode: when,
         ...(when === 'scheduled' ? { scheduledAt: new Date(scheduleAt).toISOString() } : {}),
         ...(when === 'random'
@@ -181,6 +232,12 @@ export default function BatchDispatchModal({
     onError: (error) => toast.error(toApiError(error).message),
   })
 
+  function toggleGroup(groupId: string) {
+    setSelectedGroupIds((current) =>
+      current.includes(groupId) ? current.filter((id) => id !== groupId) : [...current, groupId],
+    )
+  }
+
   const missing =
     connected.length === 0
       ? { text: 'Conecte uma instância WhatsApp primeiro.', href: '/whatsapp', label: 'Ir para WhatsApp' }
@@ -194,6 +251,7 @@ export default function BatchDispatchModal({
       title="Enviar ofertas"
       description={`${productIds.length} oferta(s) selecionada(s).`}
       onClose={onClose}
+      className="max-w-xl"
     >
       {missing ? (
         <div className="space-y-3 text-sm text-muted">
@@ -205,116 +263,190 @@ export default function BatchDispatchModal({
           </Link>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="bd-account">Conta</label>
-              <Select
-                id="bd-account"
-                className="w-full"
-                value={effectiveAccount}
-                onChange={(value) => {
-                  setAccountId(value)
-                  setSelectedGroupIds([])
-                }}
-                options={connected.map((account) => ({
-                  value: account.whatsappAccountId,
-                  label: account.displayName || account.instanceName,
-                }))}
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="bd-template">Template</label>
-              <Select
-                id="bd-template"
-                className="w-full"
-                value={effectiveTemplate}
-                onChange={(value) => setTemplateId(value)}
-                options={activeTemplates.map((template) => ({
-                  value: template.templateId,
-                  label: template.name,
-                }))}
-              />
-            </div>
+            <Select
+              id="bd-account"
+              label="Conta WhatsApp"
+              className="w-full"
+              value={effectiveAccount}
+              onChange={(value) => {
+                setAccountId(value)
+                setSelectedGroupIds([])
+              }}
+              options={connected.map((account) => ({
+                value: account.whatsappAccountId,
+                label: account.displayName || account.instanceName,
+              }))}
+            />
+            <Select
+              id="bd-template"
+              label="Modelo da mensagem"
+              className="w-full"
+              value={effectiveTemplate}
+              onChange={(value) => setTemplateId(value)}
+              options={activeTemplates.map((template) => ({
+                value: template.templateId,
+                label: template.name,
+              }))}
+            />
           </div>
 
-          <div className="rounded-lg border border-line p-4">
-            <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
-              <CalendarClock className="size-4 text-primary" aria-hidden />
-              Quando enviar
-            </h3>
-            <div role="radiogroup" aria-label="Quando enviar" className="mt-2 grid gap-2 sm:grid-cols-3">
+          <div>
+            <h3 className="text-sm font-semibold text-ink">Grupos de destino</h3>
+            <div role="radiogroup" aria-label="Grupos de destino" className="mt-2 grid grid-cols-2 gap-2">
               {(
                 [
-                  { value: 'now', label: 'Agora', icon: Zap },
-                  { value: 'scheduled', label: 'Horário marcado', icon: Send },
-                  { value: 'random', label: 'Aleatório', icon: Shuffle },
+                  { value: 'all', label: 'Todos os grupos ativos' },
+                  { value: 'selected', label: 'Escolher grupos' },
                 ] as const
-              ).map((option) => {
+              ).map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === option.value}
+                  onClick={() => setMode(option.value)}
+                  className={`flex min-h-11 items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-sm font-medium leading-tight transition-colors ${
+                    mode === option.value
+                      ? 'border-primary bg-primary/5 text-ink'
+                      : 'border-line text-muted hover:bg-hover'
+                  }`}
+                >
+                  <span
+                    className={`flex size-4 shrink-0 items-center justify-center rounded-full border ${
+                      mode === option.value ? 'border-primary' : 'border-line-strong'
+                    }`}
+                  >
+                    {mode === option.value ? <span className="size-2 rounded-full bg-primary" /> : null}
+                  </span>
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-muted">
+              {mode === 'all'
+                ? 'Envia para todos os grupos com Enviar Ofertas ativo'
+                : `${selectedGroupIds.length} grupo(s) selecionado(s)`}
+            </p>
+
+            {mode === 'selected' ? (
+              <div className="mt-2 max-h-48 overflow-y-auto rounded-lg border border-line divide-y divide-line">
+                {activeGroups.length === 0 ? (
+                  <p className="px-3 py-2 text-xs text-muted">Nenhum grupo ativo com "Enviar Ofertas".</p>
+                ) : (
+                  activeGroups.map((group) => {
+                    const checked = selectedGroupIds.includes(group.groupId)
+                    return (
+                      <button
+                        key={group.groupId}
+                        type="button"
+                        role="checkbox"
+                        aria-checked={checked}
+                        onClick={() => toggleGroup(group.groupId)}
+                        className="flex min-h-11 w-full items-center gap-3 px-3 text-left transition-colors hover:bg-hover"
+                      >
+                        <span
+                          className={`flex size-[18px] shrink-0 items-center justify-center rounded-full border ${
+                            checked ? 'border-primary bg-primary' : 'border-line-strong'
+                          }`}
+                        >
+                          {checked ? <Check className="size-3 text-white" aria-hidden /> : null}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-sm text-ink">{group.name}</span>
+                        <span className="shrink-0 text-xs text-muted">{group.participantCount} membros</span>
+                      </button>
+                    )
+                  })
+                )}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-line px-3 py-2.5">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <AtSign className="size-4 text-primary" aria-hidden />
+                <span className="text-sm font-medium text-ink">Mencionar todos</span>
+              </div>
+              <p className="mt-0.5 text-xs text-muted">Marca todos os membros do grupo na mensagem</p>
+            </div>
+            <Toggle checked={mentionAll} onChange={setMentionAll} label="Mencionar todos os membros" />
+          </div>
+
+          <div>
+            <h3 className="text-sm font-semibold text-ink">Quando enviar</h3>
+            <div role="radiogroup" aria-label="Quando enviar" className="mt-2 grid grid-cols-3 gap-1 rounded-lg bg-canvas p-1">
+              {WHEN_OPTIONS.map((option) => {
                 const Icon = option.icon
                 return (
-                  <label
+                  <button
                     key={option.value}
-                    className={`flex cursor-pointer items-center gap-2 rounded-lg border p-2.5 text-sm ${when === option.value ? 'border-primary bg-primary/5' : 'border-line'}`}
+                    type="button"
+                    role="radio"
+                    aria-checked={when === option.value}
+                    onClick={() => setWhen(option.value)}
+                    className={`flex h-10 items-center justify-center gap-1.5 rounded-md text-sm transition-colors ${
+                      when === option.value
+                        ? 'bg-surface font-semibold text-ink shadow-sm'
+                        : 'text-muted hover:text-ink'
+                    }`}
                   >
-                    <input type="radio" name="bd-when" checked={when === option.value} onChange={() => setWhen(option.value)} />
-                    <Icon className="size-4 text-primary" aria-hidden />
+                    <Icon className="size-4" aria-hidden />
                     {option.label}
-                  </label>
+                  </button>
                 )
               })}
             </div>
 
             {when === 'scheduled' ? (
-              <div className="mt-3">
-                <DateTimeField
-                  value={scheduleAt}
-                  min={minDateTime}
-                  onChange={(event) => setScheduleAt(event.target.value)}
-                  aria-label="Data e hora do envio"
-                  hint="Horário de Brasília (GMT-3)"
+              <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_140px]">
+                <DatePicker
+                  aria-label="Dia do envio"
+                  value={scheduleDay}
+                  min={todayKey}
+                  onChange={setScheduleDay}
                 />
+                <div className="relative">
+                  <Clock className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                  <input
+                    type="time"
+                    aria-label="Hora do envio"
+                    value={scheduleTime}
+                    onChange={(event) => setScheduleTime(event.target.value)}
+                    className="h-11 w-full rounded-lg border border-line-strong bg-surface pl-9 pr-3 text-sm text-ink [color-scheme:light] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:[color-scheme:dark]"
+                  />
+                </div>
               </div>
             ) : null}
 
             {when === 'random' ? (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <div className="w-full sm:w-44">
-                  <DateTimeField
-                    type="date"
-                    aria-label="Dia do envio"
-                    value={effectiveDayKey}
-                    min={minDayKey}
-                    max={maxDayKey}
-                    onChange={(event) => setDayKey(event.target.value)}
+              <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+                <DatePicker
+                  aria-label="Dia do envio"
+                  value={effectiveDayKey}
+                  min={minDayKey}
+                  max={maxDayKey}
+                  onChange={setDayKey}
+                />
+                <div className="grid grid-cols-2 gap-2 sm:contents">
+                  <TimeInput
+                    label="De"
+                    ariaLabel="Horário inicial"
+                    value={windowFrom}
+                    onChange={setWindowFrom}
                   />
-                </div>
-                <div className="flex items-center gap-2 sm:ml-auto">
-                  <label className="flex items-center gap-1.5 text-sm text-muted" htmlFor="bd-window-from">
-                    De
-                    <input
-                      id="bd-window-from"
-                      type="time"
-                      value={windowFrom}
-                      onChange={(event) => setWindowFrom(event.target.value)}
-                      className="h-11 rounded-lg border border-line-strong bg-surface px-2 text-sm text-ink focus:border-primary focus:outline-none"
-                    />
-                  </label>
-                  <label className="flex items-center gap-1.5 text-sm text-muted" htmlFor="bd-window-to">
-                    Até
-                    <input
-                      id="bd-window-to"
-                      type="time"
-                      value={windowTo}
-                      onChange={(event) => setWindowTo(event.target.value)}
-                      className="h-11 rounded-lg border border-line-strong bg-surface px-2 text-sm text-ink focus:border-primary focus:outline-none"
-                    />
-                  </label>
+                  <TimeInput
+                    label="Até"
+                    ariaLabel="Horário final"
+                    value={windowTo}
+                    onChange={setWindowTo}
+                  />
                 </div>
               </div>
             ) : null}
 
-            <p className="mt-2 flex items-start gap-2 text-[11px] text-muted">
+            <p className="mt-2 flex items-start gap-2 text-xs text-muted">
               <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               {when === 'now'
                 ? 'As ofertas serão disparadas imediatamente.'
@@ -325,7 +457,7 @@ export default function BatchDispatchModal({
           </div>
 
           {preview && previewEnabled && preview.times.length > 0 ? (
-            <div className="rounded-lg bg-hover/60 px-3 py-2 text-[11px] text-muted">
+            <div className="rounded-lg bg-hover/60 px-3 py-2 text-xs text-muted">
               <span className="font-semibold text-ink">Horários previstos ({preview.times.length}):</span>{' '}
               {(() => {
                 const unique = [...new Set(preview.times.map((time) => formatTimeInSp(time.scheduledAt)))]
@@ -338,73 +470,56 @@ export default function BatchDispatchModal({
             </div>
           ) : null}
 
-          <div className="rounded-lg border border-line p-4">
-            <h3 className="text-sm font-bold text-ink">Enviar para</h3>
-            <div role="radiogroup" aria-label="Enviar para" className="mt-2 grid gap-2 sm:grid-cols-2">
-              <label className={`flex cursor-pointer items-center gap-2 rounded-lg border p-2.5 text-sm ${mode === 'all' ? 'border-primary bg-primary/5' : 'border-line'}`}>
-                <input type="radio" name="bd-target" checked={mode === 'all'} onChange={() => setMode('all')} />
-                Todos os grupos ativos
-              </label>
-              <label className={`flex cursor-pointer items-center gap-2 rounded-lg border p-2.5 text-sm ${mode === 'selected' ? 'border-primary bg-primary/5' : 'border-line'}`}>
-                <input type="radio" name="bd-target" checked={mode === 'selected'} onChange={() => setMode('selected')} />
-                Escolher grupos
-              </label>
+          {overLimit || invalidWindow || missingSchedule || pastSchedule || missingDay ? (
+            <div className="space-y-2">
+              {overLimit ? (
+                <p aria-live="polite" className="rounded-lg bg-warning/10 px-3 py-2 text-[11px] font-medium text-warning">
+                  Você selecionou {selectedGroupIds.length} grupos, mas seu plano envia até {sendingLimit}. Reduza a seleção.
+                </p>
+              ) : null}
+              {invalidWindow ? (
+                <p aria-live="polite" className="rounded-lg bg-warning/10 px-3 py-2 text-[11px] font-medium text-warning">
+                  O horário "De" precisa ser antes do "Até".
+                </p>
+              ) : null}
+              {missingSchedule ? (
+                <p aria-live="polite" className="rounded-lg bg-warning/10 px-3 py-2 text-[11px] font-medium text-warning">
+                  Escolha a data e a hora do envio marcado.
+                </p>
+              ) : null}
+              {pastSchedule ? (
+                <p aria-live="polite" className="rounded-lg bg-warning/10 px-3 py-2 text-[11px] font-medium text-warning">
+                  Escolha um horário no futuro.
+                </p>
+              ) : null}
+              {missingDay ? (
+                <p aria-live="polite" className="rounded-lg bg-warning/10 px-3 py-2 text-[11px] font-medium text-warning">
+                  Escolha o dia do envio aleatório.
+                </p>
+              ) : null}
             </div>
-            {mode === 'selected' ? (
-              <div role="group" aria-label="Grupos" className="mt-2 max-h-40 space-y-1 overflow-y-auto pr-1">
-                {activeGroups.length === 0 ? (
-                  <p className="text-xs text-muted">Nenhum grupo ativo com "Enviar Ofertas".</p>
-                ) : (
-                  activeGroups.map((group) => (
-                    <label key={group.groupId} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink hover:bg-hover">
-                      <input
-                        type="checkbox"
-                        checked={selectedGroupIds.includes(group.groupId)}
-                        onChange={() =>
-                          setSelectedGroupIds((current) =>
-                            current.includes(group.groupId) ? current.filter((id) => id !== group.groupId) : [...current, group.groupId],
-                          )
-                        }
-                      />
-                      <span className="min-w-0 flex-1 truncate">{group.name}</span>
-                    </label>
-                  ))
-                )}
-              </div>
-            ) : null}
-          </div>
-
-          {overLimit ? (
-            <p aria-live="polite" className="rounded-lg bg-warning/10 px-3 py-2 text-[11px] font-medium text-warning">
-              Você selecionou {selectedGroupIds.length} grupos, mas seu plano envia até {sendingLimit}. Reduza a seleção.
-            </p>
-          ) : null}
-          {invalidWindow ? (
-            <p aria-live="polite" className="rounded-lg bg-warning/10 px-3 py-2 text-[11px] font-medium text-warning">
-              O horário "De" precisa ser antes do "Até".
-            </p>
-          ) : null}
-          {missingSchedule ? (
-            <p aria-live="polite" className="rounded-lg bg-warning/10 px-3 py-2 text-[11px] font-medium text-warning">
-              Escolha a data e a hora do envio marcado.
-            </p>
-          ) : null}
-          {missingDay ? (
-            <p aria-live="polite" className="rounded-lg bg-warning/10 px-3 py-2 text-[11px] font-medium text-warning">
-              Escolha o dia do envio aleatório.
-            </p>
           ) : null}
 
-          <p className="text-right text-xs text-muted">
-            {productIds.length} oferta(s) → {mode === 'all' ? 'todos os grupos ativos' : `${selectedGroupIds.length} grupo(s)`}
-          </p>
-
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-            <Button loading={dispatch.isPending} disabled={blocked} onClick={() => dispatch.mutate()}>
-              <Send className="size-4" aria-hidden />
-              {when === 'now' ? 'Enviar agora' : 'Agendar'}
-            </Button>
+          <div className="flex flex-col-reverse gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-muted">
+              {productIds.length} oferta(s) →{' '}
+              {mode === 'all' ? 'todos os grupos ativos' : `${selectedGroupIds.length} grupo(s)`}
+              {mentionAll ? ' · mencionando todos' : ''}
+            </p>
+            <div className="flex gap-2">
+              <Button variant="ghost" className="flex-1 sm:flex-none" onClick={onClose}>
+                Cancelar
+              </Button>
+              <Button
+                className="flex-1 sm:flex-none"
+                loading={dispatch.isPending}
+                disabled={blocked}
+                onClick={() => dispatch.mutate()}
+              >
+                <Send className="size-4" aria-hidden />
+                {when === 'now' ? 'Enviar agora' : when === 'scheduled' ? 'Agendar envio' : 'Agendar aleatório'}
+              </Button>
+            </div>
           </div>
         </div>
       )}

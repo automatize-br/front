@@ -55,6 +55,7 @@ export default function AutoOffersPage() {
   const [repeatDays, setRepeatDays] = useState(7)
   const [accountId, setAccountId] = useState('')
   const [groupIds, setGroupIds] = useState<string[]>([])
+  const [mentionAll, setMentionAll] = useState(false)
   const [templateId, setTemplateId] = useState('')
   const [windowStart, setWindowStart] = useState('08:00')
   const [windowEnd, setWindowEnd] = useState('22:00')
@@ -160,6 +161,7 @@ export default function AutoOffersPage() {
         repeatDays,
         whatsappAccountId: effectiveAccount,
         groupIds,
+        mentionAll,
         ...(templateId ? { templateId } : {}),
         schedule: {
           startDate: startDate ? new Date(`${startDate}T00:00:00Z`).toISOString() : null,
@@ -179,6 +181,7 @@ export default function AutoOffersPage() {
       setDays([...AUTO_OFFER_WEEKDAYS])
       setMarketplaces([])
       setGroupIds([])
+      setMentionAll(false)
       setStartDate('')
       setEndDate('')
       setStep(1)
@@ -365,6 +368,8 @@ export default function AutoOffersPage() {
                 groups={accountGroups}
                 groupIds={groupIds}
                 onGroupIds={setGroupIds}
+                mentionAll={mentionAll}
+                onMentionAll={setMentionAll}
                 sendingLimit={sendingLimit}
                 name={name}
                 marketplaces={marketplaces}

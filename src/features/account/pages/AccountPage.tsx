@@ -3,19 +3,7 @@ import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import {
-  ArrowLeft,
-  Briefcase,
-  Building2,
-  KeyRound,
-  LockKeyhole,
-  Mail,
-  MapPin,
-  Phone,
-  Save,
-  Trash2,
-  User,
-} from 'lucide-react'
+import { ArrowLeft, KeyRound, LockKeyhole, Mail, Phone, Save, Trash2, User } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import PlanSummaryCard from '../components/PlanSummaryCard.tsx'
@@ -25,22 +13,14 @@ import { authenticationApi } from '../../../services/authenticationApi.ts'
 import { userApi } from '../../../services/userApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
-import { formatCpfCnpj, maskCep, maskPhone } from '../../../utils/format.ts'
+import { maskPhone } from '../../../utils/format.ts'
 import type { IUser } from '../../../types/user.ts'
 
 // ============================================================================
-// Meu Perfil — referência FRONT/docs/000.png (4 cards com salvamento por
-// seção): Dados do Usuário · Dados da Empresa · Endereço · Segurança.
-// Regras da API: CPF é set-once (bloqueado após definido) e email é imutável.
+// Meu Perfil — referência FRONT/docs/000.png (2 seções com salvamento por
+// seção): Dados de acesso (e-mail e telefone da compra) · Segurança (senha e
+// exclusão da conta). Regra da API: o e-mail é imutável.
 // ============================================================================
-
-interface ViaCepResult {
-  erro?: boolean
-  logradouro?: string
-  bairro?: string
-  localidade?: string
-  uf?: string
-}
 
 export default function AccountPage() {
   const { data: me, isLoading } = useQuery({
@@ -78,23 +58,8 @@ function ProfileForms({ me }: { me: IUser }) {
   const setUser = useAuthenticationStore((state) => state.setUser)
   const logout = useAuthenticationStore((state) => state.logout)
 
-  // --- Dados do usuário ---
-  const [name, setName] = useState(me.name)
-  const [lastName, setLastName] = useState(me.lastName)
+  // --- Dados de acesso ---
   const [phone, setPhone] = useState(me.phone ?? '')
-  const [cpfCnpj, setCpfCnpj] = useState(me.cpfCnpj ?? '')
-
-  // --- Empresa ---
-  const [companyName, setCompanyName] = useState(me.company?.name ?? '')
-  const [companyCnpj, setCompanyCnpj] = useState(me.company?.cnpj ?? '')
-
-  // --- Endereço ---
-  const [cep, setCep] = useState(me.address?.cep ?? '')
-  const [street, setStreet] = useState(me.address?.street ?? '')
-  const [number, setNumber] = useState(me.address?.number ?? '')
-  const [district, setDistrict] = useState(me.address?.district ?? '')
-  const [city, setCity] = useState(me.address?.city ?? '')
-  const [state, setState] = useState(me.address?.state ?? '')
 
   // --- Segurança ---
   const [currentPassword, setCurrentPassword] = useState('')
@@ -107,38 +72,12 @@ function ProfileForms({ me }: { me: IUser }) {
     void queryClient.invalidateQueries({ queryKey: ['plan-limits'] })
   }
 
-  const savePersonal = useMutation({
-    mutationFn: () =>
-      userApi.updateMe({
-        name,
-        lastName,
-        phone,
-        ...(!me.cpfCnpj && cpfCnpj ? { cpfCnpj } : {}),
-      }),
+  const savePhone = useMutation({
+    mutationFn: () => userApi.updateMe({ phone }),
     onSuccess: (user) => {
       setUser(user)
       invalidateMe()
-      toast.success('Dados pessoais salvos!')
-    },
-    onError: (error) => toast.error(toApiError(error).message),
-  })
-
-  const saveCompany = useMutation({
-    mutationFn: () => userApi.updateMe({ company: { name: companyName, cnpj: companyCnpj } }),
-    onSuccess: (user) => {
-      setUser(user)
-      invalidateMe()
-      toast.success('Dados da empresa salvos!')
-    },
-    onError: (error) => toast.error(toApiError(error).message),
-  })
-
-  const saveAddress = useMutation({
-    mutationFn: () => userApi.updateMe({ address: { cep, street, number, district, city, state } }),
-    onSuccess: (user) => {
-      setUser(user)
-      invalidateMe()
-      toast.success('Endereço salvo!')
+      toast.success('Telefone salvo!')
     },
     onError: (error) => toast.error(toApiError(error).message),
   })
@@ -166,26 +105,6 @@ function ProfileForms({ me }: { me: IUser }) {
     onError: (error) => toast.error(toApiError(error).message),
   })
 
-  async function handleCepBlur() {
-    const digits = cep.replace(/\D/g, '')
-    if (digits.length !== 8) return
-    try {
-      const response = await fetch(`https://viacep.com.br/ws/${digits}/json/`)
-      const data = (await response.json()) as ViaCepResult
-      if (data.erro) {
-        toast.error('CEP não encontrado')
-        return
-      }
-      if (data.logradouro) setStreet(data.logradouro)
-      if (data.bairro) setDistrict(data.bairro)
-      if (data.localidade) setCity(data.localidade)
-      if (data.uf) setState(data.uf)
-      toast.success('Endereço preenchido pelo CEP')
-    } catch {
-      toast.error('Não foi possível consultar o CEP')
-    }
-  }
-
   function handleSubmitPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (newPassword !== confirmPassword) {
@@ -195,46 +114,27 @@ function ProfileForms({ me }: { me: IUser }) {
     savePassword.mutate()
   }
 
-  const cpfLocked = Boolean(me.cpfCnpj)
-
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-ink">Meu Perfil</h1>
-        <p className="mt-1 text-sm text-muted">Gerencie suas informações pessoais e da sua empresa.</p>
+        <p className="mt-1 text-sm text-muted">Gerencie seus dados de acesso e sua senha.</p>
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        {/* Dados do Usuário */}
+        {/* Dados de acesso */}
         <Card className="p-6">
           <div className="mb-4 flex items-center gap-2.5">
             <span className="flex size-9 items-center justify-center rounded-lg bg-info text-primary">
               <User className="size-4.5" aria-hidden />
             </span>
             <div>
-              <h2 className="text-sm font-bold text-ink">Dados do Usuário</h2>
-              <p className="text-xs text-muted">Suas informações pessoais</p>
+              <h2 className="text-sm font-bold text-ink">Dados de acesso</h2>
+              <p className="text-xs text-muted">E-mail e telefone da sua compra</p>
             </div>
           </div>
 
           <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <InputField label="Nome" value={name} onChange={(event) => setName(event.target.value)} />
-              <InputField
-                label="Sobrenome"
-                value={lastName}
-                onChange={(event) => setLastName(event.target.value)}
-              />
-            </div>
-            <InputField
-              label="CPF"
-              value={cpfCnpj}
-              onChange={(event) => setCpfCnpj(formatCpfCnpj(event.target.value))}
-              disabled={cpfLocked}
-              readOnly={cpfLocked}
-              hint={cpfLocked ? 'Não é possível alterar o CPF' : 'Pode ser definido apenas uma vez'}
-              className={cpfLocked ? 'cursor-not-allowed bg-canvas text-muted' : ''}
-            />
             <InputField
               label="E-mail"
               type="email"
@@ -252,100 +152,15 @@ function ProfileForms({ me }: { me: IUser }) {
               value={phone}
               onChange={(event) => setPhone(maskPhone(event.target.value))}
             />
-            <Button fullWidth loading={savePersonal.isPending} onClick={() => savePersonal.mutate()}>
-              {!savePersonal.isPending && <Save className="size-4" aria-hidden />}
-              Salvar Alterações
+            <Button fullWidth loading={savePhone.isPending} onClick={() => savePhone.mutate()}>
+              {!savePhone.isPending && <Save className="size-4" aria-hidden />}
+              Salvar telefone
             </Button>
           </div>
         </Card>
 
-        <div className="space-y-6">
-          {/* Dados da Empresa */}
-          <Card className="p-6">
-            <div className="mb-4 flex items-center gap-2.5">
-              <span className="flex size-9 items-center justify-center rounded-lg bg-info text-primary">
-                <Briefcase className="size-4.5" aria-hidden />
-              </span>
-              <div>
-                <h2 className="text-sm font-bold text-ink">Dados da Empresa</h2>
-                <p className="text-xs text-muted">Informações do seu negócio</p>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <InputField
-                label="Nome da Empresa"
-                icon={<Building2 className="size-4" aria-hidden />}
-                value={companyName}
-                onChange={(event) => setCompanyName(event.target.value)}
-              />
-              <InputField
-                label="CNPJ"
-                value={companyCnpj}
-                onChange={(event) => setCompanyCnpj(formatCpfCnpj(event.target.value))}
-                placeholder="00.000.000/0000-00"
-              />
-              <Button fullWidth loading={saveCompany.isPending} onClick={() => saveCompany.mutate()}>
-                {!saveCompany.isPending && <Save className="size-4" aria-hidden />}
-                Salvar Alterações
-              </Button>
-            </div>
-          </Card>
-
-          {/* Endereço */}
-          <Card className="p-6">
-            <div className="mb-4 flex items-center gap-2.5">
-              <span className="flex size-9 items-center justify-center rounded-lg bg-info text-primary">
-                <MapPin className="size-4.5" aria-hidden />
-              </span>
-              <div>
-                <h2 className="text-sm font-bold text-ink">Endereço</h2>
-                <p className="text-xs text-muted">Endereço de cobrança da empresa</p>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
-                <InputField
-                  label="CEP"
-                  value={cep}
-                  onChange={(event) => setCep(maskCep(event.target.value))}
-                  onBlur={() => void handleCepBlur()}
-                  placeholder="00000-000"
-                />
-                <InputField
-                  label="Endereço"
-                  value={street}
-                  onChange={(event) => setStreet(event.target.value)}
-                  placeholder="Rua / Avenida"
-                />
-              </div>
-              <div className="grid gap-4 sm:grid-cols-[100px_1fr]">
-                <InputField label="Número" value={number} onChange={(event) => setNumber(event.target.value)} />
-                <InputField
-                  label="Bairro"
-                  value={district}
-                  onChange={(event) => setDistrict(event.target.value)}
-                />
-              </div>
-              <div className="grid gap-4 sm:grid-cols-[1fr_80px]">
-                <InputField label="Cidade" value={city} onChange={(event) => setCity(event.target.value)} />
-                <InputField
-                  label="UF"
-                  value={state}
-                  onChange={(event) => setState(event.target.value.toUpperCase().slice(0, 2))}
-                />
-              </div>
-              <Button fullWidth loading={saveAddress.isPending} onClick={() => saveAddress.mutate()}>
-                {!saveAddress.isPending && <Save className="size-4" aria-hidden />}
-                Salvar Alterações
-              </Button>
-            </div>
-          </Card>
-        </div>
-
         {/* Segurança */}
-        <Card className="p-6 lg:col-span-2">
+        <Card className="p-6">
           <div className="mb-4 flex items-center gap-2.5">
             <span className="flex size-9 items-center justify-center rounded-lg bg-danger/10 text-danger">
               <LockKeyhole className="size-4.5" aria-hidden />
@@ -357,35 +172,33 @@ function ProfileForms({ me }: { me: IUser }) {
           </div>
 
           <form onSubmit={handleSubmitPassword} className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-3">
-              <InputField
-                label="Senha Atual"
-                showPasswordToggle
-                autoComplete="current-password"
-                icon={<KeyRound className="size-4" aria-hidden />}
-                value={currentPassword}
-                onChange={(event) => setCurrentPassword(event.target.value)}
-                required
-              />
-              <InputField
-                label="Nova Senha"
-                showPasswordToggle
-                autoComplete="new-password"
-                value={newPassword}
-                onChange={(event) => setNewPassword(event.target.value)}
-                required
-                minLength={6}
-              />
-              <InputField
-                label="Confirmar Nova Senha"
-                showPasswordToggle
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                required
-                minLength={6}
-              />
-            </div>
+            <InputField
+              label="Senha Atual"
+              showPasswordToggle
+              autoComplete="current-password"
+              icon={<KeyRound className="size-4" aria-hidden />}
+              value={currentPassword}
+              onChange={(event) => setCurrentPassword(event.target.value)}
+              required
+            />
+            <InputField
+              label="Nova Senha"
+              showPasswordToggle
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              required
+              minLength={6}
+            />
+            <InputField
+              label="Confirmar Nova Senha"
+              showPasswordToggle
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              required
+              minLength={6}
+            />
             <Button type="submit" variant="danger" loading={savePassword.isPending}>
               Alterar Senha
             </Button>

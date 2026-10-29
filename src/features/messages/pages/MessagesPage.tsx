@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { safeImageUrl } from '../../../utils/urlSafety.ts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { CalendarClock, Eye, Maximize2, Send, Zap } from 'lucide-react'
+import { AtSign, CalendarClock, Eye, Maximize2, Send, Zap } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import Badge from '../../../components/ui/Badge.tsx'
@@ -94,6 +94,7 @@ export default function MessagesPage() {
   const [previewOpen, setPreviewOpen] = useState(false)
   const [scheduleAt, setScheduleAt] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [mentionAll, setMentionAll] = useState(false)
 
   const { data: accounts } = useQuery({ queryKey: ['whatsapp-accounts'], queryFn: whatsappApi.listAccounts })
   const connectedAccounts = useMemo(
@@ -169,6 +170,7 @@ export default function MessagesPage() {
     const base = {
       whatsappAccountId: accountId,
       ...(onlyActiveGroups ? { toAllActiveGroups: true } : { groupIds: effectiveGroupIds }),
+      ...(mentionAll ? { mentionAll: true } : {}),
     }
     return mode === 'template'
       ? { ...base, templateId, productId, ...(customFields.length > 0 ? { customValues: scopedCustomValues } : {}) }
@@ -207,6 +209,7 @@ export default function MessagesPage() {
     setScheduleAt('')
     setSelectedGroups([])
     setCustomValues({})
+    setMentionAll(false)
   }
 
   function validate(): string | null {
@@ -325,6 +328,17 @@ export default function MessagesPage() {
                   ))}
                 </ul>
               )}
+
+              <div className="mt-3 flex min-h-11 items-center justify-between gap-3 border-t border-line pt-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <AtSign className="size-4 text-primary" aria-hidden />
+                    <span className="text-sm font-medium text-ink">Mencionar todos</span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted">Marca todos os membros do grupo na mensagem</p>
+                </div>
+                <Toggle checked={mentionAll} onChange={setMentionAll} label="Mencionar todos os membros" />
+              </div>
             </Card>
           )}
 

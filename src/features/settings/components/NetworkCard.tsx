@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Info, Link2, Settings, Trash2 } from 'lucide-react'
+import { AlertTriangle, Info, Link2, Plus, Settings, Trash2 } from 'lucide-react'
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
@@ -16,7 +16,7 @@ import type { AffiliateNetwork, IMarketplaceNetworkView, MarketplaceAccountStatu
 const STATUS_BADGES: Record<MarketplaceAccountStatus, { label: string; variant: 'success' | 'danger' | 'warning' | 'neutral' }> = {
   CONNECTED: { label: 'Conectada', variant: 'success' },
   DISCONNECTED: { label: 'Desconectada', variant: 'neutral' },
-  ERROR: { label: 'Erro', variant: 'danger' },
+  ERROR: { label: 'Erro na conexão', variant: 'warning' },
   EXPIRED: { label: 'Expirada', variant: 'warning' },
 }
 const NOT_CONNECTED = { label: 'Não conectada', variant: 'neutral' as const }
@@ -83,26 +83,45 @@ export default function NetworkCard({ network, description, account }: NetworkCa
     onError: (error) => toast.error(toApiError(error).message),
   })
 
+  const action = !account ? (
+    <Button variant="primary" className="h-9 px-3.5 text-[13px]" onClick={openModal}>
+      <Plus className="size-4" aria-hidden />
+      Conectar
+    </Button>
+  ) : account.status === 'CONNECTED' ? (
+    <Button variant="outline" className="h-9 px-3.5 text-[13px]" onClick={openModal}>
+      <Settings className="size-4" aria-hidden />
+      Configurar
+    </Button>
+  ) : (
+    <Button
+      variant="outline"
+      className="h-9 px-3.5 text-[13px] border-warning/60 text-warning hover:bg-warning/10"
+      onClick={openModal}
+    >
+      <AlertTriangle className="size-4" aria-hidden />
+      Corrigir conexão
+    </Button>
+  )
+
   return (
-    <Card className="flex flex-col gap-4 p-4">
-      <div className="flex items-start gap-4">
-        <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl border border-line bg-surface text-primary">
-          <Link2 className="size-6" aria-hidden />
+    <Card className="relative flex min-w-0 flex-col gap-3 p-4">
+      <div className="flex items-start gap-3">
+        <span className="grid size-12 shrink-0 place-items-center rounded-xl border border-line bg-surface text-primary">
+          <Link2 className="size-5" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <h3 className="min-w-0 flex-1 truncate text-base font-bold text-ink">Rede {label}</h3>
-            <Badge variant={status.variant}>{status.label}</Badge>
-          </div>
-          <p className="mt-1 text-sm text-muted">{description}</p>
+          <h3 className="truncate text-[15px] font-bold text-ink">Rede {label}</h3>
+          <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted">{description}</p>
         </div>
       </div>
 
-      <div className="mt-auto">
-        <Button variant={account ? 'outline' : 'primary'} fullWidth onClick={openModal}>
-          <Settings className="size-4" aria-hidden />
-          {account ? 'Configurar rede' : 'Conectar rede'}
-        </Button>
+      <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-3">
+        <Badge variant={status.variant} className="shrink-0 whitespace-nowrap">
+          <span className="size-1.5 rounded-full bg-current" aria-hidden />
+          {status.label}
+        </Badge>
+        {action}
       </div>
 
       <Modal
@@ -111,8 +130,8 @@ export default function NetworkCard({ network, description, account }: NetworkCa
         description="A credencial da rede vale para todas as lojas dela."
         onClose={() => setOpen(false)}
       >
-        <div className="space-y-4">
-          <div className="flex items-start gap-2 rounded-lg bg-info px-3.5 py-2.5 text-xs text-ink">
+        <div className="space-y-5">
+          <div className="flex items-start gap-2 rounded-lg bg-info px-3 py-2 text-xs leading-relaxed text-ink">
             <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
             <p>
               Informe o seu <strong>Publisher ID</strong> da {label} uma única vez. Todas as lojas {label} usam esta
@@ -120,77 +139,95 @@ export default function NetworkCard({ network, description, account }: NetworkCa
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <label htmlFor="network-publisher" className="text-sm font-medium text-ink">
-              Publisher ID (awinaffid)
-            </label>
-            <Tooltip label={`Seu Publisher ID da ${label}.`}>
-              <span tabIndex={0} aria-label="Ajuda: Publisher ID" className="text-muted">
-                <Info className="size-3.5" aria-hidden />
-              </span>
-            </Tooltip>
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5">
+              <label htmlFor="network-publisher" className="text-sm font-medium text-ink">
+                Publisher ID (awinaffid)
+              </label>
+              <Tooltip label={`Seu Publisher ID da ${label}.`}>
+                <span tabIndex={0} aria-label="Ajuda: Publisher ID" className="text-muted">
+                  <Info className="size-3.5" aria-hidden />
+                </span>
+              </Tooltip>
+            </div>
+            <InputField
+              id="network-publisher"
+              placeholder="Ex: 1234567"
+              autoComplete="off"
+              value={publisherId}
+              error={attempted && !publisherId.trim() ? 'Informe o Publisher ID' : null}
+              onChange={(event) => setPublisherId(event.target.value)}
+            />
           </div>
-          <InputField
-            id="network-publisher"
-            placeholder="Ex: 1234567"
-            autoComplete="off"
-            value={publisherId}
-            error={attempted && !publisherId.trim() ? 'Informe o Publisher ID' : null}
-            onChange={(event) => setPublisherId(event.target.value)}
-          />
 
-          <div className="flex items-center gap-1.5">
-            <label htmlFor="network-clickref" className="text-sm font-medium text-ink">
-              Sub-ID (clickref)
-            </label>
-            <span className="text-xs italic text-muted">Opcional</span>
-            <Tooltip label="Identifica a origem das vendas (ex.: grupo/campanha).">
-              <span tabIndex={0} aria-label="Ajuda: clickref" className="text-muted">
-                <Info className="size-3.5" aria-hidden />
-              </span>
-            </Tooltip>
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5">
+              <label htmlFor="network-clickref" className="text-sm font-medium text-ink">
+                Sub-ID (clickref)
+              </label>
+              <span className="text-xs italic text-muted">Opcional</span>
+              <Tooltip label="Identifica a origem das vendas (ex.: grupo/campanha).">
+                <span tabIndex={0} aria-label="Ajuda: clickref" className="text-muted">
+                  <Info className="size-3.5" aria-hidden />
+                </span>
+              </Tooltip>
+            </div>
+            <InputField
+              id="network-clickref"
+              placeholder="Ex: grupo-ofertas"
+              autoComplete="off"
+              value={clickref}
+              onChange={(event) => setClickref(event.target.value)}
+            />
           </div>
-          <InputField
-            id="network-clickref"
-            placeholder="Ex: grupo-ofertas"
-            autoComplete="off"
-            value={clickref}
-            onChange={(event) => setClickref(event.target.value)}
-          />
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-          {account &&
-            (!confirmDisconnect ? (
-              <Button variant="outline" className="border-danger text-danger hover:bg-danger/5" onClick={() => setConfirmDisconnect(true)}>
-                Desconectar
-              </Button>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" onClick={() => setConfirmDisconnect(false)}>
-                  Cancelar
+        <div className="sticky -bottom-6 -mx-6 -mb-6 mt-6 border-t border-line bg-surface px-6 py-4">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+            {account ? (
+              !confirmDisconnect ? (
+                <Button
+                  variant="ghost"
+                  className="w-full text-danger hover:bg-danger/5 sm:w-auto"
+                  onClick={() => setConfirmDisconnect(true)}
+                >
+                  Desconectar
                 </Button>
-                <Button variant="danger" loading={disconnect.isPending} onClick={() => disconnect.mutate()}>
-                  <Trash2 className="size-4" aria-hidden />
-                  Confirmar
-                </Button>
-              </div>
-            ))}
+              ) : (
+                <div className="flex gap-2">
+                  <Button variant="ghost" className="w-full sm:w-auto" onClick={() => setConfirmDisconnect(false)}>
+                    Cancelar
+                  </Button>
+                  <Button
+                    variant="danger"
+                    className="w-full sm:w-auto"
+                    loading={disconnect.isPending}
+                    onClick={() => disconnect.mutate()}
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                    Confirmar
+                  </Button>
+                </div>
+              )
+            ) : null}
 
-          <Button
-            className="ml-auto"
-            loading={save.isPending}
-            onClick={() => {
-              if (!publisherId.trim()) {
-                setAttempted(true)
-                toast.error('Informe o Publisher ID.')
-                return
-              }
-              save.mutate()
-            }}
-          >
-            Salvar
-          </Button>
+            <div className="flex flex-col-reverse gap-2 sm:ml-auto sm:flex-row">
+              <Button
+                className="w-full sm:w-auto"
+                loading={save.isPending}
+                onClick={() => {
+                  if (!publisherId.trim()) {
+                    setAttempted(true)
+                    toast.error('Informe o Publisher ID.')
+                    return
+                  }
+                  save.mutate()
+                }}
+              >
+                Salvar
+              </Button>
+            </div>
+          </div>
         </div>
       </Modal>
     </Card>
