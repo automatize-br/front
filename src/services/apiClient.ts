@@ -23,10 +23,17 @@ apiClient.interceptors.request.use((config) => {
 export function toApiError(error: unknown): NormalizedApiError {
   const axiosError = error as AxiosError<ApiFailure>
   const data = axiosError?.response?.data
+  // Sem resposta = conexão caiu no meio (gateway fechou, rede, CORS em página de
+  // erro do proxy). O axios chama isso de "Network Error" — em inglês e sem
+  // contexto. Traduz para algo acionável: a busca pode ter sido concluída no
+  // servidor (fica em cache), então tentar de novo costuma ser instantâneo.
+  const isNetworkFailure = !axiosError?.response && axiosError?.code === 'ERR_NETWORK'
   return {
-    message: data?.message || axiosError?.message || 'Unexpected error',
+    message: isNetworkFailure
+      ? 'A conexão com o servidor caiu durante a busca. Tente novamente — o resultado pode já estar pronto.'
+      : data?.message || axiosError?.message || 'Unexpected error',
     status: axiosError?.response?.status ?? 0,
-    code: data?.code ?? 'UNKNOWN',
+    code: data?.code ?? axiosError?.code ?? 'UNKNOWN',
     ...(data?.emailSent !== undefined ? { emailSent: data.emailSent } : {}),
   }
 }
