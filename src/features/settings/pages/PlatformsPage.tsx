@@ -67,6 +67,8 @@ interface FieldConfig {
   placeholder?: string
   helper?: string
   tip?: string
+  // Link externo de ajuda (ex.: onde gerar a chave da API).
+  helpLink?: { label: string; href: string }
   secret?: boolean
   optional?: boolean
   list?: boolean
@@ -154,7 +156,8 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
         secret: true,
         optional: true,
         helper:
-          'Habilita a busca de ofertas pela API OFICIAL (sem scraping): painel Shopee Afiliados → "Abrir API" → gerar App ID + Senha.',
+          'Habilita a busca de ofertas pela API OFICIAL (sem scraping). Gere em Shopee Afiliados → "Abrir API".',
+        helpLink: { label: 'affiliate.shopee.com.br/open_api', href: 'https://affiliate.shopee.com.br/open_api' },
         tip: 'Não é a senha de login da Shopee. Use o botão "Testar API" para validar antes de salvar. Sem ela, a busca cai na coleta por navegador.',
       },
       {
@@ -779,7 +782,9 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
             }
 
             const inputId = `${baseId}-${field.name}`
-            const lockable = config.linkExtract && !field.optional
+            // App ID é a "API key": sempre editável (vem do link só como sugestão).
+            // Só campos de SEGREDO/derivados ficam travados até "editar manualmente".
+            const lockable = config.linkExtract && !field.optional && field.name !== 'appId'
             const locked = lockable && !unlockedFields[field.name]
             const fromLink = Boolean(extractedFields[field.name])
             return (
@@ -830,6 +835,16 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
                   value={values[field.name] ?? ''}
                   onChange={(event) => setValues((current) => ({ ...current, [field.name]: event.target.value }))}
                 />
+                {field.helpLink && (
+                  <a
+                    href={field.helpLink.href}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="mt-1.5 inline-block text-xs font-medium text-primary hover:underline"
+                  >
+                    Onde encontro? {field.helpLink.label} ↗
+                  </a>
+                )}
               </div>
             )
           })}
@@ -917,7 +932,16 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
                 <p className="mt-1">{apiCheck.error?.message ?? 'Verifique as credenciais e tente novamente.'}</p>
                 {apiCheck.error?.code === 'SEARCH_CREDENTIALS_MISSING' && (
                   <p className="mt-1 text-xs">
-                    Gere o <strong>App ID</strong> e a <strong>Senha da API</strong> em Shopee Afiliados → “Abrir API”.
+                    Gere o <strong>App ID</strong> e a <strong>Senha da API</strong> em{' '}
+                    <a
+                      href="https://affiliate.shopee.com.br/open_api"
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="font-medium underline"
+                    >
+                      affiliate.shopee.com.br/open_api
+                    </a>
+                    .
                   </p>
                 )}
               </>
