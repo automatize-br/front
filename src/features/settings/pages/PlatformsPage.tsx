@@ -46,6 +46,8 @@ import { PLATFORM_LOGOS } from '../platformLogos.ts'
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 import type {
   IMarketplaceAccountView,
+  IMarketplaceApiVerification,
+  IMarketplaceApiVerificationItem,
   IPlatformCatalogEntry,
   Marketplace,
   MarketplaceAccountStatus,
@@ -88,6 +90,8 @@ interface PlatformConfig {
   linkExtract?: boolean
   // Texto do bloco de extração por link (sobrescreve o padrão)
   linkExtractHint?: string
+  // Tem API oficial de busca → mostra "Testar API" (wizard Conectar via API).
+  apiVerify?: boolean
   fields: FieldConfig[]
 }
 
@@ -138,11 +142,21 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
     name: 'Shopee',
     description: 'Configure os dados da sua conta Shopee para integração.',
     linkExtract: true,
+    apiVerify: true,
     icon: ShoppingBag,
     iconClass: 'bg-warning/15 text-warning',
     fields: [
       { name: 'appId', label: 'App ID Shopee', placeholder: 'Insira o App ID', tip: 'Código da sua conta no painel Open API da Shopee.' },
-      { name: 'apiSecret', label: 'Senha API Shopee (opcional)', placeholder: 'Insira a senha da API', secret: true, optional: true, comingSoon: true, tip: 'Só para importar produtos (Open API). Não é a senha de login; a conversão de links não precisa dela.' },
+      {
+        name: 'apiSecret',
+        label: 'Senha API Shopee',
+        placeholder: 'Cole a senha gerada em Afiliados → Abrir API',
+        secret: true,
+        optional: true,
+        helper:
+          'Habilita a busca de ofertas pela API OFICIAL (sem scraping): painel Shopee Afiliados → "Abrir API" → gerar App ID + Senha.',
+        tip: 'Não é a senha de login da Shopee. Use o botão "Testar API" para validar antes de salvar. Sem ela, a busca cai na coleta por navegador.',
+      },
       {
         name: 'subIds',
         label: 'Sub IDs de produtos (Máximo: 5)',
@@ -388,6 +402,8 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
   const [extractedFields, setExtractedFields] = useState<Record<string, boolean>>({})
   // Campos que o usuário destravou para editar manualmente
   const [unlockedFields, setUnlockedFields] = useState<Record<string, boolean>>({})
+  // Resultado do "Testar API" (wizard Conectar via API)
+  const [apiCheck, setApiCheck] = useState<IMarketplaceApiVerification | null>(null)
 
   const initial = useMemo(
     () => ({ values: initialValues(config, account), lists: initialLists(config, account) }),
@@ -470,6 +486,35 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
       invalidate()
       setOpen(false)
       toast.success(`${config.name} salva com sucesso!`)
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
+  // "Testar API": valida as credenciais do formulário (antes de salvar) ou as
+  // salvas, fazendo uma BUSCA REAL na API oficial do programa de afiliados.
+  const verifyApi = useMutation({
+    mutationFn: () => {
+      const payload: Record<string, unknown> = {}
+      for (const field of config.fields) {
+        if (field.list) continue
+        const value = (values[field.name] ?? '').trim()
+        if (value) payload[field.name] = value
+      }
+      if (Object.keys(lists).length > 0) {
+        for (const [name, items] of Object.entries(lists)) {
+          if (items.length > 0) payload[name] = items
+        }
+      }
+      return marketplaceApi.verifyApi(config.marketplace, Object.keys(payload).length > 0 ? payload : undefined)
+    },
+    onSuccess: (result) => {
+      setApiCheck(result)
+      if (result.ok) {
+        const avg = result.avgCommissionRate === null ? 'comissão não informada' : `comissão média ${result.avgCommissionRate}%`
+        toast.success(`API ativa — ${result.offers} oferta(s), ${avg}.`)
+      } else {
+        toast.error(result.error?.message ?? 'A API não respondeu como esperado.')
+      }
     },
     onError: (error) => toast.error(toApiError(error).message),
   })
@@ -809,6 +854,17 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
             ))}
 
           <div className="ml-auto flex items-center gap-2">
+            {config.apiVerify && (
+              <Button
+                variant="outline"
+                loading={verifyApi.isPending}
+                onClick={() => verifyApi.mutate()}
+                title="Faz uma busca real na API oficial com as credenciais do formulário."
+              >
+                <Sparkles className="size-4" aria-hidden />
+                Testar API
+              </Button>
+            )}
             {account && (
               <Button
                 variant="outline"
@@ -828,6 +884,46 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
         </div>
 
         {account && isDirty && <p className="mt-2 text-right text-xs text-muted">Há alterações não salvas — salve antes de verificar.</p>}
+
+        {apiCheck && (
+          <div
+            className={`mt-4 rounded-lg border p-3 text-sm ${
+              apiCheck.ok
+                ? 'border-success/40 bg-success/10 text-success'
+                : 'border-danger/40 bg-danger/10 text-danger'
+            }`}
+          >
+            {apiCheck.ok ? (
+              <>
+                <p className="font-semibold">API ativa</p>
+                <p className="mt-1">
+                  {apiCheck.offers} oferta(s) retornada(s)
+                  {apiCheck.avgCommissionRate === null ? '' : ` · comissão média ${apiCheck.avgCommissionRate}%`}
+                </p>
+                {apiCheck.sample.length > 0 && (
+                  <ul className="mt-2 list-disc pl-5 text-xs opacity-90">
+                    {apiCheck.sample.slice(0, 3).map((item: IMarketplaceApiVerificationItem, index: number) => (
+                      <li key={`${item.title ?? 'oferta'}-${index}`}>
+                        {(item.title ?? 'Sem título').slice(0, 70)}
+                        {item.commissionRate === null ? '' : ` — ${item.commissionRate}%`}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="font-semibold">Não foi possível validar a API</p>
+                <p className="mt-1">{apiCheck.error?.message ?? 'Verifique as credenciais e tente novamente.'}</p>
+                {apiCheck.error?.code === 'SEARCH_CREDENTIALS_MISSING' && (
+                  <p className="mt-1 text-xs">
+                    Gere o <strong>App ID</strong> e a <strong>Senha da API</strong> em Shopee Afiliados → “Abrir API”.
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </Modal>
 
       {capability ? (
