@@ -10,7 +10,6 @@ import Badge from '../../../components/ui/Badge.tsx'
 import Table, { tableCellClass, tableHeadClass, tableRowClass } from '../../../components/ui/Table.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
 import EmptyState from '../../../components/ui/EmptyState.tsx'
-import { adminApi } from '../../../services/adminApi.ts'
 import { whatsappBroadcastApi } from '../../../services/whatsappBroadcastApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import type {
@@ -78,10 +77,11 @@ export default function WhatsAppBroadcastPage() {
     refetchInterval: 15_000,
   })
 
-  const users = useQuery({
-    queryKey: ['admin', 'users-search', userSearch],
-    queryFn: () => adminApi.listUsers({ search: userSearch.trim(), limit: 8 }),
-    enabled: userSearch.trim().length >= 2,
+  // Lista de destinatários (todos os usuários, com status e conexão do WhatsApp).
+  const recipients = useQuery({
+    queryKey: ['admin', 'whatsapp-recipients', userSearch],
+    queryFn: () => whatsappBroadcastApi.recipients({ search: userSearch.trim() || undefined, limit: 200 }),
+    enabled: audience === 'selected',
   })
 
   const detail = useQuery({
@@ -268,13 +268,58 @@ export default function WhatsAppBroadcastPage() {
 
           {audience === 'selected' ? (
             <div className="rounded-lg border border-line bg-surface-2/40 p-3">
-              <InputField
-                label="Buscar usuário"
-                placeholder="nome ou e-mail"
-                icon={<Search className="size-4" aria-hidden />}
-                value={userSearch}
-                onChange={(event) => setUserSearch(event.target.value)}
-              />
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div className="min-w-[240px] flex-1">
+                  <InputField
+                    label="Buscar usuário"
+                    placeholder="nome, e-mail ou telefone"
+                    icon={<Search className="size-4" aria-hidden />}
+                    value={userSearch}
+                    onChange={(event) => setUserSearch(event.target.value)}
+                  />
+                </div>
+                <div className="flex items-center gap-2 pb-1">
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      const eligible = (recipients.data?.items ?? []).filter((item) => item.eligible)
+                      const allSelected = eligible.every((item) =>
+                        selectedUsers.some((selected) => selected.userId === item.userId),
+                      )
+                      if (allSelected) {
+                        setSelectedUsers((current) =>
+                          current.filter((selected) => !eligible.some((item) => item.userId === selected.userId)),
+                        )
+                        return
+                      }
+                      setSelectedUsers((current) => {
+                        const merged = [...current]
+                        for (const item of eligible) {
+                          if (!merged.some((selected) => selected.userId === item.userId)) {
+                            merged.push({ userId: item.userId, name: item.name, email: item.email })
+                          }
+                        }
+                        return merged
+                      })
+                    }}
+                  >
+                    {recipients.isFetching ? 'Carregando…' : 'Selecionar todos os elegíveis'}
+                  </Button>
+                  {selectedUsers.length > 0 && (
+                    <Button variant="ghost" className="text-danger" onClick={() => setSelectedUsers([])}>
+                      Limpar ({selectedUsers.length})
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {recipients.data && !recipients.data.senderReady ? (
+                <p className="mt-2 flex items-center gap-1.5 text-xs text-danger">
+                  <AlertTriangle className="size-3.5" aria-hidden />
+                  Conta remetente da Vupia não configurada/conectada — o comunicado não poderá ser criado.
+                </p>
+              ) : null}
+
               {selectedUsers.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {selectedUsers.map((user) => (
@@ -291,35 +336,67 @@ export default function WhatsAppBroadcastPage() {
                   ))}
                 </div>
               )}
-              {userSearch.trim().length >= 2 && (
-                <ul className="mt-2 max-h-48 overflow-y-auto rounded-lg border border-line bg-surface">
-                  {(users.data?.items ?? []).map((user) => {
-                    const checked = selectedUsers.some((item) => item.userId === user.userId)
-                    return (
-                      <li key={user.userId}>
-                        <button
-                          type="button"
-                          onClick={() => toggleUser({ userId: user.userId, name: user.name, email: user.email })}
-                          className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-surface-2"
-                        >
-                          <span className="min-w-0">
-                            <span className="block truncate font-medium text-ink">
-                              {user.name} {user.lastName}
+
+              <div className="mt-2 max-h-80 overflow-y-auto rounded-lg border border-line bg-surface">
+                {recipients.isLoading ? (
+                  <p className="px-3 py-4 text-sm text-muted">Carregando usuários…</p>
+                ) : (recipients.data?.items.length ?? 0) === 0 ? (
+                  <p className="px-3 py-4 text-sm text-muted">Nenhum usuário encontrado.</p>
+                ) : (
+                  <ul className="divide-y divide-line/60">
+                    {(recipients.data?.items ?? []).map((item) => {
+                      const checked = selectedUsers.some((selected) => selected.userId === item.userId)
+                      const whatsapp =
+                        item.whatsappStatus === 'CONNECTED'
+                          ? { label: 'WhatsApp conectado', variant: 'success' as const }
+                          : item.whatsappStatus === 'DISCONNECTED'
+                            ? { label: 'WhatsApp desconectado', variant: 'warning' as const }
+                            : { label: 'Sem WhatsApp', variant: 'neutral' as const }
+                      return (
+                        <li key={item.userId}>
+                          <label
+                            className={`flex items-start gap-3 px-3 py-2.5 text-sm ${
+                              item.eligible ? 'cursor-pointer hover:bg-surface-2' : 'cursor-not-allowed opacity-70'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              className="mt-1 size-4 accent-[var(--color-primary)]"
+                              checked={checked}
+                              disabled={!item.eligible}
+                              onChange={() =>
+                                toggleUser({ userId: item.userId, name: item.name, email: item.email })
+                              }
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="flex flex-wrap items-center gap-1.5">
+                                <span className="truncate font-medium text-ink">{item.name}</span>
+                                <Badge variant={item.status === 'A' ? 'success' : 'neutral'}>
+                                  {item.status === 'A' ? 'Ativo' : 'Inativo'}
+                                </Badge>
+                                <Badge variant={whatsapp.variant}>{whatsapp.label}</Badge>
+                                {item.phone ? (
+                                  <span className="inline-flex items-center gap-1 text-xs text-muted">
+                                    <Smartphone className="size-3" aria-hidden />
+                                    {item.phone}
+                                  </span>
+                                ) : null}
+                              </span>
+                              <span className="mt-0.5 block truncate text-xs text-muted">{item.email}</span>
+                              {!item.eligible && item.reason ? (
+                                <span className="mt-0.5 block text-xs text-danger">{item.reason}</span>
+                              ) : null}
                             </span>
-                            <span className="block truncate text-xs text-muted">{user.email}</span>
-                          </span>
-                          <span className={`text-xs font-semibold ${checked ? 'text-primary' : 'text-muted'}`}>
-                            {checked ? 'selecionado' : 'selecionar'}
-                          </span>
-                        </button>
-                      </li>
-                    )
-                  })}
-                  {users.data && users.data.items.length === 0 && (
-                    <li className="px-3 py-2 text-sm text-muted">Nenhum usuário encontrado.</li>
-                  )}
-                </ul>
-              )}
+                          </label>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </div>
+              <p className="mt-1.5 text-xs text-muted">
+                {recipients.data?.total ?? 0} usuário(s) no total · só os elegíveis podem ser marcados.
+              </p>
             </div>
           ) : null}
 

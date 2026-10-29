@@ -98,3 +98,25 @@ export interface IWhatsappBroadcastDetail {
   limit: number
   total: number
 }
+
+export interface IWhatsappBroadcastRecipient {
+  userId: string
+  name: string
+  email: string
+  /** 'A' = ativo · 'D' = desativado */
+  status: string
+  /** Já MASCARADO pela API. */
+  phone: string | null
+  whatsappStatus: 'CONNECTED' | 'DISCONNECTED' | 'NONE'
+  eligible: boolean
+  reason: string | null
+}
+
+export interface IWhatsappBroadcastRecipients {
+  items: IWhatsappBroadcastRecipient[]
+  total: number
+  page: number
+  limit: number
+  pages: number
+  senderReady: boolean
+}

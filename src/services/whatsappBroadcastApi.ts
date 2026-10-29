@@ -6,6 +6,7 @@ import type {
   IWhatsappBroadcastDetail,
   IWhatsappBroadcastList,
   IWhatsappBroadcastPreview,
+  IWhatsappBroadcastRecipients,
   WhatsappBroadcastStatus,
 } from '../types/whatsappBroadcast.ts'
 
@@ -23,6 +24,14 @@ export const whatsappBroadcastApi = {
     const response = await apiClient.post<ApiSuccess<IWhatsappBroadcastPreview>>(
       '/admin/whatsapp-broadcasts/preview',
       input,
+    )
+    return response.data.data
+  },
+
+  async recipients(params: { search?: string; page?: number; limit?: number } = {}): Promise<IWhatsappBroadcastRecipients> {
+    const response = await apiClient.get<ApiSuccess<IWhatsappBroadcastRecipients>>(
+      '/admin/whatsapp-broadcasts/recipients',
+      { params },
     )
     return response.data.data
   },
