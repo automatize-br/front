@@ -141,6 +141,26 @@ export interface IMarketplaceAccountView {
   credentials: Record<string, unknown>
 }
 
+// Verificação REAL da API oficial (wizard "Conectar via API").
+export interface IMarketplaceApiVerificationItem {
+  title: string | null
+  price: number | null
+  commissionRate: number | null
+  affiliateUrl: string | null
+  image: string | null
+}
+
+export interface IMarketplaceApiVerification {
+  ok: boolean
+  apiReady: boolean
+  marketplace: Marketplace
+  offers: number
+  avgCommissionRate: number | null
+  sample: IMarketplaceApiVerificationItem[]
+  error?: { code: string; message: string }
+  checkedAt: string
+}
+
 export interface IMarketplaceNetworkView {
   networkAccountId: string
   network: AffiliateNetwork

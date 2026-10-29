@@ -6,6 +6,7 @@ import type {
   IAffiliateLink,
   IAffiliateLinkConversion,
   IMarketplaceAccountView,
+  IMarketplaceApiVerification,
   IMarketplaceNetworkView,
   IPaginated,
   IPlatformCatalogEntry,
@@ -45,6 +46,20 @@ export const marketplaceApi = {
 
   async testAccount(marketplace: Marketplace): Promise<IMarketplaceAccountView> {
     const response = await apiClient.post<ApiSuccess<IMarketplaceAccountView>>(`/platforms/${marketplace}/test`)
+    return response.data.data
+  },
+
+  // Wizard "Conectar via API": teste REAL (busca) das credenciais de API.
+  // Enviar `credentials` valida ANTES de salvar; sem elas usa as salvas.
+  async verifyApi(
+    marketplace: Marketplace,
+    credentials?: Record<string, unknown>,
+  ): Promise<IMarketplaceApiVerification> {
+    const response = await apiClient.post<ApiSuccess<IMarketplaceApiVerification>>(
+      `/platforms/${marketplace}/verify-api`,
+      credentials ?? {},
+      { timeout: 60_000 }, // a busca real pode levar alguns segundos
+    )
     return response.data.data
   },
 
