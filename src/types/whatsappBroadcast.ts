@@ -119,4 +119,6 @@ export interface IWhatsappBroadcastRecipients {
   limit: number
   pages: number
   senderReady: boolean
+  /** Conta remetente da Vupia (null quando não configurada). */
+  sender: { whatsappAccountId: string; instanceName: string; phone: string | null } | null
 }

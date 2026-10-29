@@ -81,7 +81,6 @@ export default function WhatsAppBroadcastPage() {
   const recipients = useQuery({
     queryKey: ['admin', 'whatsapp-recipients', userSearch],
     queryFn: () => whatsappBroadcastApi.recipients({ search: userSearch.trim() || undefined, limit: 200 }),
-    enabled: audience === 'selected',
   })
 
   const detail = useQuery({
@@ -177,6 +176,27 @@ export default function WhatsAppBroadcastPage() {
           Atualizar
         </Button>
       </div>
+
+      {recipients.data ? (
+        recipients.data.senderReady && recipients.data.sender ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface-2/40 px-3 py-2 text-sm">
+            <Smartphone className="size-4 text-muted" aria-hidden />
+            <span className="text-muted">Enviando de:</span>
+            <span className="font-medium text-ink">{recipients.data.sender.instanceName}</span>
+            {recipients.data.sender.phone ? <span className="text-muted">· {recipients.data.sender.phone}</span> : null}
+            <Badge variant="success">conectado</Badge>
+          </div>
+        ) : (
+          <div className="flex items-start gap-2 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>
+              {recipients.data.sender
+                ? `A conta remetente (${recipients.data.sender.instanceName}) está DESCONECTADA — reconecte o WhatsApp antes de enviar.`
+                : 'Nenhuma conta remetente configurada. Defina WHATSAPP_BROADCAST_SENDER_ACCOUNT_ID na API com o whatsappAccountId do número da Vupia.'}
+            </span>
+          </div>
+        )
+      ) : null}
 
       <Card className="p-5">
         <div className="space-y-4">
@@ -312,13 +332,6 @@ export default function WhatsAppBroadcastPage() {
                   )}
                 </div>
               </div>
-
-              {recipients.data && !recipients.data.senderReady ? (
-                <p className="mt-2 flex items-center gap-1.5 text-xs text-danger">
-                  <AlertTriangle className="size-3.5" aria-hidden />
-                  Conta remetente da Vupia não configurada/conectada — o comunicado não poderá ser criado.
-                </p>
-              ) : null}
 
               {selectedUsers.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
