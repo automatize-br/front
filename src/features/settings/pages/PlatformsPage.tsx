@@ -2,27 +2,31 @@ import { useId, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
+  AlertTriangle,
   BadgePercent,
-  CalendarClock,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
   Cpu,
+  Eye,
+  EyeOff,
   Footprints,
   Gift,
   Info,
+  MoreHorizontal,
   Music2,
   Package,
   PlugZap,
   Plus,
+  Search,
+  SearchX,
   Settings,
   ShoppingBag,
   ShoppingCart,
   Shirt,
   Sparkles,
   Store,
-  Tag,
   Trash2,
   Tv,
   X,
@@ -31,9 +35,9 @@ import type { LucideIcon } from 'lucide-react'
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
+import DropdownMenu, { DropdownMenuItem } from '../../../components/ui/DropdownMenu.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
-import Toggle from '../../../components/ui/Toggle.tsx'
 import Tooltip from '../../../components/ui/Tooltip.tsx'
 import NetworkCard from '../components/NetworkCard.tsx'
 import PlatformHelpModal from '../components/PlatformHelpModal.tsx'
@@ -54,10 +58,17 @@ import type {
 
 // ============================================================================
 // Plataformas — grade de cards (referência: FRONTEND-MOCK
-// "platform-integrations.tsx"): logo + status + stats, com a configuração num
+// "platform-integrations.tsx"): logo + nome + status, com a configuração num
 // modal. Segredos nunca são re-exibidos: voltam mascarados (SECRET_MASK) e, se
 // reenviados sem mudança, o servidor preserva o valor.
 // ============================================================================
+
+const AWIN_DESCRIPTION =
+  'Um único Publisher ID para todas as lojas da rede (Casas Bahia, KaBuM!, Centauro e outras).'
+
+function normalizeSearch(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
 
 interface FieldConfig {
   name: string
@@ -257,11 +268,9 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
 const STATUS_BADGES: Record<MarketplaceAccountStatus, { label: string; variant: 'success' | 'danger' | 'warning' | 'neutral' }> = {
   CONNECTED: { label: 'Conectada', variant: 'success' },
   DISCONNECTED: { label: 'Desconectada', variant: 'neutral' },
-  ERROR: { label: 'Erro', variant: 'danger' },
+  ERROR: { label: 'Erro na conexão', variant: 'danger' },
   EXPIRED: { label: 'Expirada', variant: 'warning' },
 }
-
-const NOT_CONNECTED = { label: 'Não conectada', variant: 'neutral' as const }
 
 function initialValues(config: PlatformConfig, account?: IMarketplaceAccountView): Record<string, string> {
   const values: Record<string, string> = {}
@@ -287,27 +296,15 @@ function PlatformLogo({ config }: { config: PlatformConfig }) {
   const Icon = config.icon
   const logo = PLATFORM_LOGOS[config.marketplace]
   return (
-    <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl border border-line bg-surface">
+    <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-surface">
       {logo ? (
-        <img src={logo} alt="" aria-hidden className="size-14 object-contain p-2.5" />
+        <img src={logo} alt="" aria-hidden className="size-12 object-contain p-2" />
       ) : (
-        <span className={`grid size-14 place-items-center ${config.iconClass}`}>
-          <Icon className="size-6" aria-hidden />
+        <span className={`grid size-12 place-items-center ${config.iconClass}`}>
+          <Icon className="size-5" aria-hidden />
         </span>
       )}
     </span>
-  )
-}
-
-function Stat({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
-  return (
-    <div className="flex min-w-0 items-start gap-2 py-2">
-      <Icon className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
-      <div className="min-w-0">
-        <p className="truncate text-[11px] text-muted">{label}</p>
-        <p className="truncate text-sm font-semibold text-ink">{value}</p>
-      </div>
-    </div>
   )
 }
 
@@ -348,14 +345,6 @@ function FieldLabel({
       )}
     </div>
   )
-}
-
-function credentialsStat(account: IMarketplaceAccountView | undefined): string {
-  if (!account) return 'Aguardando'
-  if (account.status === 'ERROR') return 'Revisar'
-  if (account.status === 'EXPIRED') return 'Expiradas'
-  if (account.status === 'DISCONNECTED') return 'Desconectadas'
-  return 'Configuradas'
 }
 
 interface PlatformAdminControls {
@@ -507,124 +496,154 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
     save.mutate()
   }
 
-  const status = account ? STATUS_BADGES[account.status] : NOT_CONNECTED
-  const rawSubIds = account?.credentials?.['subIds']
-  const subIds = Array.isArray(rawSubIds) ? rawSubIds.length : null
+  const soon = !account && (loadingCapabilities || !capability || capability.browse === 'soon')
+  const status = !account
+    ? { label: soon ? 'Em breve' : 'Não conectada', variant: 'neutral' as const }
+    : account.status === 'CONNECTED'
+      ? { label: 'Conectada', variant: 'success' as const }
+      : account.status === 'ERROR'
+        ? { label: 'Erro na conexão', variant: 'warning' as const }
+        : account.status === 'EXPIRED'
+          ? { label: 'Expirada', variant: 'warning' as const }
+          : { label: 'Desconectada', variant: 'neutral' as const }
+  const hasMenuItems = Boolean(capability || account || adminControls)
+  const hasVisibleFields = config.fields.some((field) => !field.hidden)
+  const action = soon ? (
+    <Button
+      variant="outline"
+      className="h-9 px-3.5 text-[13px]"
+      disabled
+      title={loadingCapabilities ? 'Carregando…' : 'Integração em breve'}
+    >
+      <Clock className="size-4" aria-hidden />
+      {loadingCapabilities ? 'Carregando…' : 'Em breve'}
+    </Button>
+  ) : !account ? (
+    <Button variant="primary" className="h-9 px-3.5 text-[13px]" onClick={openModal}>
+      <Plus className="size-4" aria-hidden />
+      Conectar
+    </Button>
+  ) : account.status === 'CONNECTED' ? (
+    <Button variant="outline" className="h-9 px-3.5 text-[13px]" onClick={openModal}>
+      <Settings className="size-4" aria-hidden />
+      Configurar
+    </Button>
+  ) : (
+    <Button
+      variant="outline"
+      className="h-9 px-3.5 text-[13px] border-warning/60 text-warning hover:bg-warning/10"
+      onClick={openModal}
+    >
+      <AlertTriangle className="size-4" aria-hidden />
+      Corrigir conexão
+    </Button>
+  )
 
   return (
-    <Card className={`flex min-w-0 flex-col gap-4 p-4 ${adminControls && !adminControls.active ? 'opacity-70' : ''}`}>
-      {adminControls ? (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-canvas/60 px-3 py-2">
-          <span className="flex items-center gap-2 text-xs font-semibold text-muted">
-            <Toggle
-              checked={adminControls.active}
-              disabled={adminControls.toggling}
-              label="Plataforma ativa"
-              onChange={adminControls.onToggle}
-            />
-            {adminControls.active ? 'Ativa (visível)' : 'Inativa (oculta p/ usuários)'}
-          </span>
-          <span className="flex items-center gap-1">
-            <button
-              type="button"
-              aria-label="Mover para cima"
-              title="Mover para cima"
-              disabled={!adminControls.onMoveUp}
-              onClick={adminControls.onMoveUp}
-              className="rounded-lg p-1.5 text-muted hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
-            >
-              <ChevronUp className="size-4" aria-hidden />
-            </button>
-            <button
-              type="button"
-              aria-label="Mover para baixo"
-              title="Mover para baixo"
-              disabled={!adminControls.onMoveDown}
-              onClick={adminControls.onMoveDown}
-              className="rounded-lg p-1.5 text-muted hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
-            >
-              <ChevronDown className="size-4" aria-hidden />
-            </button>
-          </span>
-        </div>
-      ) : null}
-      <div className="flex items-start gap-4">
+    <Card className={`relative flex min-w-0 flex-col gap-3 p-4 ${adminControls && !adminControls.active ? 'opacity-70' : ''}`}>
+      <div className="flex items-start gap-3">
         <PlatformLogo config={config} />
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <h3 className="min-w-0 flex-1 truncate text-base font-bold text-ink">{config.name}</h3>
-            <Badge variant={status.variant} className="shrink-0 whitespace-nowrap">
-              <span className="size-1.5 rounded-full bg-current" aria-hidden />
-              {status.label}
-            </Badge>
-          </div>
-          <p className="mt-1 text-sm text-muted">{config.description}</p>
-        </div>
-      </div>
-
-      <div className="divide-y divide-line rounded-xl bg-canvas px-4">
-        <Stat icon={CalendarClock} label="Última sincronização" value={account?.lastTestAt ? formatDate(account.lastTestAt) : 'Nunca sincronizado'} />
-        <Stat icon={Tag} label="Sub IDs ativos" value={subIds === null ? '—' : `${subIds} de 5`} />
-        <Stat icon={CheckCircle2} label="Credenciais" value={credentialsStat(account)} />
-      </div>
-
-      <div className="mt-auto flex flex-wrap gap-1.5">
-        {!account && (loadingCapabilities || !capability || capability.browse === 'soon') ? (
-          <Button
-            variant="outline"
-            className="h-10 w-full rounded-xl px-3 text-[13px]"
-            disabled
-            title={loadingCapabilities ? 'Carregando…' : 'Integração em breve'}
-          >
-            <Clock className="size-4" aria-hidden />
-            {loadingCapabilities ? 'Carregando…' : 'EM BREVE'}
-          </Button>
-        ) : (
-          <>
-            {capability ? (
-              <Button
-                variant="ghost"
-                className="h-10 grow basis-[calc(50%-6px)] rounded-xl px-3 text-[13px]"
-                onClick={() => setHelpOpen(true)}
-              >
-                Ver detalhes
-              </Button>
+          <div className="flex items-center gap-2">
+            <h3 className="min-w-0 truncate text-[15px] font-bold text-ink">{config.name}</h3>
+            {adminControls && !adminControls.active ? (
+              <Badge variant="neutral" className="shrink-0">
+                Oculta
+              </Badge>
             ) : null}
-            <Button
-              variant={account ? 'outline' : 'primary'}
-              className="h-10 grow basis-[calc(50%-6px)] rounded-xl px-3 text-[13px]"
-              onClick={openModal}
-            >
-              {account ? <Settings className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}
-              {account ? 'Configurar' : 'Integrar'}
-            </Button>
-          </>
-        )}
+          </div>
+          <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted">{config.description}</p>
+        </div>
+
+        {hasMenuItems ? (
+          <DropdownMenu
+            align="end"
+            trigger={(props) => (
+              <button
+                type="button"
+                {...props}
+                aria-label={`Mais opções de ${config.name}`}
+                className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink"
+              >
+                <MoreHorizontal className="size-4" aria-hidden />
+              </button>
+            )}
+          >
+            {capability ? (
+              <DropdownMenuItem icon={Info} onClick={() => setHelpOpen(true)}>
+                Ver detalhes
+              </DropdownMenuItem>
+            ) : null}
+            {account ? (
+              <DropdownMenuItem icon={PlugZap} disabled={test.isPending} onClick={() => test.mutate()}>
+                Verificar conexão
+              </DropdownMenuItem>
+            ) : null}
+            {adminControls ? (
+              <>
+                <DropdownMenuItem
+                  icon={adminControls.active ? EyeOff : Eye}
+                  disabled={adminControls.toggling}
+                  onClick={adminControls.onToggle}
+                >
+                  {adminControls.active ? 'Ocultar dos usuários' : 'Mostrar para usuários'}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  icon={ChevronUp}
+                  disabled={!adminControls.onMoveUp}
+                  onClick={adminControls.onMoveUp}
+                >
+                  Mover para cima
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  icon={ChevronDown}
+                  disabled={!adminControls.onMoveDown}
+                  onClick={adminControls.onMoveDown}
+                >
+                  Mover para baixo
+                </DropdownMenuItem>
+              </>
+            ) : null}
+          </DropdownMenu>
+        ) : null}
+      </div>
+
+      <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-3">
+        <Badge
+          variant={status.variant}
+          className="shrink-0 whitespace-nowrap"
+          title={account?.lastTestAt ? `Verificada em ${formatDate(account.lastTestAt)}` : undefined}
+        >
+          <span className="size-1.5 rounded-full bg-current" aria-hidden />
+          {status.label}
+        </Badge>
+        {action}
       </div>
 
       <Modal
         open={open}
-        title={account ? `Configurar integração ${config.name}` : `Nova integração ${config.name}`}
-        description="Conecte sua conta para importar produtos e gerar links de afiliado."
+        title={account ? `Configurar ${config.name}` : `Conectar ${config.name}`}
+        description="Seus dados ficam protegidos — campos secretos não são exibidos de novo após salvar."
         onClose={() => setOpen(false)}
+        className="overflow-x-hidden"
       >
-        <div className="max-h-[65vh] space-y-4 overflow-y-auto pr-1">
+        <div className="space-y-5">
           {config.info && (
-            <div className="flex items-start gap-2 rounded-lg bg-info px-3.5 py-2.5 text-xs text-ink">
+            <div className="flex items-start gap-2 rounded-lg bg-info px-3 py-2 text-xs leading-relaxed text-ink">
               <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
               <p>{config.info}</p>
             </div>
           )}
 
           {config.linkExtract && (
-            <div className="rounded-lg border border-primary/40 bg-primary/5 p-3">
+            <div className="rounded-xl border border-line bg-canvas p-3.5">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xs font-bold text-ink">Cole um link com a sua afiliação</p>
+                <p className="text-sm font-semibold text-ink">Cole um link com a sua afiliação</p>
                 <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
                   Obrigatório
                 </span>
               </div>
-              <p className="mt-1 text-[11px] text-muted">
+              <p className="mt-1 text-xs leading-relaxed text-muted">
                 {config.linkExtractHint ?? (
                   <>
                     Cole um link de produto <strong>que já tenha a sua afiliação</strong> nesta plataforma e clique em{' '}
@@ -633,10 +652,10 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
                   </>
                 )}
               </p>
-              <div className="mt-2 flex gap-2">
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                 <input
                   aria-label="Link do produto com a sua afiliação"
-                  className="h-11 flex-1 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 sm:flex-1"
                   placeholder="https://..."
                   autoComplete="off"
                   data-lpignore="true"
@@ -645,9 +664,10 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
                   onChange={(event) => setExtractLink(event.target.value)}
                 />
                 <Button
-                  variant="outline"
+                  variant={extractLink.trim() ? 'primary' : 'outline'}
                   loading={extract.isPending}
                   disabled={!extractLink.trim()}
+                  className="w-full sm:w-auto"
                   onClick={() => extract.mutate()}
                 >
                   Extrair
@@ -665,6 +685,10 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
               )}
             </div>
           )}
+
+          {hasVisibleFields ? (
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Dados da conta</p>
+          ) : null}
 
           {config.fields.map((field) => {
             if (field.hidden) return null
@@ -705,7 +729,7 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
                         />
                         <button
                           type="button"
-                          className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-danger/5 hover:text-danger"
+                          className="flex size-11 items-center justify-center rounded-lg text-muted hover:bg-danger/5 hover:text-danger"
                           aria-label={`Remover item ${index + 1}`}
                           onClick={() =>
                             setLists((current) => ({
@@ -722,7 +746,7 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
                       <button
                         type="button"
                         onClick={() => setLists((current) => ({ ...current, [field.name]: [...(current[field.name] ?? []), ''] }))}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-success px-3 py-1.5 text-xs font-bold uppercase text-success transition-colors hover:bg-success/5"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed border-line-strong px-3 text-xs font-semibold text-primary transition-colors hover:border-primary hover:bg-info"
                       >
                         <Plus className="size-3.5" aria-hidden /> Adicionar
                       </button>
@@ -745,7 +769,7 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
                   {lockable && (
                     <button
                       type="button"
-                      className="mb-1.5 text-[11px] font-medium text-primary hover:underline"
+                      className="mb-1.5 min-h-8 px-1 text-xs font-medium text-primary hover:underline"
                       onClick={() => setUnlockedFields((current) => ({ ...current, [field.name]: !current[field.name] }))}
                     >
                       {locked ? 'editar manualmente' : 'voltar a usar o link'}
@@ -762,7 +786,9 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
                       : locked
                         ? fromLink
                           ? 'Preenchido pelo link ✓'
-                          : 'Cole um link acima para preencher'
+                          : (values[field.name] ?? '').trim()
+                            ? undefined
+                            : 'Cole um link acima para preencher'
                         : field.helper
                   }
                   error={
@@ -790,44 +816,58 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
           })}
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-          {account &&
-            (!confirmDisconnect ? (
-              <Button variant="outline" className="border-danger text-danger hover:bg-danger/5" onClick={() => setConfirmDisconnect(true)}>
-                Desconectar
-              </Button>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" onClick={() => setConfirmDisconnect(false)}>
-                  Cancelar
+        <div className="sticky -bottom-6 -mx-6 -mb-6 mt-6 border-t border-line bg-surface px-6 py-4">
+          {account && isDirty ? (
+            <p className="mb-2 text-xs text-muted sm:text-right">Há alterações não salvas — salve antes de verificar.</p>
+          ) : null}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+            {account ? (
+              !confirmDisconnect ? (
+                <Button
+                  variant="ghost"
+                  className="w-full text-danger hover:bg-danger/5 sm:w-auto"
+                  onClick={() => setConfirmDisconnect(true)}
+                >
+                  Desconectar
                 </Button>
-                <Button variant="danger" loading={disconnect.isPending} onClick={() => disconnect.mutate()}>
-                  <Trash2 className="size-4" aria-hidden />
-                  Confirmar
-                </Button>
-              </div>
-            ))}
+              ) : (
+                <div className="flex gap-2">
+                  <Button variant="ghost" className="w-full sm:w-auto" onClick={() => setConfirmDisconnect(false)}>
+                    Cancelar
+                  </Button>
+                  <Button
+                    variant="danger"
+                    className="w-full sm:w-auto"
+                    loading={disconnect.isPending}
+                    onClick={() => disconnect.mutate()}
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                    Confirmar
+                  </Button>
+                </div>
+              )
+            ) : null}
 
-          <div className="ml-auto flex items-center gap-2">
-            {account && (
-              <Button
-                variant="outline"
-                loading={test.isPending}
-                disabled={isDirty}
-                title={isDirty ? 'Salve as alterações antes de verificar.' : undefined}
-                onClick={() => test.mutate()}
-              >
-                <PlugZap className="size-4" aria-hidden />
-                Verificar
+            <div className="flex flex-col-reverse gap-2 sm:ml-auto sm:flex-row">
+              {account ? (
+                <Button
+                  variant="outline"
+                  className="w-full sm:w-auto"
+                  loading={test.isPending}
+                  disabled={isDirty}
+                  title={isDirty ? 'Salve as alterações antes de verificar.' : undefined}
+                  onClick={() => test.mutate()}
+                >
+                  <PlugZap className="size-4" aria-hidden />
+                  Verificar
+                </Button>
+              ) : null}
+              <Button className="w-full sm:w-auto" loading={save.isPending} onClick={handleSave}>
+                {account ? 'Salvar' : `Conectar ${config.name}`}
               </Button>
-            )}
-            <Button loading={save.isPending} onClick={handleSave}>
-              {account ? 'Salvar' : `Integrar ${config.name}`}
-            </Button>
+            </div>
           </div>
         </div>
-
-        {account && isDirty && <p className="mt-2 text-right text-xs text-muted">Há alterações não salvas — salve antes de verificar.</p>}
       </Modal>
 
       {capability ? (
@@ -847,6 +887,8 @@ export default function PlatformsPage() {
   const user = useAuthenticationStore((state) => state.user)
   const isAdmin = user?.level === 'admin'
   const queryClient = useQueryClient()
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<'all' | 'connected' | 'disconnected'>('all')
 
   const {
     data: accounts,
@@ -957,6 +999,27 @@ export default function PlatformsPage() {
     reorder.mutate(order)
   }
 
+  const awinConnected = awinNetwork?.status === 'CONNECTED'
+  const totalCount = orderedConfigs.length + 1
+  const connectedCount =
+    (awinConnected ? 1 : 0) +
+    orderedConfigs.filter((config) => accountByMarketplace.get(config.marketplace)?.status === 'CONNECTED').length
+  const disconnectedCount = totalCount - connectedCount
+  const search = normalizeSearch(query.trim())
+  const matchesSearch = (name: string, description: string) =>
+    !search || normalizeSearch(`${name} ${description}`).includes(search)
+  const showAwin =
+    matchesSearch('Rede Awin', AWIN_DESCRIPTION) &&
+    (filter === 'all' || (filter === 'connected' ? awinConnected : !awinConnected))
+  const filteredConfigs = orderedConfigs.filter((config) => {
+    if (!matchesSearch(config.name, config.description)) return false
+    const connected = accountByMarketplace.get(config.marketplace)?.status === 'CONNECTED'
+    if (filter === 'connected') return connected
+    if (filter === 'disconnected') return !connected
+    return true
+  })
+  const hasResults = showAwin || filteredConfigs.length > 0
+
   const firstMarketplace = orderedConfigs[0]?.marketplace
   const lastMarketplace = orderedConfigs[orderedConfigs.length - 1]?.marketplace
 
@@ -965,7 +1028,7 @@ export default function PlatformsPage() {
       <div>
         <h1 className="text-2xl font-bold text-ink">Plataformas</h1>
         <p className="mt-1 text-sm text-muted">
-          Conecte marketplaces e acompanhe o status das suas integrações. Campos secretos nunca são re-exibidos após salvar.
+          Conecte suas contas de afiliado e acompanhe o status das integrações.
         </p>
       </div>
 
@@ -993,20 +1056,73 @@ export default function PlatformsPage() {
         </div>
       ) : null}
 
-      {isLoading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {[0, 1, 2, 3, 4].map((index) => (
-            <div key={index} className="h-64 animate-pulse rounded-xl bg-hover" />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="w-full sm:max-w-xs">
+          <InputField
+            aria-label="Buscar plataforma"
+            placeholder="Buscar plataforma..."
+            icon={<Search className="size-4" aria-hidden />}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+        <div className="flex flex-wrap gap-2 sm:shrink-0 sm:flex-nowrap">
+          {(
+            [
+              { value: 'all', label: `Todas (${totalCount})` },
+              { value: 'connected', label: `Conectadas (${connectedCount})` },
+              { value: 'disconnected', label: `Não conectadas (${disconnectedCount})` },
+            ] as const
+          ).map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={filter === option.value}
+              onClick={() => setFilter(option.value)}
+              className={`h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                filter === option.value
+                  ? 'border-primary bg-primary text-white'
+                  : 'border-line-strong text-muted hover:border-primary/50'
+              }`}
+            >
+              {option.label}
+            </button>
           ))}
         </div>
+      </div>
+
+      {isLoading ? (
+        <div className="grid grid-cols-1 gap-4 pb-8 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map((index) => (
+            <div key={index} className="h-36 animate-pulse rounded-xl bg-hover" />
+          ))}
+        </div>
+      ) : !hasResults ? (
+        <Card className="p-8 text-center">
+          <SearchX className="mx-auto size-6 text-muted" aria-hidden />
+          <h2 className="mt-2 text-sm font-semibold text-ink">Nenhuma plataforma encontrada</h2>
+          <p className="mt-1 text-xs text-muted">Tente outro nome ou limpe os filtros.</p>
+          <Button
+            variant="outline"
+            className="mt-4"
+            onClick={() => {
+              setQuery('')
+              setFilter('all')
+            }}
+          >
+            Limpar filtros
+          </Button>
+        </Card>
       ) : (
         <div className="grid grid-cols-1 gap-4 pb-8 sm:grid-cols-2 xl:grid-cols-3">
-          <NetworkCard
-            network="awin"
-            description="Conecte uma única vez o seu Publisher ID da Awin e habilite todas as lojas da rede (Casas Bahia, Americanas, KaBuM!, Centauro, Renner e outras) sem repetir a credencial."
-            account={loadingNetworks ? undefined : awinNetwork}
-          />
-          {orderedConfigs.map((config) => {
+          {showAwin ? (
+            <NetworkCard
+              network="awin"
+              description={AWIN_DESCRIPTION}
+              account={loadingNetworks ? undefined : awinNetwork}
+            />
+          ) : null}
+          {filteredConfigs.map((config) => {
             const entry = catalogByMarketplace.get(config.marketplace)
             const controls: PlatformAdminControls | undefined =
               isAdmin && entry

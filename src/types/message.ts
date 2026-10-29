@@ -95,6 +95,8 @@ export interface ISendMessageInput {
   imageUrl?: string
   groupIds?: string[]
   toAllActiveGroups?: boolean
+  // Marca todos os membros do grupo na mensagem (Uazapi mentions: "all")
+  mentionAll?: boolean
   // Valores dos campos personalizados {{custom.<nome>}} do template
   customValues?: Record<string, string>
   // "Envio pontual": fura as guardas anti-spam (throttle/hora + cota diária)

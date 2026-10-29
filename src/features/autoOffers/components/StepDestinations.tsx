@@ -1,4 +1,6 @@
+import { AtSign } from 'lucide-react'
 import Select from '../../../components/ui/Select.tsx'
+import Toggle from '../../../components/ui/Toggle.tsx'
 import type { IMessageTemplate } from '../../../types/message.ts'
 import type { IGroupView, IWhatsappAccountView } from '../../../types/whatsapp.ts'
 import type { Marketplace } from '../../../types/marketplace.ts'
@@ -19,6 +21,8 @@ interface StepDestinationsProps {
   groups: IGroupView[]
   groupIds: string[]
   onGroupIds: (ids: string[]) => void
+  mentionAll: boolean
+  onMentionAll: (value: boolean) => void
   sendingLimit: number | null
   name: string
   marketplaces: Marketplace[]
@@ -37,6 +41,8 @@ export default function StepDestinations({
   groups,
   groupIds,
   onGroupIds,
+  mentionAll,
+  onMentionAll,
   sendingLimit,
   name,
   marketplaces,
@@ -104,6 +110,17 @@ export default function StepDestinations({
           )}
         </div>
         <p className="mt-1 text-xs text-muted">Os grupos escolhidos aqui recebem as ofertas mesmo sem "Enviar Ofertas" ativo.</p>
+
+        <div className="mt-3 flex min-h-11 items-center justify-between gap-3 border-t border-line pt-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <AtSign className="size-4 text-primary" aria-hidden />
+              <span className="text-sm font-medium text-ink">Mencionar todos</span>
+            </div>
+            <p className="mt-0.5 text-xs text-muted">Marca todos os membros do grupo na mensagem</p>
+          </div>
+          <Toggle checked={mentionAll} onChange={onMentionAll} label="Mencionar todos os membros" />
+        </div>
       </div>
 
       <div className="border-t border-line pt-4">

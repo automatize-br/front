@@ -49,6 +49,7 @@ export interface IAutoOffer {
   repeatDays: number
   whatsappAccountId: string
   groupIds: string[]
+  mentionAll: boolean
   templateId: string | null
   timezone: string
   schedule: IAutoOfferSchedule
@@ -114,6 +115,7 @@ export interface IAutoOfferCreate {
   repeatDays?: number
   whatsappAccountId: string
   groupIds?: string[]
+  mentionAll?: boolean
   templateId?: string | null
   timezone?: string
   schedule: IAutoOfferSchedule
