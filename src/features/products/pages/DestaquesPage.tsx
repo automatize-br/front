@@ -43,9 +43,21 @@ export default function DestaquesPage() {
   const browseable = useMemo(
     () =>
       (capabilities ?? [])
-        .filter((capability) => (capability.browse ?? 'scrape') === 'scrape' && connected.has(capability.marketplace) && capability.marketplace !== 'shopee')
+        .filter((capability) => (capability.browse ?? 'scrape') === 'scrape' && connected.has(capability.marketplace))
         .map((capability) => capability.marketplace),
     [capabilities, connected],
+  )
+  // Plataformas que coletam a URL pela API OFICIAL (hoje só a Shopee, via shopId).
+  // Antes elas ficavam de fora porque o scraping da Shopee só devolve "Login
+  // Necessário"; com a API a coleta por URL funciona sem tocar na página.
+  // Sem filtro de conexão: a plataforma aparece e, se faltar credencial, o erro
+  // do backend já orienta como conectar.
+  const browseApi = useMemo(
+    () =>
+      (capabilities ?? [])
+        .filter((capability) => capability.browse === 'api')
+        .map((capability) => capability.marketplace),
+    [capabilities],
   )
 
   const [selected, setSelected] = useState<Marketplace | null>(null)
@@ -61,15 +73,21 @@ export default function DestaquesPage() {
   const [sort, setSort] = useState<ResultSort>('relevance')
 
   const platforms = useMemo(
-    () => [...searchable, ...browseable.filter((item) => !searchable.includes(item))].filter((item) => item !== 'shopee'),
-    [searchable, browseable],
+    () => [...searchable, ...browseable.filter((item) => !searchable.includes(item)), ...browseApi.filter((item) => !searchable.includes(item))],
+    [searchable, browseable, browseApi],
   )
   const platformOptions = useMemo(
-    () => platforms.map((item) => ({ marketplace: item, enabled: true, hint: searchable.includes(item) ? 'Busca por termo' : 'Coleta por URL' })),
-    [platforms, searchable],
+    () =>
+      platforms.map((item) => ({
+        marketplace: item,
+        enabled: true,
+        hint: browseApi.includes(item) ? 'Coleta por URL (API)' : searchable.includes(item) ? 'Busca por termo' : 'Coleta por URL',
+      })),
+    [platforms, searchable, browseApi],
   )
   const marketplace = selected ?? platforms[0] ?? null
-  const isBrowse = marketplace !== null && !searchable.includes(marketplace)
+  // Quem coleta por API não tem busca por termo aqui → modo URL.
+  const isBrowse = marketplace !== null && (!searchable.includes(marketplace) || browseApi.includes(marketplace))
   const effectiveBrowseUrl = browseUrl ?? ''
   const sortedResults = useMemo(() => sortSearchResults(results, sort), [results, sort])
   const sortedBrowseResults = useMemo(() => sortSearchResults(browseResults, sort), [browseResults, sort])
@@ -176,7 +194,7 @@ export default function DestaquesPage() {
       <div>
         <h1 className="text-2xl font-bold text-ink">Ofertas da Loja</h1>
         <p className="mt-1 text-sm text-muted">
-          Cole o link de uma loja do Mercado Livre, Amazon ou AliExpress e os produtos dela.
+          Cole o link de uma loja do Mercado Livre, Amazon, AliExpress ou Shopee e veja os produtos dela.
         </p>
       </div>
 
@@ -205,7 +223,11 @@ export default function DestaquesPage() {
                     <div className="min-w-0 flex-1">
                       <InputField
                         aria-label="URL da página de ofertas"
-                        placeholder="Cole aqui o link da loja"
+                        placeholder={
+                          browseApi.includes(marketplace as Marketplace)
+                            ? 'Ex: https://shopee.com.br/shop/123456789'
+                            : 'Cole aqui o link da loja'
+                        }
                         icon={<Globe className="size-4" aria-hidden />}
                         value={effectiveBrowseUrl}
                         onChange={(event) => setBrowseUrl(event.target.value)}
@@ -243,8 +265,20 @@ export default function DestaquesPage() {
                 ) : null}
 
                 <p className="text-[11px] text-muted">
-                  Coleta sob demanda: lemos a página informada e geramos o <strong>seu link de afiliado</strong> em cada
-                  oferta. É best-effort — depende do layout e de bloqueio da plataforma (pode não retornar nada).
+                  {browseApi.includes(marketplace as Marketplace) ? (
+                    <>
+                      Coleta pela <strong>API oficial</strong> da plataforma: cada oferta já volta com o{' '}
+                      <strong>seu link de afiliado</strong>. Na Shopee, use o link da loja (ex.:{' '}
+                      <code className="text-[11px]">shopee.com.br/shop/123456789</code> ou{' '}
+                      <code className="text-[11px]">shopee.com.br/nome-da-loja</code>).
+                    </>
+                  ) : (
+                    <>
+                      Coleta sob demanda: lemos a página informada e geramos o <strong>seu link de afiliado</strong> em
+                      cada oferta. É best-effort — depende do layout e de bloqueio da plataforma (pode não retornar
+                      nada).
+                    </>
+                  )}
                 </p>
 
                 {browseResults.length > 0 ? (

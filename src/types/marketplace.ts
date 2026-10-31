@@ -301,8 +301,9 @@ export interface MarketplaceCapability {
   searchCredentials: Array<{ label: string; field: string }>
   getLinkSteps: string[]
   notes?: string[]
-  // Coleta sob demanda (webScraping): 'scrape' = pronta; 'soon' = EM BREVE.
-  browse?: 'scrape' | 'soon'
+  // Coleta por URL: 'api' = pela API oficial (loja, ex.: Shopee); 'scrape' = pela
+  // página (webScraping); 'soon' = EM BREVE.
+  browse?: 'scrape' | 'api' | 'soon'
 }
 
 export interface IAffiliateLink {

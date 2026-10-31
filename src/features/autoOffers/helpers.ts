@@ -238,7 +238,11 @@ export function lastExecutionBadge(
   }
 }
 
-/** Prévia: título, preço, plataforma e comissão de CADA oferta (linha resumida). */
+/**
+ * Prévia INTERNA: título, preço, plataforma e comissão de CADA oferta.
+ * ⛔ DEC-010: comissão é dado interno do afiliado — nunca entra no anúncio
+ * enviado aos grupos de clientes (ver `helpers/renderTemplate` no backend).
+ */
 export function previewOffersSummary(offers: IAutoOfferFound[]): Array<{
   key: string
   title: string
