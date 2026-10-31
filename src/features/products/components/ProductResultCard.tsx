@@ -7,7 +7,7 @@ import Button from '../../../components/ui/Button.tsx'
 import MarketplaceLogo from './MarketplaceLogo.tsx'
 import { saveProduct } from '../productSaveInput.ts'
 import { toApiError } from '../../../services/apiClient.ts'
-import { formatBRL } from '../../../utils/format.ts'
+import { formatBRL, formatPercent } from '../../../utils/format.ts'
 import { MARKETPLACE_LABELS, PRODUCT_CATEGORY_LABELS } from '../../../types/marketplace.ts'
 import type { MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
@@ -126,6 +126,15 @@ export default function ProductResultCard({
               <span className="text-sm text-muted">Preço não informado</span>
             )}
           </div>
+          {/* Comissão por venda: só aparece quando a plataforma informa (Shopee). */}
+          {result.commissionRate !== null && result.commissionRate !== undefined ? (
+            <span
+              className="whitespace-nowrap text-right text-[11px] font-semibold text-success"
+              title="Percentual de comissão informado pela plataforma"
+            >
+              Comissão {formatPercent(result.commissionRate)}
+            </span>
+          ) : null}
         </div>
 
         <div className="mt-auto grid grid-cols-[1fr_auto_auto] gap-2 pt-1">

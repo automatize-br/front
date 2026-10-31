@@ -84,12 +84,17 @@ export default function WebScrappingPage() {
       platforms.map((item) => {
         const isConnected = connected.has(item)
         const isReady = capabilityByMarketplace.get(item)?.browse === 'scrape'
+        // Coleta por URL pela API oficial (Shopee): não tem categoria para raspar
+        // aqui — o caminho é a página "Ofertas da Loja".
+        const isApiUrl = capabilityByMarketplace.get(item)?.browse === 'api'
         const hasRoute = routeMarketplaces.has(item)
         const enabled = isAdmin ? isReady || hasRoute : isReady && isConnected
         const hint = !enabled
-          ? isReady
-            ? 'Configure a afiliação'
-            : 'EM BREVE'
+          ? isApiUrl
+            ? 'Use "Ofertas da Loja"'
+            : isReady
+              ? 'Configure a afiliação'
+              : 'EM BREVE'
           : isReady && isConnected
             ? 'Pronto'
             : isAdmin
