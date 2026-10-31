@@ -1,6 +1,6 @@
 import apiClient from './apiClient.ts'
 import type { ApiSuccess } from '../types/api.ts'
-import type { IPlan, IMySubscription, IPlanCheckout, IPlanUpdatePayload } from '../types/plan.ts'
+import type { IPlan, IMySubscription, IPlanCheckout, IPlanCreatePayload, IPlanUpdatePayload } from '../types/plan.ts'
 import type { IPlanLimitsResponse } from '../types/user.ts'
 
 // Planos e assinatura (billing em modo MOCK na Fase 1 — o provider real
@@ -28,6 +28,12 @@ export const planApi = {
   // ADMIN: lista TODOS os planos (ativos e inativos) para gestão.
   async getAllPlans(): Promise<IPlan[]> {
     const response = await apiClient.get<ApiSuccess<IPlan[]>>('/plans?active=false')
+    return response.data.data
+  },
+
+  // ADMIN: cria um plano novo (nickname precisa ser um nível vendável livre).
+  async createPlan(payload: IPlanCreatePayload): Promise<IPlan> {
+    const response = await apiClient.post<ApiSuccess<IPlan>>('/plans', payload)
     return response.data.data
   },
 

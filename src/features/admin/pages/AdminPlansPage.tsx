@@ -17,8 +17,9 @@ import { planApi } from '../../../services/planApi.ts'
 import { checkoutLinkApi, type ICheckoutLink } from '../../../services/checkoutLinkApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { formatBRL } from '../../../utils/format.ts'
-import { PLAN_LABELS } from '../../../types/plan.ts'
-import type { IPlan, IPlanLimits, IPlanUpdatePayload } from '../../../types/plan.ts'
+import { PLAN_LABELS, SUBSCRIBABLE_LEVELS } from '../../../types/plan.ts'
+import type { IPlan, IPlanCreatePayload, IPlanLimits, IPlanUpdatePayload } from '../../../types/plan.ts'
+import type { UserLevel } from '../../../types/user.ts'
 
 // Recursos (limites) que o PLANO concede ao usuário.
 const LIMIT_FIELDS: { key: keyof IPlanLimits; label: string }[] = [
@@ -38,6 +39,8 @@ const LIMIT_FIELDS: { key: keyof IPlanLimits; label: string }[] = [
 
 interface EditForm {
   name: string
+  nickname: UserLevel | ''
+
   description: string
   priceReais: string
   interval: 'month' | 'year'
@@ -64,6 +67,8 @@ const EMPTY_LIMITS: Record<keyof IPlanLimits, string> = {
 
 const EMPTY_FORM: EditForm = {
   name: '',
+  nickname: '',
+
   description: '',
   priceReais: '0.00',
   interval: 'month',
@@ -76,6 +81,8 @@ const EMPTY_FORM: EditForm = {
 export default function AdminPlansPage() {
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState<IPlan | null>(null)
+  // `creating` = modal aberto em modo CRIAÇÃO (sem plano carregado).
+  const [creating, setCreating] = useState(false)
   const [form, setForm] = useState<EditForm>(EMPTY_FORM)
   const [checkoutLinkUrl, setCheckoutLinkUrl] = useState('')
   const [checkoutLinkName, setCheckoutLinkName] = useState('')
@@ -105,6 +112,17 @@ export default function AdminPlansPage() {
       invalidate()
       setEditing(null)
       toast.success('Plano atualizado.')
+    },
+    onError,
+  })
+
+  const create = useMutation({
+    mutationFn: (payload: IPlanCreatePayload) => planApi.createPlan(payload),
+    onSuccess: (plan) => {
+      invalidate()
+      setCreating(false)
+      setEditing(plan)
+      toast.success(`Plano "${plan.name}" criado. Agora adicione o link de checkout.`)
     },
     onError,
   })
@@ -181,10 +199,23 @@ export default function AdminPlansPage() {
     setManualCode('')
   }
 
+  function openCreate() {
+    setEditing(null)
+    setCreating(true)
+    setForm({ ...EMPTY_FORM, limits: { ...EMPTY_LIMITS } })
+  }
+
+  function closeModal() {
+    setCreating(false)
+    setEditing(null)
+  }
+
   function openEdit(plan: IPlan) {
+    setCreating(false)
     setEditing(plan)
     setForm({
       name: plan.name,
+      nickname: plan.nickname,
       description: plan.description ?? '',
       priceReais: (plan.priceCents / 100).toFixed(2),
       interval: plan.interval,
@@ -209,7 +240,12 @@ export default function AdminPlansPage() {
   }
 
   function saveEdit() {
-    if (!editing) return
+    // Modo CRIAÇÃO: nickname é obrigatório e define o nível concedido.
+    if (creating) {
+      if (!form.name.trim()) return toast.error('Informe o nome do plano.')
+      if (!form.nickname) return toast.error('Escolha o nível (apelido) do plano.')
+    }
+    if (!creating && !editing) return
     const price = Number(form.priceReais.replace(',', '.'))
     const limits = Object.fromEntries(
       LIMIT_FIELDS.map(({ key }) => [key, Math.max(0, Math.round(Number(form.limits[key]) || 0))]),
@@ -218,6 +254,22 @@ export default function AdminPlansPage() {
       .split('\n')
       .map((line) => line.trim())
       .filter(Boolean)
+
+    if (creating) {
+      const payload: IPlanCreatePayload = {
+        name: form.name.trim(),
+        nickname: form.nickname as UserLevel,
+        description: form.description.trim() || null,
+        priceCents: Number.isFinite(price) ? Math.round(price * 100) : 0,
+        interval: form.interval,
+        checkoutUrl: form.checkoutUrl.trim() || null,
+        highlight: form.highlight,
+        limits,
+        features,
+      }
+      create.mutate(payload)
+      return
+    }
 
     const patch: IPlanUpdatePayload = {
       name: form.name.trim(),
@@ -229,7 +281,7 @@ export default function AdminPlansPage() {
       limits,
       features,
     }
-    update.mutate({ planId: editing.planId, patch })
+    update.mutate({ planId: editing!.planId, patch })
   }
 
   const plans = data ?? []
@@ -237,11 +289,17 @@ export default function AdminPlansPage() {
   return (
     <div className="space-y-4">
       <Card className="p-4">
-        <div>
-          <h2 className="text-sm font-bold text-ink">Planos</h2>
-          <p className="mt-0.5 text-xs text-muted">
-            Os planos são gerenciados manualmente. Edite cada plano para definir o <strong>link de checkout</strong> da assinatura.
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-ink">Planos</h2>
+            <p className="mt-0.5 max-w-2xl text-xs text-muted">
+              Crie um plano para cada checkout vendido. O <strong>nível (apelido)</strong> é o que o usuário recebe ao comprar;
+              depois de criar, adicione o <strong>link de checkout</strong> da PerfectPay.
+            </p>
+          </div>
+          <Button onClick={openCreate}>
+            <Plus className="size-4" aria-hidden /> Novo plano
+          </Button>
         </div>
       </Card>
 
@@ -342,15 +400,42 @@ export default function AdminPlansPage() {
       </Card>
 
       <Modal
-        open={editing !== null}
-        title="Editar plano"
-        description={editing ? PLAN_LABELS[editing.nickname] ?? editing.nickname : undefined}
-        onClose={() => setEditing(null)}
+        open={creating || editing !== null}
+        title={creating ? 'Novo plano' : 'Editar plano'}
+        description={
+          creating
+            ? 'O nível é permanente: é ele que fica no usuário após a compra.'
+            : editing
+              ? (PLAN_LABELS[editing.nickname] ?? editing.nickname)
+              : undefined
+        }
+        onClose={closeModal}
         className="max-w-[1400px]"
         closeOnOverlayClick={false}
       >
         <div className="space-y-6">
           {/* Formulário do plano */}
+          {creating ? (
+            <div>
+              <label htmlFor="plan-nickname" className="mb-1.5 block text-sm font-medium text-ink">
+                Nível (apelido) do plano
+              </label>
+              <Select
+                id="plan-nickname"
+                className="w-full"
+                value={form.nickname}
+                onChange={(value) => setForm({ ...form, nickname: value as UserLevel })}
+                options={[
+                  { value: '', label: 'Selecione o nível…' },
+                  ...SUBSCRIBABLE_LEVELS.map((level) => ({ value: level, label: `${PLAN_LABELS[level]} (${level})` })),
+                ]}
+              />
+              <p className="mt-1 text-[11px] text-muted">
+                Níveis já usados por outro plano são recusados pela API (é único).
+              </p>
+            </div>
+          ) : null}
+
           <div className="grid gap-4 sm:grid-cols-2">
             <InputField label="Nome" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
             <InputField
@@ -534,8 +619,10 @@ export default function AdminPlansPage() {
           )}
 
           <div className="flex justify-end gap-2 pt-4 border-t border-line">
-            <Button variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
-            <Button loading={update.isPending} onClick={saveEdit}>Salvar</Button>
+            <Button variant="ghost" onClick={closeModal}>Cancelar</Button>
+            <Button loading={creating ? create.isPending : update.isPending} onClick={saveEdit}>
+              {creating ? 'Criar plano' : 'Salvar'}
+            </Button>
           </div>
         </div>
       </Modal>

@@ -45,6 +45,20 @@ export interface IPlan {
   updatedAt: string
 }
 
+/** Payload de criação de plano (ADMIN) — espelha API/src/types/plan.ts. */
+export interface IPlanCreatePayload {
+  name: string
+  nickname: UserLevel
+  description?: string | null
+  priceCents: number
+  interval: PlanInterval
+  checkoutUrl?: string | null
+  highlight?: boolean
+  limits: IPlanLimits
+  features?: string[]
+  order?: number
+}
+
 export interface ISubscriptionView {
   subscriptionId: string | null
   provider: string
@@ -110,11 +124,25 @@ export const PLAN_LABELS: Record<UserLevel, string> = {
   none: 'Sem plano',
   basic: 'Básico',
   lite: 'Lite',
-  pro: 'Assinatura',
+  pro: 'Pro',
   assinatura: 'Assinatura',
+  essencial: 'Essencial',
+  business: 'Business',
+  businessmax: 'Business Max',
   admin: 'Admin',
   gift: 'Gift',
 }
+
+/** Níveis que podem ser criados como plano vendável (admin/gift são internos). */
+export const SUBSCRIBABLE_LEVELS: UserLevel[] = [
+  'essencial',
+  'pro',
+  'business',
+  'businessmax',
+  'basic',
+  'lite',
+  'assinatura',
+]
 
 /** Usuário sem plano ativo? (recebeu 'none' no cadastro ou após cancelamento) */
 export function isPlanLess(level: UserLevel | null | undefined): boolean {

@@ -1,7 +1,17 @@
 // Espelha API/src/types/user.ts (resposta pública — sem password/_id/campos de reset)
 
 // 'none' = sem plano (estado do cadastro até a assinatura ser aprovada)
-export type UserLevel = 'none' | 'basic' | 'lite' | 'pro' | 'assinatura' | 'admin' | 'gift'
+export type UserLevel =
+  | 'none'
+  | 'basic'
+  | 'lite'
+  | 'pro'
+  | 'assinatura'
+  | 'essencial'
+  | 'business'
+  | 'businessmax'
+  | 'admin'
+  | 'gift'
 export type UserStatus = 'A' | 'D'
 export type SyncStatus = 'synced' | 'pending' | 'conflict'
 
