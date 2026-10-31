@@ -9,8 +9,6 @@ import {
   ChevronUp,
   Clock,
   Cpu,
-  Eye,
-  EyeOff,
   Footprints,
   Gift,
   Info,
@@ -33,6 +31,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import Badge from '../../../components/ui/Badge.tsx'
+import Toggle from '../../../components/ui/Toggle.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import DropdownMenu, { DropdownMenuItem } from '../../../components/ui/DropdownMenu.tsx'
@@ -630,34 +629,51 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
                 Verificar conexão
               </DropdownMenuItem>
             ) : null}
-            {adminControls ? (
-              <>
-                <DropdownMenuItem
-                  icon={adminControls.active ? EyeOff : Eye}
-                  disabled={adminControls.toggling}
-                  onClick={adminControls.onToggle}
-                >
-                  {adminControls.active ? 'Ocultar dos usuários' : 'Mostrar para usuários'}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  icon={ChevronUp}
-                  disabled={!adminControls.onMoveUp}
-                  onClick={adminControls.onMoveUp}
-                >
-                  Mover para cima
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  icon={ChevronDown}
-                  disabled={!adminControls.onMoveDown}
-                  onClick={adminControls.onMoveDown}
-                >
-                  Mover para baixo
-                </DropdownMenuItem>
-              </>
-            ) : null}
           </DropdownMenu>
         ) : null}
       </div>
+
+      {/* ADMIN: visibilidade para os usuários + ordem (subir/descer).
+          Visível de propósito: o controle ficava só no menu "⋮" e "desaparecia". */}
+      {adminControls ? (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-line bg-canvas/60 px-3 py-2">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-muted">Admin</p>
+            <p className="truncate text-[12px] font-medium text-ink">
+              {adminControls.active ? 'Visível para os usuários' : 'Oculta para os usuários'}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              aria-label={`Mover ${config.name} para cima`}
+              title="Mover para cima"
+              disabled={!adminControls.onMoveUp}
+              onClick={adminControls.onMoveUp}
+              className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronUp className="size-4" aria-hidden />
+            </button>
+            <button
+              type="button"
+              aria-label={`Mover ${config.name} para baixo`}
+              title="Mover para baixo"
+              disabled={!adminControls.onMoveDown}
+              onClick={adminControls.onMoveDown}
+              className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronDown className="size-4" aria-hidden />
+            </button>
+            <Toggle
+              checked={adminControls.active}
+              disabled={adminControls.toggling}
+              onChange={adminControls.onToggle}
+              label={`Mostrar ${config.name} para os usuários`}
+              title={adminControls.active ? 'Desativar (some para os usuários)' : 'Ativar (aparece para os usuários)'}
+            />
+          </div>
+        </div>
+      ) : null}
 
       <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-3">
         <Badge
@@ -1153,6 +1169,17 @@ export default function PlatformsPage() {
           Conecte suas contas de afiliado e acompanhe o status das integrações.
         </p>
       </div>
+
+      {isAdmin ? (
+        <div className="flex items-start gap-2 rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-xs leading-relaxed text-muted">
+          <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+          <span>
+            Você é <strong className="text-ink">admin</strong>: cada card tem o painel <strong className="text-ink">Admin</strong>{' '}
+            com o interruptor que <strong className="text-ink">ativa/desativa a plataforma para os usuários</strong> (desativada
+            não aparece para ninguém) e as setas de ordem.
+          </span>
+        </div>
+      ) : null}
 
       {capabilitiesError ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-xs text-ink">
