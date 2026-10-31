@@ -101,6 +101,7 @@ export interface IMySubscription {
 // Payload de edição de plano (admin). Espelha API IPlanUpdate.
 export interface IPlanUpdatePayload {
   name?: string
+  nickname?: string
   description?: string | null
   active?: boolean
   priceCents?: number
@@ -120,7 +121,7 @@ export interface IPlanCheckout {
   planNickname: string | null
 }
 
-export const PLAN_LABELS: Record<UserLevel, string> = {
+export const PLAN_LABELS: Record<string, string> = {
   none: 'Sem plano',
   basic: 'Básico',
   lite: 'Lite',
@@ -133,8 +134,8 @@ export const PLAN_LABELS: Record<UserLevel, string> = {
   gift: 'Gift',
 }
 
-/** Níveis que podem ser criados como plano vendável (admin/gift são internos). */
-export const SUBSCRIBABLE_LEVELS: UserLevel[] = [
+/** Níveis CONHECIDOS (sugestão no admin — o nível é texto livre). */
+export const KNOWN_LEVELS: UserLevel[] = [
   'essencial',
   'pro',
   'business',
@@ -142,7 +143,17 @@ export const SUBSCRIBABLE_LEVELS: UserLevel[] = [
   'basic',
   'lite',
   'assinatura',
+  'none',
+  'admin',
+  'gift',
 ]
+
+/** Rótulo do nível: nome bonito quando conhecido, senão o próprio valor. */
+export function planLabel(level: string | null | undefined): string {
+  const value = String(level ?? '').trim()
+  if (!value) return '—'
+  return PLAN_LABELS[value] ?? value
+}
 
 /** Usuário sem plano ativo? (recebeu 'none' no cadastro ou após cancelamento) */
 export function isPlanLess(level: UserLevel | null | undefined): boolean {

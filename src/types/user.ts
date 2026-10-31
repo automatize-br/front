@@ -1,17 +1,11 @@
 // Espelha API/src/types/user.ts (resposta pública — sem password/_id/campos de reset)
 
 // 'none' = sem plano (estado do cadastro até a assinatura ser aprovada)
-export type UserLevel =
-  | 'none'
-  | 'basic'
-  | 'lite'
-  | 'pro'
-  | 'assinatura'
-  | 'essencial'
-  | 'business'
-  | 'businessmax'
-  | 'admin'
-  | 'gift'
+/**
+ * Nível do usuário = NOME do plano (texto livre em slug, criado no admin).
+ * Os valores conhecidos abaixo servem só de referência/autocomplete.
+ */
+export type UserLevel = string
 export type UserStatus = 'A' | 'D'
 export type SyncStatus = 'synced' | 'pending' | 'conflict'
 

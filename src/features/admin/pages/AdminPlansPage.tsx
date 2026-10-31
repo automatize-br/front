@@ -17,7 +17,7 @@ import { planApi } from '../../../services/planApi.ts'
 import { checkoutLinkApi, type ICheckoutLink } from '../../../services/checkoutLinkApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { formatBRL } from '../../../utils/format.ts'
-import { PLAN_LABELS, SUBSCRIBABLE_LEVELS } from '../../../types/plan.ts'
+import { KNOWN_LEVELS, planLabel } from '../../../types/plan.ts'
 import type { IPlan, IPlanCreatePayload, IPlanLimits, IPlanUpdatePayload } from '../../../types/plan.ts'
 import type { UserLevel } from '../../../types/user.ts'
 
@@ -243,7 +243,7 @@ export default function AdminPlansPage() {
     // Modo CRIAÇÃO: nickname é obrigatório e define o nível concedido.
     if (creating) {
       if (!form.name.trim()) return toast.error('Informe o nome do plano.')
-      if (!form.nickname) return toast.error('Escolha o nível (apelido) do plano.')
+      if (!form.nickname.trim()) return toast.error('Informe o nível (nome) do plano.')
     }
     if (!creating && !editing) return
     const price = Number(form.priceReais.replace(',', '.'))
@@ -273,6 +273,7 @@ export default function AdminPlansPage() {
 
     const patch: IPlanUpdatePayload = {
       name: form.name.trim(),
+      nickname: form.nickname.trim().toLowerCase(),
       description: form.description.trim() || null,
       priceCents: Number.isFinite(price) ? Math.round(price * 100) : 0,
       interval: form.interval,
@@ -350,7 +351,7 @@ export default function AdminPlansPage() {
                     </span>
                   </div>
                 </td>
-                  <td className={`${tableCellClass} text-xs text-muted`}>{PLAN_LABELS[plan.nickname] ?? plan.nickname}</td>
+                  <td className={`${tableCellClass} text-xs text-muted`}>{planLabel(plan.nickname)}</td>
                   <td className={tableCellClass}>{formatBRL(plan.priceCents)}</td>
                   <td className={tableCellClass}>
                     <span className="text-xs text-muted">{plan.interval === 'year' ? 'Anual' : 'Mensal'}</span>
@@ -406,7 +407,7 @@ export default function AdminPlansPage() {
           creating
             ? 'O nível é permanente: é ele que fica no usuário após a compra.'
             : editing
-              ? (PLAN_LABELS[editing.nickname] ?? editing.nickname)
+              ? planLabel(editing.nickname)
               : undefined
         }
         onClose={closeModal}
@@ -415,26 +416,32 @@ export default function AdminPlansPage() {
       >
         <div className="space-y-6">
           {/* Formulário do plano */}
-          {creating ? (
-            <div>
-              <label htmlFor="plan-nickname" className="mb-1.5 block text-sm font-medium text-ink">
-                Nível (apelido) do plano
-              </label>
-              <Select
-                id="plan-nickname"
-                className="w-full"
-                value={form.nickname}
-                onChange={(value) => setForm({ ...form, nickname: value as UserLevel })}
-                options={[
-                  { value: '', label: 'Selecione o nível…' },
-                  ...SUBSCRIBABLE_LEVELS.map((level) => ({ value: level, label: `${PLAN_LABELS[level]} (${level})` })),
-                ]}
-              />
-              <p className="mt-1 text-[11px] text-muted">
-                Níveis já usados por outro plano são recusados pela API (é único).
-              </p>
-            </div>
-          ) : null}
+          <div>
+            <InputField
+              label="Nível do plano (= nome do plano no sistema)"
+              placeholder="essencial"
+              value={form.nickname}
+              onChange={(event) => setForm({ ...form, nickname: event.target.value })}
+              list="plan-level-suggestions"
+            />
+            <datalist id="plan-level-suggestions">
+              {KNOWN_LEVELS.map((level) => (
+                <option key={level} value={level} />
+              ))}
+            </datalist>
+            <p className="mt-1 text-[11px] text-muted">
+              Texto livre em minúsculas (2..32): letras, números, <code>-</code> e <code>_</code>. É o valor que fica no
+              usuário após a compra. Deve ser único entre os planos ativos.
+              {!creating && editing ? (
+                <>
+                  {' '}
+                  <strong className="text-warning">
+                    Renomear não migra quem já está nesse nível.
+                  </strong>
+                </>
+              ) : null}
+            </p>
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <InputField label="Nome" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
