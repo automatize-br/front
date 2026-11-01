@@ -126,6 +126,7 @@ export const PLAN_LABELS: Record<string, string> = {
   basic: 'Básico',
   lite: 'Lite',
   pro: 'Pro',
+  'pro-anual': 'Pro Anual',
   assinatura: 'Assinatura',
   essencial: 'Essencial',
   business: 'Business',
