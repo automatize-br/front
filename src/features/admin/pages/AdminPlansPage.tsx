@@ -331,11 +331,11 @@ export default function AdminPlansPage() {
             </thead>
             <tbody>
               {plans.map((plan) => {
-                // Link exibido: o do PLANO ou, se estiver vazio, o do cadastro em
-                // "Links de Checkout" (é o caminho normal — o plano já tem o vínculo).
+                // Mostra SEMPRE o link do PLANO (`tb_plans.checkoutUrl`). O cadastro
+                // em "Links de Checkout" espelha esse campo no backend — se estiver
+                // vazio é porque nenhum link foi registrado no plano.
                 const planLinks = (checkoutLinks as ICheckoutLink[] | undefined)?.filter((link) => link.planId === plan.planId) ?? []
-                const primaryLink = planLinks.find((link) => link.active && link.checkoutUrl) ?? planLinks.find((link) => link.checkoutUrl)
-                const shownLink = plan.checkoutUrl ?? primaryLink?.checkoutUrl ?? null
+                const shownLink = plan.checkoutUrl ?? null
                 return (
               <tr key={plan.planId} className={tableRowClass}>
                 <td className={tableCellClass}>
@@ -349,7 +349,7 @@ export default function AdminPlansPage() {
                     </div>
                     <span
                       className={`truncate text-[11px] ${shownLink ? 'text-muted' : 'text-warning'}`}
-                      title={shownLink ?? 'Adicione um link de checkout'}
+                      title={shownLink ?? 'Nenhum link de checkout registrado neste plano'}
                     >
                       {shownLink ?? 'sem link de checkout'}
                     </span>
