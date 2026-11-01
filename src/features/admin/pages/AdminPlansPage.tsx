@@ -330,24 +330,28 @@ export default function AdminPlansPage() {
               </tr>
             </thead>
             <tbody>
-              {plans.map((plan) => (
+              {plans.map((plan) => {
+                // Link exibido: o do PLANO ou, se estiver vazio, o do cadastro em
+                // "Links de Checkout" (é o caminho normal — o plano já tem o vínculo).
+                const planLinks = (checkoutLinks as ICheckoutLink[] | undefined)?.filter((link) => link.planId === plan.planId) ?? []
+                const primaryLink = planLinks.find((link) => link.active && link.checkoutUrl) ?? planLinks.find((link) => link.checkoutUrl)
+                const shownLink = plan.checkoutUrl ?? primaryLink?.checkoutUrl ?? null
+                return (
               <tr key={plan.planId} className={tableRowClass}>
                 <td className={tableCellClass}>
                   <div className="flex flex-col">
                     <div className="flex items-center gap-2">
                       <span className="font-medium text-ink">{plan.name}</span>
                       {plan.highlight && <Badge variant="info">destaque</Badge>}
-                      {checkoutLinks && (checkoutLinks as ICheckoutLink[]).some((link) => link.planId === plan.planId) && (
-                        <Badge variant="success">
-                          {(checkoutLinks as ICheckoutLink[]).filter((link) => link.planId === plan.planId).length} link(s)
-                        </Badge>
+                      {planLinks.length > 0 && (
+                        <Badge variant="success">{planLinks.length} link(s)</Badge>
                       )}
                     </div>
                     <span
-                      className={`truncate text-[11px] ${plan.checkoutUrl ? 'text-muted' : 'text-warning'}`}
-                      title={plan.checkoutUrl ?? undefined}
+                      className={`truncate text-[11px] ${shownLink ? 'text-muted' : 'text-warning'}`}
+                      title={shownLink ?? 'Adicione um link de checkout'}
                     >
-                      {plan.checkoutUrl ?? 'sem link de checkout'}
+                      {shownLink ?? 'sem link de checkout'}
                     </span>
                   </div>
                 </td>
@@ -394,7 +398,8 @@ export default function AdminPlansPage() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </Table>
         )}
