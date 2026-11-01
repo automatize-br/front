@@ -28,6 +28,8 @@ import MarketplaceLogo from '../../products/components/MarketplaceLogo.tsx'
 import SendProductModal from '../../products/components/SendProductModal.tsx'
 import EditProductModal from '../../products/components/EditProductModal.tsx'
 import BatchDispatchModal from '../components/BatchDispatchModal.tsx'
+import CommissionBadge from '../components/CommissionBadge.tsx'
+import { commissionLabel, commissionOf } from '../components/commission.ts'
 import { productApi } from '../../../services/productApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
@@ -41,9 +43,12 @@ import { formatBRL } from '../../../utils/format.ts'
 // O3 (Ofertas automáticas). Preços em CENTAVOS (formatBRL ÷100).
 // ============================================================================
 
-// Comissões fora de escopo nesta plataforma → opções/ordenação por comissão omitidas.
+// "Maior comissão" ordena do maior para o menor, em % (taxa) ou em R$ (valor
+// por venda, em centavos). Oferta sem o dado fica no FIM da lista.
 const SORT_OPTIONS = [
   { value: 'recent', label: 'Mais recentes' },
+  { value: 'commission_desc', label: 'Maior comissão (%)' },
+  { value: 'commission_value_desc', label: 'Maior comissão (R$)' },
   { value: 'discount_desc', label: 'Maior desconto' },
   { value: 'price_asc', label: 'Menor preço' },
   { value: 'price_desc', label: 'Maior preço' },
@@ -346,6 +351,7 @@ export default function OffersPage() {
                       <s className="text-[11px] text-muted">{formatBRL(product.originalPrice)}</s>
                     )}
                   </div>
+                  {commissionOf(product) && <CommissionBadge product={product} className="mt-1" />}
                   {/* px-*! vence o px-4 do Button: ícones quadrados liberam espaço p/ "Enviar" */}
                   <div className="mt-auto grid grid-cols-[1fr_auto_auto] gap-2 pt-3">
                     <Button className="min-w-0 px-2!" disabled={!available} onClick={() => setSendTarget(product)}>
@@ -432,6 +438,19 @@ export default function OffersPage() {
               <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-2 px-3 py-2">
                 <dt className="text-muted">Disponibilidade</dt>
                 <dd className="font-medium text-ink">{isAvailable(detail) ? 'Disponível' : 'Indisponível'}</dd>
+              </div>
+              <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-2 px-3 py-2">
+                <dt className="text-muted">Comissão</dt>
+                <dd className="font-medium text-ink">
+                  {commissionOf(detail) ? (
+                    <span className="text-success">
+                      {commissionLabel(detail)}
+                      <span className="ml-1 text-[11px] font-normal text-muted">por venda</span>
+                    </span>
+                  ) : (
+                    <span className="text-muted">Não informada pela plataforma</span>
+                  )}
+                </dd>
               </div>
             </dl>
 
