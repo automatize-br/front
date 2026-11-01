@@ -8,6 +8,7 @@ import DateTimeField from '../../../components/ui/DateTimeField.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
 import Select from '../../../components/ui/Select.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
+import CouponPicker, { useResolvedCoupon } from '../../coupons/components/CouponPicker.tsx'
 import { messageApi, templateApi } from '../../../services/messageApi.ts'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
@@ -34,6 +35,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
   const [groupSearch, setGroupSearch] = useState('')
   const [ignoreGuards, setIgnoreGuards] = useState(false)
   const [mentionAll, setMentionAll] = useState(false)
+  const [couponId, setCouponId] = useState<string | null | undefined>(undefined)
   const [eligibility, setEligibility] = useState<IMessageTargetPreview | null>(null)
   const [minDateTime] = useState(() =>
     new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16),
@@ -66,10 +68,19 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
     group.name.toLowerCase().includes(groupSearch.trim().toLowerCase()),
   )
   const sendingLimit = groupStats?.sendingLimit ?? null
+  const resolvedCoupon = useResolvedCoupon(product.productId, couponId)
 
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: ['messages'] })
     void queryClient.invalidateQueries({ queryKey: ['schedules'] })
+  }
+
+  function onMessageError(error: unknown) {
+    const apiError = toApiError(error)
+    toast.error(apiError.message)
+    if (apiError.code === 'COUPON_NOT_AVAILABLE') {
+      void queryClient.invalidateQueries({ queryKey: ['coupons', 'compatible', product.productId] })
+    }
   }
 
   function toggleGroup(groupId: string) {
@@ -103,9 +114,14 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
           : null
 
   const checkEligibility = useMutation({
-    mutationFn: () => messageApi.previewTargets({ whatsappAccountId: effectiveAccount, ...target }),
+    mutationFn: () =>
+      messageApi.previewTargets({
+        whatsappAccountId: effectiveAccount,
+        ...target,
+        ...resolvedCoupon,
+      }),
     onSuccess: (result) => setEligibility(result),
-    onError: (error) => toast.error(toApiError(error).message),
+    onError: onMessageError,
   })
 
   const sendNow = useMutation({
@@ -115,13 +131,14 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
         templateId: effectiveTemplate,
         productId: product.productId,
         ...target,
+        ...resolvedCoupon,
       }),
     onSuccess: (message) => {
       invalidate()
       toast.success(`Produto enviado para ${message.summary.sent} grupo(s)!`)
       onClose()
     },
-    onError: (error) => toast.error(toApiError(error).message),
+    onError: onMessageError,
   })
 
   const schedule = useMutation({
@@ -131,6 +148,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
         templateId: effectiveTemplate,
         productId: product.productId,
         ...target,
+        ...resolvedCoupon,
         scheduledAt: new Date(scheduleAt).toISOString(),
       }),
     onSuccess: () => {
@@ -138,7 +156,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
       toast.success('Disparo agendado! Veja em Agendamentos.')
       onClose()
     },
-    onError: (error) => toast.error(toApiError(error).message),
+    onError: onMessageError,
   })
 
   const missing =
@@ -193,6 +211,12 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
               />
             </div>
           </div>
+
+          <CouponPicker
+            productId={product.productId}
+            value={couponId}
+            onChange={setCouponId}
+          />
 
           {/* Destinatários: todos os ativos OU grupos específicos */}
           <div className="rounded-lg border border-line p-4">

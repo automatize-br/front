@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
+  TicketPercent,
   Users,
   X,
 } from 'lucide-react'
@@ -70,6 +71,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
       // { label: 'Explorar ofertas', icon: Package, to: '/products' },
       { label: 'Minhas ofertas', icon: BookmarkCheck, to: '/offers' },
       { label: 'Ofertas automáticas', icon: Sparkles, to: '/offers/automatic', beta: true },
+      { label: 'Cupons', icon: TicketPercent, to: '/coupons' },
     ],
   },
   {

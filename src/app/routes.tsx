@@ -34,6 +34,7 @@ const DestaquesPage = lazy(() => import('../features/products/pages/DestaquesPag
 const WebScrappingPage = lazy(() => import('../features/products/pages/WebScrappingPage.tsx'))
 const OffersPage = lazy(() => import('../features/offers/pages/OffersPage.tsx'))
 const AutoOffersPage = lazy(() => import('../features/autoOffers/pages/AutoOffersPage.tsx'))
+const CouponsPage = lazy(() => import('../features/coupons/pages/CouponsPage.tsx'))
 const SegmentsPage = lazy(() => import('../features/segments/pages/SegmentsPage.tsx'))
 const WhatsAppPage = lazy(() => import('../features/whatsapp/pages/WhatsAppPage.tsx'))
 const SendingGroupsPage = lazy(() => import('../features/groups/pages/SendingGroupsPage.tsx'))
@@ -111,6 +112,7 @@ export default function AppRoutes() {
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/offers" element={<OffersPage />} />
             <Route path="/offers/automatic" element={<AutoOffersPage />} />
+            <Route path="/coupons" element={<CouponsPage />} />
             <Route path="/segments" element={<SegmentsPage />} />
             <Route path="/whatsapp" element={<WhatsAppPage />} />
             <Route path="/sending-groups" element={<SendingGroupsPage />} />
