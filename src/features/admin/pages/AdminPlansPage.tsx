@@ -17,8 +17,9 @@ import { planApi } from '../../../services/planApi.ts'
 import { checkoutLinkApi, type ICheckoutLink } from '../../../services/checkoutLinkApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { formatBRL } from '../../../utils/format.ts'
-import { PLAN_LABELS } from '../../../types/plan.ts'
-import type { IPlan, IPlanLimits, IPlanUpdatePayload } from '../../../types/plan.ts'
+import { KNOWN_LEVELS, planLabel } from '../../../types/plan.ts'
+import type { IPlan, IPlanCreatePayload, IPlanLimits, IPlanUpdatePayload } from '../../../types/plan.ts'
+import type { UserLevel } from '../../../types/user.ts'
 
 // Recursos (limites) que o PLANO concede ao usuário.
 const LIMIT_FIELDS: { key: keyof IPlanLimits; label: string }[] = [
@@ -38,6 +39,8 @@ const LIMIT_FIELDS: { key: keyof IPlanLimits; label: string }[] = [
 
 interface EditForm {
   name: string
+  nickname: UserLevel | ''
+
   description: string
   priceReais: string
   interval: 'month' | 'year'
@@ -64,6 +67,8 @@ const EMPTY_LIMITS: Record<keyof IPlanLimits, string> = {
 
 const EMPTY_FORM: EditForm = {
   name: '',
+  nickname: '',
+
   description: '',
   priceReais: '0.00',
   interval: 'month',
@@ -76,6 +81,8 @@ const EMPTY_FORM: EditForm = {
 export default function AdminPlansPage() {
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState<IPlan | null>(null)
+  // `creating` = modal aberto em modo CRIAÇÃO (sem plano carregado).
+  const [creating, setCreating] = useState(false)
   const [form, setForm] = useState<EditForm>(EMPTY_FORM)
   const [checkoutLinkUrl, setCheckoutLinkUrl] = useState('')
   const [checkoutLinkName, setCheckoutLinkName] = useState('')
@@ -105,6 +112,17 @@ export default function AdminPlansPage() {
       invalidate()
       setEditing(null)
       toast.success('Plano atualizado.')
+    },
+    onError,
+  })
+
+  const create = useMutation({
+    mutationFn: (payload: IPlanCreatePayload) => planApi.createPlan(payload),
+    onSuccess: (plan) => {
+      invalidate()
+      setCreating(false)
+      setEditing(plan)
+      toast.success(`Plano "${plan.name}" criado. Agora adicione o link de checkout.`)
     },
     onError,
   })
@@ -181,10 +199,23 @@ export default function AdminPlansPage() {
     setManualCode('')
   }
 
+  function openCreate() {
+    setEditing(null)
+    setCreating(true)
+    setForm({ ...EMPTY_FORM, limits: { ...EMPTY_LIMITS } })
+  }
+
+  function closeModal() {
+    setCreating(false)
+    setEditing(null)
+  }
+
   function openEdit(plan: IPlan) {
+    setCreating(false)
     setEditing(plan)
     setForm({
       name: plan.name,
+      nickname: plan.nickname,
       description: plan.description ?? '',
       priceReais: (plan.priceCents / 100).toFixed(2),
       interval: plan.interval,
@@ -209,7 +240,12 @@ export default function AdminPlansPage() {
   }
 
   function saveEdit() {
-    if (!editing) return
+    // Modo CRIAÇÃO: nickname é obrigatório e define o nível concedido.
+    if (creating) {
+      if (!form.name.trim()) return toast.error('Informe o nome do plano.')
+      if (!form.nickname.trim()) return toast.error('Informe o nível (nome) do plano.')
+    }
+    if (!creating && !editing) return
     const price = Number(form.priceReais.replace(',', '.'))
     const limits = Object.fromEntries(
       LIMIT_FIELDS.map(({ key }) => [key, Math.max(0, Math.round(Number(form.limits[key]) || 0))]),
@@ -219,8 +255,25 @@ export default function AdminPlansPage() {
       .map((line) => line.trim())
       .filter(Boolean)
 
+    if (creating) {
+      const payload: IPlanCreatePayload = {
+        name: form.name.trim(),
+        nickname: form.nickname as UserLevel,
+        description: form.description.trim() || null,
+        priceCents: Number.isFinite(price) ? Math.round(price * 100) : 0,
+        interval: form.interval,
+        checkoutUrl: form.checkoutUrl.trim() || null,
+        highlight: form.highlight,
+        limits,
+        features,
+      }
+      create.mutate(payload)
+      return
+    }
+
     const patch: IPlanUpdatePayload = {
       name: form.name.trim(),
+      nickname: form.nickname.trim().toLowerCase(),
       description: form.description.trim() || null,
       priceCents: Number.isFinite(price) ? Math.round(price * 100) : 0,
       interval: form.interval,
@@ -229,7 +282,7 @@ export default function AdminPlansPage() {
       limits,
       features,
     }
-    update.mutate({ planId: editing.planId, patch })
+    update.mutate({ planId: editing!.planId, patch })
   }
 
   const plans = data ?? []
@@ -237,11 +290,17 @@ export default function AdminPlansPage() {
   return (
     <div className="space-y-4">
       <Card className="p-4">
-        <div>
-          <h2 className="text-sm font-bold text-ink">Planos</h2>
-          <p className="mt-0.5 text-xs text-muted">
-            Os planos são gerenciados manualmente. Edite cada plano para definir o <strong>link de checkout</strong> da assinatura.
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-ink">Planos</h2>
+            <p className="mt-0.5 max-w-2xl text-xs text-muted">
+              Crie um plano para cada checkout vendido. O <strong>nível (apelido)</strong> é o que o usuário recebe ao comprar;
+              depois de criar, adicione o <strong>link de checkout</strong> da PerfectPay.
+            </p>
+          </div>
+          <Button onClick={openCreate}>
+            <Plus className="size-4" aria-hidden /> Novo plano
+          </Button>
         </div>
       </Card>
 
@@ -271,28 +330,32 @@ export default function AdminPlansPage() {
               </tr>
             </thead>
             <tbody>
-              {plans.map((plan) => (
+              {plans.map((plan) => {
+                // Mostra SEMPRE o link do PLANO (`tb_plans.checkoutUrl`). O cadastro
+                // em "Links de Checkout" espelha esse campo no backend — se estiver
+                // vazio é porque nenhum link foi registrado no plano.
+                const planLinks = (checkoutLinks as ICheckoutLink[] | undefined)?.filter((link) => link.planId === plan.planId) ?? []
+                const shownLink = plan.checkoutUrl ?? null
+                return (
               <tr key={plan.planId} className={tableRowClass}>
                 <td className={tableCellClass}>
                   <div className="flex flex-col">
                     <div className="flex items-center gap-2">
                       <span className="font-medium text-ink">{plan.name}</span>
                       {plan.highlight && <Badge variant="info">destaque</Badge>}
-                      {checkoutLinks && (checkoutLinks as ICheckoutLink[]).some((link) => link.planId === plan.planId) && (
-                        <Badge variant="success">
-                          {(checkoutLinks as ICheckoutLink[]).filter((link) => link.planId === plan.planId).length} link(s)
-                        </Badge>
+                      {planLinks.length > 0 && (
+                        <Badge variant="success">{planLinks.length} link(s)</Badge>
                       )}
                     </div>
                     <span
-                      className={`truncate text-[11px] ${plan.checkoutUrl ? 'text-muted' : 'text-warning'}`}
-                      title={plan.checkoutUrl ?? undefined}
+                      className={`truncate text-[11px] ${shownLink ? 'text-muted' : 'text-warning'}`}
+                      title={shownLink ?? 'Nenhum link de checkout registrado neste plano'}
                     >
-                      {plan.checkoutUrl ?? 'sem link de checkout'}
+                      {shownLink ?? 'sem link de checkout'}
                     </span>
                   </div>
                 </td>
-                  <td className={`${tableCellClass} text-xs text-muted`}>{PLAN_LABELS[plan.nickname] ?? plan.nickname}</td>
+                  <td className={`${tableCellClass} text-xs text-muted`}>{planLabel(plan.nickname)}</td>
                   <td className={tableCellClass}>{formatBRL(plan.priceCents)}</td>
                   <td className={tableCellClass}>
                     <span className="text-xs text-muted">{plan.interval === 'year' ? 'Anual' : 'Mensal'}</span>
@@ -335,22 +398,56 @@ export default function AdminPlansPage() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </Table>
         )}
       </Card>
 
       <Modal
-        open={editing !== null}
-        title="Editar plano"
-        description={editing ? PLAN_LABELS[editing.nickname] ?? editing.nickname : undefined}
-        onClose={() => setEditing(null)}
+        open={creating || editing !== null}
+        title={creating ? 'Novo plano' : 'Editar plano'}
+        description={
+          creating
+            ? 'O nível é permanente: é ele que fica no usuário após a compra.'
+            : editing
+              ? planLabel(editing.nickname)
+              : undefined
+        }
+        onClose={closeModal}
         className="max-w-[1400px]"
         closeOnOverlayClick={false}
       >
         <div className="space-y-6">
           {/* Formulário do plano */}
+          <div>
+            <InputField
+              label="Nível do plano (= nome do plano no sistema)"
+              placeholder="essencial"
+              value={form.nickname}
+              onChange={(event) => setForm({ ...form, nickname: event.target.value })}
+              list="plan-level-suggestions"
+            />
+            <datalist id="plan-level-suggestions">
+              {KNOWN_LEVELS.map((level) => (
+                <option key={level} value={level} />
+              ))}
+            </datalist>
+            <p className="mt-1 text-[11px] text-muted">
+              Texto livre em minúsculas (2..32): letras, números, <code>-</code> e <code>_</code>. É o valor que fica no
+              usuário após a compra. Deve ser único entre os planos ativos.
+              {!creating && editing ? (
+                <>
+                  {' '}
+                  <strong className="text-warning">
+                    Renomear não migra quem já está nesse nível.
+                  </strong>
+                </>
+              ) : null}
+            </p>
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <InputField label="Nome" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
             <InputField
@@ -534,8 +631,10 @@ export default function AdminPlansPage() {
           )}
 
           <div className="flex justify-end gap-2 pt-4 border-t border-line">
-            <Button variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
-            <Button loading={update.isPending} onClick={saveEdit}>Salvar</Button>
+            <Button variant="ghost" onClick={closeModal}>Cancelar</Button>
+            <Button loading={creating ? create.isPending : update.isPending} onClick={saveEdit}>
+              {creating ? 'Criar plano' : 'Salvar'}
+            </Button>
           </div>
         </div>
       </Modal>

@@ -45,6 +45,20 @@ export interface IPlan {
   updatedAt: string
 }
 
+/** Payload de criação de plano (ADMIN) — espelha API/src/types/plan.ts. */
+export interface IPlanCreatePayload {
+  name: string
+  nickname: UserLevel
+  description?: string | null
+  priceCents: number
+  interval: PlanInterval
+  checkoutUrl?: string | null
+  highlight?: boolean
+  limits: IPlanLimits
+  features?: string[]
+  order?: number
+}
+
 export interface ISubscriptionView {
   subscriptionId: string | null
   provider: string
@@ -87,6 +101,7 @@ export interface IMySubscription {
 // Payload de edição de plano (admin). Espelha API IPlanUpdate.
 export interface IPlanUpdatePayload {
   name?: string
+  nickname?: string
   description?: string | null
   active?: boolean
   priceCents?: number
@@ -106,14 +121,39 @@ export interface IPlanCheckout {
   planNickname: string | null
 }
 
-export const PLAN_LABELS: Record<UserLevel, string> = {
+export const PLAN_LABELS: Record<string, string> = {
   none: 'Sem plano',
   basic: 'Básico',
   lite: 'Lite',
-  pro: 'Assinatura',
+  pro: 'Pro',
+  'pro-anual': 'Pro Anual',
   assinatura: 'Assinatura',
+  essencial: 'Essencial',
+  business: 'Business',
+  businessmax: 'Business Max',
   admin: 'Admin',
   gift: 'Gift',
+}
+
+/** Níveis CONHECIDOS (sugestão no admin — o nível é texto livre). */
+export const KNOWN_LEVELS: UserLevel[] = [
+  'essencial',
+  'pro',
+  'business',
+  'businessmax',
+  'basic',
+  'lite',
+  'assinatura',
+  'none',
+  'admin',
+  'gift',
+]
+
+/** Rótulo do nível: nome bonito quando conhecido, senão o próprio valor. */
+export function planLabel(level: string | null | undefined): string {
+  const value = String(level ?? '').trim()
+  if (!value) return '—'
+  return PLAN_LABELS[value] ?? value
 }
 
 /** Usuário sem plano ativo? (recebeu 'none' no cadastro ou após cancelamento) */

@@ -18,11 +18,22 @@ import Toggle from '../../../components/ui/Toggle.tsx'
 import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
-import { PLAN_LABELS } from '../../../types/plan.ts'
+import { PLAN_LABELS, planLabel } from '../../../types/plan.ts'
 import type { IAdminBulkResult, IAdminUserCreate } from '../../../types/admin.ts'
 import type { IUser, UserLevel, UserStatus } from '../../../types/user.ts'
 
 const LEVEL_OPTIONS = Object.keys(PLAN_LABELS) as UserLevel[]
+
+/**
+ * Opções do seletor de nível. O nível é o NOME do plano (texto livre), então
+ * sempre inclui o valor atual — mesmo que ele não esteja na lista conhecida.
+ */
+function levelOptions(current: UserLevel | null | undefined): { value: string; label: string }[] {
+  const values = [...LEVEL_OPTIONS]
+  const value = String(current ?? '').trim()
+  if (value && !values.includes(value)) values.push(value)
+  return values.map((option) => ({ value: option, label: planLabel(option) }))
+}
 
 const LEVEL_BADGE: Record<UserLevel, 'success' | 'info' | 'warning' | 'neutral' | 'danger'> = {
   none: 'neutral',
@@ -345,7 +356,7 @@ export default function AdminUsersPage() {
               onChange={(value) => changeParam('level', value)}
               options={[
                 { value: '', label: 'Todos' },
-                ...LEVEL_OPTIONS.map((option) => ({ value: option, label: PLAN_LABELS[option] })),
+                ...LEVEL_OPTIONS.map((option) => ({ value: option, label: planLabel(option) })),
               ]}
             />
           </div>
@@ -464,7 +475,7 @@ export default function AdminUsersPage() {
                         </div>
                       </td>
                       <td className={tableCellClass}>
-                        <Badge variant={LEVEL_BADGE[user.level]}>{PLAN_LABELS[user.level]}</Badge>
+                        <Badge variant={LEVEL_BADGE[user.level] ?? 'neutral'}>{planLabel(user.level)}</Badge>
                       </td>
                       <td className={tableCellClass}>
                         <Badge variant={user.status === 'A' ? 'success' : 'danger'}>
@@ -592,7 +603,7 @@ export default function AdminUsersPage() {
               className="w-full"
               value={levelValue}
               onChange={(value) => setLevelValue(value as UserLevel)}
-              options={LEVEL_OPTIONS.map((option) => ({ value: option, label: PLAN_LABELS[option] }))}
+              options={levelOptions(levelValue)}
             />
           </div>
 
@@ -706,7 +717,7 @@ export default function AdminUsersPage() {
                 className="w-full"
                 value={createForm.level}
                 onChange={(value) => setCreateForm((form) => ({ ...form, level: value as UserLevel }))}
-                options={LEVEL_OPTIONS.map((option) => ({ value: option, label: PLAN_LABELS[option] }))}
+                options={levelOptions(createForm.level)}
               />
             </div>
             <div>
@@ -825,7 +836,7 @@ export default function AdminUsersPage() {
             <dt className="text-muted">E-mail</dt>
             <dd className="truncate text-ink">{detailTarget.email}</dd>
             <dt className="text-muted">Nível</dt>
-            <dd className="text-ink">{PLAN_LABELS[detailTarget.level]}</dd>
+            <dd className="text-ink">{planLabel(detailTarget.level)}</dd>
             <dt className="text-muted">Status</dt>
             <dd className="text-ink">{detailTarget.status === 'A' ? 'Ativo' : 'Desativado'}</dd>
             <dt className="text-muted">Pagamento</dt>
