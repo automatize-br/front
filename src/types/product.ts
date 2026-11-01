@@ -69,7 +69,13 @@ export interface IProductFilters {
   maxPrice?: number
   minCommissionPercent?: number
   minCommissionValue?: number
-  sort?: 'recent' | 'price_asc' | 'price_desc' | 'discount_desc' | 'commission_desc'
+  sort?:
+    | 'recent'
+    | 'price_asc'
+    | 'price_desc'
+    | 'discount_desc'
+    | 'commission_desc'
+    | 'commission_value_desc'
 }
 
 export interface ISegment {
