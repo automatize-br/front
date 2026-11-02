@@ -7,7 +7,8 @@ import Button from '../../../components/ui/Button.tsx'
 import MarketplaceLogo from './MarketplaceLogo.tsx'
 import { saveProduct } from '../productSaveInput.ts'
 import { toApiError } from '../../../services/apiClient.ts'
-import { formatBRL, formatPercent } from '../../../utils/format.ts'
+import { formatBRL } from '../../../utils/format.ts'
+import { commissionLabel, commissionValueOf } from '../../offers/components/commission.ts'
 import { MARKETPLACE_LABELS, PRODUCT_CATEGORY_LABELS } from '../../../types/marketplace.ts'
 import type { MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
@@ -126,13 +127,19 @@ export default function ProductResultCard({
               <span className="text-sm text-muted">Preço não informado</span>
             )}
           </div>
-          {/* Comissão por venda: só aparece quando a plataforma informa (Shopee). */}
+          {/* Comissão por venda: só aparece quando a plataforma informa (Shopee).
+              O valor em R$ é estimado sobre o preço exibido quando a API manda
+              apenas o percentual (busca/Produtos em alta). */}
           {result.commissionRate !== null && result.commissionRate !== undefined ? (
             <span
               className="whitespace-nowrap text-right text-[11px] font-semibold text-success"
-              title="Percentual de comissão informado pela plataforma"
+              title="Comissão por venda informada pela plataforma"
             >
-              Comissão {formatPercent(result.commissionRate)}
+              Comissão{' '}
+              {commissionLabel({
+                commissionPercent: result.commissionRate,
+                commissionValue: commissionValueOf(result.price, result.commissionRate),
+              })}
             </span>
           ) : null}
         </div>

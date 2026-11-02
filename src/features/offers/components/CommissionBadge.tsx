@@ -14,7 +14,7 @@ export default function CommissionBadge({
   if (!commissionOf(product)) return null
   return (
     <span
-      className={`w-fit rounded-md bg-success/10 px-1.5 py-0.5 text-[11px] font-bold text-success ${className}`.trim()}
+      className={`w-fit whitespace-nowrap rounded-md bg-success/10 px-1.5 py-0.5 text-[11px] font-bold text-success ${className}`.trim()}
       title="Comissão por venda informada pela plataforma"
     >
       Comissão {commissionLabel(product)}

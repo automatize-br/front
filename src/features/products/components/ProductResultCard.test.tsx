@@ -34,9 +34,25 @@ async function render(result: MarketplaceProductSearchResult): Promise<{ contain
 }
 
 describe('products — ProductResultCard', () => {
-  it('mostra a comissão quando a plataforma informa', async () => {
+  it('mostra a comissão (%) quando a plataforma informa', async () => {
     const { container, unmount } = await render({ ...base, commissionRate: 36 })
     expect(container.textContent).toContain('Comissão 36%')
+    await unmount()
+  })
+
+  it('mostra também o VALOR em reais (estimado sobre o preço)', async () => {
+    // price 129,90 (centavos 12990) × 36% = R$ 46,76
+    const { container, unmount } = await render({ ...base, commissionRate: 36 })
+    const text = (container.textContent ?? '').split(String.fromCharCode(160)).join(' ')
+    expect(text).toContain('Comissão 36% · R$ 46,76')
+    await unmount()
+  })
+
+  it('sem preço não inventa valor em reais (só o percentual)', async () => {
+    const { container, unmount } = await render({ ...base, price: null, commissionRate: 36 })
+    const text = (container.textContent ?? '').split(String.fromCharCode(160)).join(' ')
+    expect(text).toContain('Comissão 36%')
+    expect(text).not.toContain('R$ 0,00')
     await unmount()
   })
 
