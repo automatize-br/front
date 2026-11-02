@@ -345,17 +345,19 @@ export default function OffersPage() {
                   >
                     {product.title}
                   </button>
-                  <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-                    {product.currentPrice !== null ? (
-                      <b className="text-base text-ink">{formatBRL(product.currentPrice)}</b>
-                    ) : (
-                      <span className="text-sm text-muted">Preço não informado</span>
-                    )}
+                  {/* Preço à esquerda, comissão à direita (uma linha só). Se não
+                      couber, a comissão quebra para a linha de baixo inteira. */}
+                  <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <b className="text-base text-ink">
+                      {product.currentPrice !== null ? formatBRL(product.currentPrice) : 'Preço não informado'}
+                    </b>
                     {hasDiscount && product.originalPrice !== null && (
                       <s className="text-[11px] text-muted">{formatBRL(product.originalPrice)}</s>
                     )}
+                    {commissionOf(product) && (
+                      <CommissionBadge product={product} className="ml-auto shrink-0 self-center" />
+                    )}
                   </div>
-                  {commissionOf(product) && <CommissionBadge product={product} className="mt-1" />}
                   {/* px-*! vence o px-4 do Button: ícones quadrados liberam espaço p/ "Enviar" */}
                   <div className="mt-auto grid grid-cols-[1fr_auto_auto] gap-2 pt-3">
                     <Button className="min-w-0 px-2!" disabled={!available} onClick={() => setSendTarget(product)}>

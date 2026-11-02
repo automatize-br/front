@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { renderView } from '../../../test/render.tsx'
 import CommissionBadge from './CommissionBadge.tsx'
-import { commissionLabel, commissionOf } from './commission.ts'
+import { commissionLabel, commissionOf, commissionValueOf } from './commission.ts'
 
 // ============================================================================
 // TESTES — CommissionBadge / commission ("Minhas ofertas")
@@ -57,5 +57,24 @@ describe('offers — commission', () => {
 
   it('commissionLabel formata com vírgula decimal (pt-BR)', () => {
     expect(plain(commissionLabel({ commissionPercent: 7.5, commissionValue: 1119 }))).toBe('7,5% · R$ 11,19')
+  })
+})
+
+describe('offers — commissionValueOf (valor em R$ a partir do preço)', () => {
+  it('calcula em centavos e arredonda (espelha a API)', () => {
+    expect(commissionValueOf(12990, 36)).toBe(4676) // 129,90 × 36% = 46,764
+    expect(commissionValueOf(1000, 7)).toBe(70)
+    expect(commissionValueOf(999, 33)).toBe(330)
+  })
+
+  it('sem preço ou sem taxa → null (nunca inventa)', () => {
+    expect(commissionValueOf(null, 10)).toBeNull()
+    expect(commissionValueOf(1000, null)).toBeNull()
+  })
+
+  it('valores inválidos → null', () => {
+    expect(commissionValueOf(-1, 10)).toBeNull()
+    expect(commissionValueOf(1000, -1)).toBeNull()
+    expect(commissionValueOf(1000, 101)).toBeNull()
   })
 })

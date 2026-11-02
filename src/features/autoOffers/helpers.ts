@@ -100,10 +100,19 @@ export function normalizeSearch(text: string): string {
   return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 }
 
-export function offersStepError({ name, categoriesCount }: { name: string; categoriesCount: number }): string | null {
+export function offersStepError({
+  name,
+  categoriesCount,
+  maxCategories = 30,
+}: {
+  name: string
+  categoriesCount: number
+  maxCategories?: number
+}): string | null {
   if (name.trim().length < 1) return 'Informe um nome.'
   if (name.trim().length > 80) return 'O nome deve ter até 80 caracteres.'
   if (categoriesCount === 0) return 'Escolha ao menos uma categoria.'
+  if (categoriesCount > maxCategories) return `Escolha no máximo ${maxCategories} categorias.`
   return null
 }
 
@@ -259,4 +268,19 @@ export function previewOffersSummary(offers: IAutoOfferFound[]): Array<{
     commissionPercent: offer.commissionPercent,
     commissionValue: offer.commissionValue,
   }))
+}
+
+/**
+ * Aplica uma mudança de categorias respeitando o TETO do plano/servidor.
+ * Acima do teto a ação é ignorada (`blocked`) — a UI mostra o aviso e não
+ * deixa o usuário montar um payload que a API vai recusar.
+ */
+export function applyCategoryChange(
+  current: readonly string[],
+  next: readonly string[],
+  maxCategories: number,
+): { ids: string[]; blocked: boolean } {
+  const unique = [...new Set(next)]
+  if (unique.length > maxCategories) return { ids: [...current], blocked: true }
+  return { ids: unique, blocked: false }
 }

@@ -80,6 +80,7 @@ export default function WebScrappingPage() {
         item,
         platformState({
           browse: capabilityByMarketplace.get(item)?.browse,
+          search: capabilityByMarketplace.get(item)?.search,
           isAdmin,
           connected: connected.has(item),
           hasRoute: routeMarketplaces.has(item),
@@ -128,14 +129,14 @@ export default function WebScrappingPage() {
 
   const marketplace = selected ?? enabledPlatforms[0] ?? platforms[0] ?? null
   const affiliateReady = marketplace ? connected.has(marketplace) : false
-  // A plataforma escolhida não coleta por aqui: Shopee usa a API oficial
-  // ("Ofertas da Loja") e as demais precisam de afiliação/rota. Em vez de
-  // bloquear o seletor, mostramos o caminho certo.
+  // A plataforma escolhida pode não coletar por aqui (falta afiliação/API ou
+  // ainda não foi liberada). Em vez de bloquear o seletor, mostramos o caminho.
   const selectedState = marketplace ? stateByMarketplace.get(marketplace) : undefined
   const selectedMode: PlatformMode = selectedState?.mode ?? 'soon'
-  const selectedIsApiUrl = selectedMode === 'api-collect'
-  // "Pronta, mas falta afiliação" → o painel oferece o atalho de configuração.
-  const selectedReady = selectedMode === 'ready' || selectedMode === 'affiliation'
+  // Busca por termo/categoria pela API oficial (Shopee) — coleta NESTA tela.
+  const selectedApiSearch = selectedMode === 'api-search'
+  // "Falta configurar" → o painel oferece o atalho de configuração.
+  const selectedNeedsSetup = selectedMode === 'affiliation'
   const selectedUsable = selectedState?.usable ?? false
   const selectedSource = sources?.sources.find((source) => source.marketplace === marketplace)
   const subcategories = useMemo(() => tree.filter((node) => node.parent === category), [tree, category])
@@ -145,7 +146,6 @@ export default function WebScrappingPage() {
   const canCollect =
     Boolean(marketplace) &&
     selectedUsable &&
-    !selectedIsApiUrl &&
     (routeMarketplaces.has(marketplace!) ||
       query.trim().length >= 2 ||
       effectiveCategory !== 'ofertas' ||
@@ -305,11 +305,13 @@ export default function WebScrappingPage() {
             </div>
 
             <p className="text-[11px] text-muted">
-              Coleta best-effort: lemos a página da loja e aplicamos o seu link de afiliado (quando configurado).
+              {selectedApiSearch
+                ? 'A coleta usa a API oficial da plataforma (App ID + Senha) e aplica o seu link de afiliado.'
+                : 'Coleta best-effort: lemos a página da loja e aplicamos o seu link de afiliado (quando configurado).'}
             </p>
           </Card>
 
-          {marketplace && selectedIsApiUrl ? (
+          {marketplace && selectedApiSearch ? (
             <Card className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center">
               <div className="flex min-w-0 flex-1 items-start gap-2">
                 <PackageSearch className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
@@ -318,15 +320,16 @@ export default function WebScrappingPage() {
                     {platformGuidanceTitle(selectedMode, MARKETPLACE_LABELS[marketplace])}
                   </p>
                   <p className="mt-0.5 text-xs text-muted">
-                    A busca de ofertas da {MARKETPLACE_LABELS[marketplace]} fica em <strong>Ofertas da Loja</strong>: cole o
-                    link da loja e receba os produtos já com o seu link de afiliado. Nada é bloqueado por limite de envios.
+                    Busque por termo ou escolha uma categoria aqui mesmo — a coleta usa a API oficial com o seu link de
+                    afiliado. Para trazer <strong>todos</strong> os produtos de uma loja, cole o link dela em{' '}
+                    <strong>Ofertas da Loja</strong>. Nada é bloqueado por limite de envios.
                   </p>
                 </div>
               </div>
               <Link to="/destaques" className="w-full sm:w-auto">
-                <Button className="w-full sm:w-auto">
+                <Button variant="outline" className="w-full sm:w-auto">
                   <PackageSearch className="size-4" aria-hidden />
-                  Abrir Ofertas da Loja
+                  Ofertas da Loja
                 </Button>
               </Link>
             </Card>
@@ -339,13 +342,13 @@ export default function WebScrappingPage() {
                     {platformGuidanceTitle(selectedMode, MARKETPLACE_LABELS[marketplace])}
                   </p>
                   <p className="mt-0.5 text-xs text-muted">
-                    {selectedReady
-                      ? 'Conecte a afiliação da plataforma para coletar ofertas com o seu link.'
+                    {selectedNeedsSetup
+                      ? `Conecte as credenciais da ${MARKETPLACE_LABELS[marketplace]} para coletar ofertas com o seu link.`
                       : 'A coleta desta plataforma ainda está sendo liberada. Você pode continuar usando as outras.'}
                   </p>
                 </div>
               </div>
-              {selectedReady ? (
+              {selectedNeedsSetup ? (
                 <Link to="/settings/platforms" className="w-full sm:w-auto">
                   <Button variant="outline" className="w-full sm:w-auto">
                     Configurar afiliação
@@ -355,7 +358,7 @@ export default function WebScrappingPage() {
             </Card>
           ) : null}
 
-          {marketplace && !affiliateReady && selectedUsable && !selectedIsApiUrl ? (
+          {marketplace && !affiliateReady && selectedUsable ? (
             <div className="flex flex-col items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning sm:flex-row sm:items-center sm:gap-3">
               <div className="flex min-w-0 flex-1 items-start gap-2">
                 <AlertTriangle className="size-4 shrink-0" aria-hidden />
@@ -372,7 +375,7 @@ export default function WebScrappingPage() {
             </div>
           ) : null}
 
-          {!selectedUsable || selectedIsApiUrl ? null : collect.isPending && results.length === 0 ? (
+          {!selectedUsable ? null : collect.isPending && results.length === 0 ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {Array.from({ length: 8 }).map((_, index) => (
                 <div key={index} className="aspect-[3/4] animate-pulse rounded-xl bg-hover" />
