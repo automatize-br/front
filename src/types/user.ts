@@ -101,6 +101,8 @@ export interface IPlanLimitsResponse {
   /** Uso de hoje do ledger global (todas as origens). */
   usage?: {
     day: string
+    /** Próximo reset da cota (meia-noite no fuso da plataforma, ISO). */
+    resetAt: string
     sendsToday: number
     sentToday: number
     bySource: Record<string, number>
