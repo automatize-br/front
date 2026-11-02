@@ -24,6 +24,32 @@ Aplicação React + TypeScript + Vite (Tailwind v4). Consome a API (`automatize.
 - **pre-push**: `build` de produção.
 - Emergência: `git commit --no-verify` / `git push --no-verify`.
 
+## Verificação antes de commitar (pegadinha do `tsc`)
+
+`npx tsc --noEmit` **na raiz não checa nada**: o `tsconfig.json` usa *project
+references* com `"files": []`. Ele sai "limpo" mesmo com erro de tipo — e o
+Vercel roda `tsc -b`.
+
+```bash
+npx tsc --noEmit   # ❌ falso positivo
+npm run build      # ✅ tsc -b && vite build (é o que o deploy roda)
+npm run lint && npm run test
+```
+
+Regra: validar com `npm run build`. Usar `--no-verify` anula justamente o hook
+que pegaria o erro (`pre-commit` roda `tsc -b`, `pre-push` roda `build`).
+
+**Conferir se o deploy chegou** (SPA com chunks por hash — hash igual = build velho):
+
+```bash
+curl -s https://app.vupia.com.br/ | grep -oE 'index-[A-Za-z0-9_-]+\.js'
+```
+
+Histórico e detalhes dos incidentes de 02/11/2026 (plano Free, seletor de nível,
+limite de disparos x busca, falha de build):
+`API/docs/PLANOS_CATALOGO_E_CHECKOUTS.md` §11–§12 e `API/docs/DECISIONS.md`
+DEC-011/DEC-012.
+
 ## Checkout (assinaturas)
 
 Todas as compras são feitas no **checkout hospedado da PerfectPay**; o acesso aos produtos é liberado pelo **webhook**.
