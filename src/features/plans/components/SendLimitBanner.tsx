@@ -16,7 +16,7 @@ import { isSendLimitReached } from './sendLimit.ts'
 // `usage.resetAt`) — nada é hardcoded no front.
 // ============================================================================
 
-export default function SendLimitBanner({ className = '' }: { className?: string }) {
+export default function SendLimitBanner({ className = '', context = 'search' }: { className?: string; context?: 'search' | 'automation' }) {
   const { data } = useQuery({ queryKey: ['plan-limits'], queryFn: planApi.getLimits })
   const usage = data?.usage
   if (!usage || !isSendLimitReached(usage)) return null
@@ -34,8 +34,10 @@ export default function SendLimitBanner({ className = '' }: { className?: string
           Limite de {usage.dailyUserTotal} envios por dia atingido ({usage.sendsToday} usados).
         </p>
         <p className="mt-0.5">
-          Só os <strong>envios</strong> ficam pausados{reset ? ` até ${reset}` : ''} — buscar, salvar e organizar suas
-          ofertas continua liberado.
+          Só os <strong>envios</strong> ficam pausados{reset ? ` até ${reset}` : ''}
+          {context === 'automation'
+            ? ' — suas automações continuam salvas e voltam a enviar sozinhas depois disso.'
+            : ' — buscar, salvar e organizar suas ofertas continua liberado.'}
         </p>
       </div>
     </div>
