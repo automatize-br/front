@@ -25,6 +25,23 @@ export function commissionOf(product: CommissionSource): Commission | null {
   return percent === null && value === null ? null : { percent, value }
 }
 
+/**
+ * Valor por venda em CENTAVOS a partir do preço e da taxa.
+ * Espelha `API/src/helpers/commission.ts` (`Math.round(price * rate / 100)`),
+ * usado quando a plataforma informa só o percentual (ex.: busca/Produtos em
+ * alta) — o card de "Minhas ofertas" lê o valor já gravado no produto.
+ */
+export function commissionValueOf(
+  priceCents: number | null | undefined,
+  ratePercent: number | null | undefined,
+): number | null {
+  if (priceCents === null || priceCents === undefined) return null
+  if (ratePercent === null || ratePercent === undefined) return null
+  if (!Number.isFinite(priceCents) || !Number.isFinite(ratePercent)) return null
+  if (priceCents < 0 || ratePercent < 0 || ratePercent > 100) return null
+  return Math.round((priceCents * ratePercent) / 100)
+}
+
 /** Texto curto: "36%" · "R$ 12,34" · "36% · R$ 12,34". */
 export function commissionLabel(product: CommissionSource): string {
   const parts: string[] = []

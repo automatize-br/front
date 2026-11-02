@@ -19,6 +19,7 @@ import type { Marketplace } from '../../../types/marketplace.ts'
 import { AUTO_OFFER_WEEKDAYS } from '../../../types/autoOffer.ts'
 import type { AutoOfferWeekday, IAutoOffer, OfferCriterion } from '../../../types/autoOffer.ts'
 import {
+  applyCategoryChange,
   composeFormValidationError,
   mergeCategoryOptions,
   offersStepError,
@@ -144,6 +145,22 @@ export default function AutoOffersPage() {
   const scheduleText = scheduleSummary({ days, windowStart, windowEnd, minInterval, maxInterval })
   const activeCount = list?.activeCount ?? 0
   const maxActive = list?.maxActive ?? 2
+  // Teto de CATEGORIAS por automação (vem de capabilities; fallback 30).
+  const maxCategories = capabilities?.limits?.maxCategories ?? 30
+
+  /**
+   * Aplicar seleção de categorias respeitando o teto. Sem isso, selecionar
+   * categorias + subcategorias passava de 30 e a API devolvia "Payload
+   * inválido" (sem dizer o motivo).
+   */
+  function changeCategories(next: string[]) {
+    const result = applyCategoryChange(categoryIds, next, maxCategories)
+    if (result.blocked) {
+      toast.warning(`Máximo de ${maxCategories} categorias por automação. Desmarque uma para escolher outra.`)
+      return
+    }
+    setCategoryIds(result.ids)
+  }
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['auto-offers'] })
@@ -253,7 +270,7 @@ export default function AutoOffersPage() {
   function continueStep() {
     const error =
       step === 1
-        ? offersStepError({ name, categoriesCount: categoryIds.length })
+        ? offersStepError({ name, categoriesCount: categoryIds.length, maxCategories })
         : step === 2
           ? scheduleStepError({
               windowStart,
@@ -326,7 +343,8 @@ export default function AutoOffersPage() {
                 }}
                 categoryOptions={categoryOptions}
                 selectedCategories={categoryIds}
-                onCategoriesChange={setCategoryIds}
+                onCategoriesChange={changeCategories}
+                maxCategories={maxCategories}
                 tree={tree}
                 offersPerCategory={offersPerCategory}
                 onOffersPerCategory={(value) => {

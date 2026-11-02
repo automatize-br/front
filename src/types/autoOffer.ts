@@ -97,6 +97,8 @@ export interface IAutoOfferCapabilities {
   marketplaces: Marketplace[]
   categories: { canonical: string[]; curated: string[]; tree?: CategoryTreeNode[] }
   maxActive: number
+  /** Teto de categorias por automação (a UI trava a seleção neste número). */
+  limits?: { maxCategories: number }
   activeCount: number
   searchBudget: { remaining: number; limit: number; used?: number; resetAt?: string }
 }

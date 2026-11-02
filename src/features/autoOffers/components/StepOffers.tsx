@@ -35,6 +35,8 @@ interface StepOffersProps {
   categoryOptions: readonly string[]
   selectedCategories: readonly string[]
   onCategoriesChange: (ids: string[]) => void
+  /** Teto de categorias por automação (vem de capabilities). */
+  maxCategories?: number
   tree: readonly CategoryTreeNode[]
   offersPerCategory: number
   onOffersPerCategory: (value: number) => void
@@ -52,6 +54,7 @@ export default function StepOffers({
   categoryOptions,
   selectedCategories,
   onCategoriesChange,
+  maxCategories = 30,
   tree,
   offersPerCategory,
   onOffersPerCategory,
@@ -130,7 +133,13 @@ export default function StepOffers({
               onChange={(event) => setSearch(event.target.value)}
             />
           </div>
-          <span className="shrink-0 text-xs text-muted">{selectedCategories.length} selecionada(s)</span>
+          <span
+            className={`shrink-0 text-xs ${
+              selectedCategories.length >= maxCategories ? 'font-medium text-warning' : 'text-muted'
+            }`}
+          >
+            {selectedCategories.length} de {maxCategories}
+          </span>
         </div>
         {visibleCategories.length === 0 ? (
           <p className="mt-3 text-sm text-muted">Nenhuma categoria encontrada.</p>
@@ -161,6 +170,11 @@ export default function StepOffers({
             })}
           </div>
         )}
+        {selectedCategories.length >= maxCategories ? (
+          <p className="mt-3 text-xs text-warning">
+            Limite de {maxCategories} categorias atingido. Desmarque uma para escolher outra.
+          </p>
+        ) : null}
         {!search && categoryOptions.length > 12 ? (
           <button
             type="button"

@@ -19,6 +19,7 @@ import {
   isTileChecked,
   toggleTile,
   toggleSubcategory,
+  applyCategoryChange,
 } from './helpers.ts'
 import { PRODUCT_CATEGORY_LABELS, MARKETPLACE_LABELS } from '../../types/marketplace.ts'
 import type { CategoryTreeNode } from '../../types/marketplace.ts'
@@ -252,5 +253,28 @@ describe('autoOffers/helpers — árvore de categorias', () => {
     expect(toggleSubcategory(['eletrodomesticos', 'fones'], 'air-fryers', TREE)).toEqual(['fones', 'air-fryers'])
     expect(toggleSubcategory(['air-fryers'], 'air-fryers', TREE)).toEqual([])
     expect(toggleSubcategory(['air-fryers'], 'cafeteiras', TREE)).toEqual(['air-fryers', 'cafeteiras'])
+  })
+})
+
+describe('autoOffers/helpers — teto de categorias (maxCategories)', () => {
+  it('applyCategoryChange deixa passar dentro do teto', () => {
+    const result = applyCategoryChange(['a'], ['a', 'b'], 3)
+    expect(result).toEqual({ ids: ['a', 'b'], blocked: false })
+  })
+
+  it('acima do teto ignora a ação e sinaliza bloqueio (não envia payload inválido)', () => {
+    const result = applyCategoryChange(['a', 'b'], ['a', 'b', 'c'], 2)
+    expect(result).toEqual({ ids: ['a', 'b'], blocked: true })
+  })
+
+  it('remove duplicatas antes de contar', () => {
+    expect(applyCategoryChange([], ['a', 'a', 'b'], 2)).toEqual({ ids: ['a', 'b'], blocked: false })
+  })
+
+  it('offersStepError reclama quando passa do teto (com o número no texto)', () => {
+    expect(offersStepError({ name: 'X', categoriesCount: 31, maxCategories: 30 })).toBe(
+      'Escolha no máximo 30 categorias.',
+    )
+    expect(offersStepError({ name: 'X', categoriesCount: 30, maxCategories: 30 })).toBeNull()
   })
 })
