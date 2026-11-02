@@ -28,6 +28,7 @@ import MarketplaceLogo from '../../products/components/MarketplaceLogo.tsx'
 import SendProductModal from '../../products/components/SendProductModal.tsx'
 import EditProductModal from '../../products/components/EditProductModal.tsx'
 import BatchDispatchModal from '../components/BatchDispatchModal.tsx'
+import SendLimitBanner from '../../plans/components/SendLimitBanner.tsx'
 import CommissionBadge from '../components/CommissionBadge.tsx'
 import { commissionLabel, commissionOf } from '../components/commission.ts'
 import { productApi } from '../../../services/productApi.ts'
@@ -206,6 +207,9 @@ export default function OffersPage() {
           />
         </div>
       </Card>
+
+      {/* Limite de disparos: aviso INFORMATIVO — a biblioteca não é bloqueada. */}
+      <SendLimitBanner />
 
       {selectedIds.size > 0 ? (
         <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 backdrop-blur">

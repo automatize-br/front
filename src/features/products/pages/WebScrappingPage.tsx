@@ -15,8 +15,11 @@ import CategorySelect from '../components/CategorySelect.tsx'
 import ProductResultCard from '../components/ProductResultCard.tsx'
 import SendProductModal from '../components/SendProductModal.tsx'
 import PlatformSelect from '../components/PlatformSelect.tsx'
+import SendLimitBanner from '../../plans/components/SendLimitBanner.tsx'
 import TrendingOffers from '../components/TrendingOffers.tsx'
 import { resultKey } from '../productSaveInput.ts'
+import { platformGuidanceTitle, platformState } from '../platformAvailability.ts'
+import type { PlatformMode, PlatformState } from '../platformAvailability.ts'
 import { RESULT_SORT_OPTIONS, sortSearchResults } from '../sortSearchResults.ts'
 import type { ResultSort } from '../sortSearchResults.ts'
 import { useBulkSave } from '../useBulkSave.ts'
@@ -67,44 +70,43 @@ export default function WebScrappingPage() {
     () => new Set((routes ?? []).filter((route) => route.active).map((route) => route.marketplace)),
     [routes],
   )
-  // Usável se o webScraping está PRONTO (`browse: 'scrape'`) E a afiliação está
-  // conectada. ADMIN pode testar SEM afiliação E também plataformas "em breve" que
-  // tenham ROTAS cadastradas (a coleta funciona sem credenciais).
+  // Regra ÚNICA (platformAvailability.ts) de "esta plataforma coleta aqui?".
+  // O limite de disparos do plano NUNCA entra nesta conta: busca de ofertas é
+  // livre — o limite só avisa sobre ENVIO.
+  const stateByMarketplace = useMemo(() => {
+    const map = new Map<Marketplace, PlatformState>()
+    for (const item of platforms) {
+      map.set(
+        item,
+        platformState({
+          browse: capabilityByMarketplace.get(item)?.browse,
+          isAdmin,
+          connected: connected.has(item),
+          hasRoute: routeMarketplaces.has(item),
+        }),
+      )
+    }
+    return map
+  }, [platforms, capabilityByMarketplace, connected, routeMarketplaces, isAdmin])
+
+  // Usável se a coleta acontece por ESTA tela (raspagem/rota). ADMIN pode
+  // testar SEM afiliação e também plataformas "em breve" com ROTAS cadastradas.
   const enabledPlatforms = useMemo(
-    () =>
-      platforms.filter((item) => {
-        const ready = capabilityByMarketplace.get(item)?.browse === 'scrape'
-        if (isAdmin) return ready || routeMarketplaces.has(item)
-        return ready && connected.has(item)
-      }),
-    [platforms, capabilityByMarketplace, connected, isAdmin, routeMarketplaces],
+    () => platforms.filter((item) => stateByMarketplace.get(item)?.usable),
+    [platforms, stateByMarketplace],
   )
+  // NUNCA desabilitar a plataforma: o cliente pode selecionar qualquer uma e
+  // recebe o caminho certo. Antes, quem não estava "pronto" (ex.: Shopee, que
+  // coleta pela API oficial) via um item cinza que não abria nada — parecia
+  // bloqueio por limite de plano.
   const platformOptions = useMemo(
     () =>
-      platforms.map((item) => {
-        const isConnected = connected.has(item)
-        const isReady = capabilityByMarketplace.get(item)?.browse === 'scrape'
-        // Coleta por URL pela API oficial (Shopee): não tem categoria para raspar
-        // aqui — o caminho é a página "Ofertas da Loja".
-        const isApiUrl = capabilityByMarketplace.get(item)?.browse === 'api'
-        const hasRoute = routeMarketplaces.has(item)
-        const enabled = isAdmin ? isReady || hasRoute : isReady && isConnected
-        const hint = !enabled
-          ? isApiUrl
-            ? 'Use "Ofertas da Loja"'
-            : isReady
-              ? 'Configure a afiliação'
-              : 'EM BREVE'
-          : isReady && isConnected
-            ? 'Pronto'
-            : isAdmin
-              ? hasRoute
-                ? 'Rota cadastrada'
-                : 'Pronto · sem afiliação'
-              : 'Configure a afiliação'
-        return { marketplace: item, enabled, hint }
-      }),
-    [platforms, connected, capabilityByMarketplace, routeMarketplaces, isAdmin],
+      platforms.map((item) => ({
+        marketplace: item,
+        enabled: true,
+        hint: stateByMarketplace.get(item)?.hint ?? '',
+      })),
+    [platforms, stateByMarketplace],
   )
   const categories = useMemo(() => sources?.categories ?? [], [sources])
   const tree = useMemo(() => sources?.tree ?? [], [sources])
@@ -124,8 +126,17 @@ export default function WebScrappingPage() {
   // Trava SÍNCRONA: impede disparar duas coletas (clique duplo) antes do re-render.
   const loadingRef = useRef(false)
 
-  const marketplace = selected ?? enabledPlatforms[0] ?? null
+  const marketplace = selected ?? enabledPlatforms[0] ?? platforms[0] ?? null
   const affiliateReady = marketplace ? connected.has(marketplace) : false
+  // A plataforma escolhida não coleta por aqui: Shopee usa a API oficial
+  // ("Ofertas da Loja") e as demais precisam de afiliação/rota. Em vez de
+  // bloquear o seletor, mostramos o caminho certo.
+  const selectedState = marketplace ? stateByMarketplace.get(marketplace) : undefined
+  const selectedMode: PlatformMode = selectedState?.mode ?? 'soon'
+  const selectedIsApiUrl = selectedMode === 'api-collect'
+  // "Pronta, mas falta afiliação" → o painel oferece o atalho de configuração.
+  const selectedReady = selectedMode === 'ready' || selectedMode === 'affiliation'
+  const selectedUsable = selectedState?.usable ?? false
   const selectedSource = sources?.sources.find((source) => source.marketplace === marketplace)
   const subcategories = useMemo(() => tree.filter((node) => node.parent === category), [tree, category])
   const selectedCategoryLabel =
@@ -133,7 +144,9 @@ export default function WebScrappingPage() {
   const effectiveCategory = subcategory || category
   const canCollect =
     Boolean(marketplace) &&
-    (routeMarketplaces.has(marketplace) ||
+    selectedUsable &&
+    !selectedIsApiUrl &&
+    (routeMarketplaces.has(marketplace!) ||
       query.trim().length >= 2 ||
       effectiveCategory !== 'ofertas' ||
       Boolean(selectedSource?.defaultUrl))
@@ -227,6 +240,9 @@ export default function WebScrappingPage() {
         onChange={changeTab}
       />
 
+      {/* Limite de disparos: aviso INFORMATIVO — busca/salvamento nunca bloqueiam. */}
+      <SendLimitBanner />
+
       {tab === 'trending' ? (
         <TrendingOffers />
       ) : (
@@ -293,7 +309,53 @@ export default function WebScrappingPage() {
             </p>
           </Card>
 
-          {marketplace && !affiliateReady ? (
+          {marketplace && selectedIsApiUrl ? (
+            <Card className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-1 items-start gap-2">
+                <PackageSearch className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink">
+                    {platformGuidanceTitle(selectedMode, MARKETPLACE_LABELS[marketplace])}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    A busca de ofertas da {MARKETPLACE_LABELS[marketplace]} fica em <strong>Ofertas da Loja</strong>: cole o
+                    link da loja e receba os produtos já com o seu link de afiliado. Nada é bloqueado por limite de envios.
+                  </p>
+                </div>
+              </div>
+              <Link to="/destaques" className="w-full sm:w-auto">
+                <Button className="w-full sm:w-auto">
+                  <PackageSearch className="size-4" aria-hidden />
+                  Abrir Ofertas da Loja
+                </Button>
+              </Link>
+            </Card>
+          ) : marketplace && !selectedUsable ? (
+            <Card className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-1 items-start gap-2">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink">
+                    {platformGuidanceTitle(selectedMode, MARKETPLACE_LABELS[marketplace])}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {selectedReady
+                      ? 'Conecte a afiliação da plataforma para coletar ofertas com o seu link.'
+                      : 'A coleta desta plataforma ainda está sendo liberada. Você pode continuar usando as outras.'}
+                  </p>
+                </div>
+              </div>
+              {selectedReady ? (
+                <Link to="/settings/platforms" className="w-full sm:w-auto">
+                  <Button variant="outline" className="w-full sm:w-auto">
+                    Configurar afiliação
+                  </Button>
+                </Link>
+              ) : null}
+            </Card>
+          ) : null}
+
+          {marketplace && !affiliateReady && selectedUsable && !selectedIsApiUrl ? (
             <div className="flex flex-col items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning sm:flex-row sm:items-center sm:gap-3">
               <div className="flex min-w-0 flex-1 items-start gap-2">
                 <AlertTriangle className="size-4 shrink-0" aria-hidden />
@@ -310,7 +372,7 @@ export default function WebScrappingPage() {
             </div>
           ) : null}
 
-          {collect.isPending && results.length === 0 ? (
+          {!selectedUsable || selectedIsApiUrl ? null : collect.isPending && results.length === 0 ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {Array.from({ length: 8 }).map((_, index) => (
                 <div key={index} className="aspect-[3/4] animate-pulse rounded-xl bg-hover" />

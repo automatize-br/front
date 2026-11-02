@@ -14,6 +14,7 @@ import { planApi } from '../../../services/planApi.ts'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { templateApi } from '../../../services/messageApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
+import SendLimitBanner from '../../plans/components/SendLimitBanner.tsx'
 import type { Marketplace } from '../../../types/marketplace.ts'
 import { AUTO_OFFER_WEEKDAYS } from '../../../types/autoOffer.ts'
 import type { AutoOfferWeekday, IAutoOffer, OfferCriterion } from '../../../types/autoOffer.ts'
@@ -291,6 +292,9 @@ export default function AutoOffersPage() {
           {activeCount} de {maxActive} automações
         </Badge>
       </div>
+
+      {/* Limite de disparos: aviso INFORMATIVO — nada aqui é bloqueado. */}
+      <SendLimitBanner context="automation" />
 
       <Tabs
         tabs={[
