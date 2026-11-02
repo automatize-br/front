@@ -16,24 +16,12 @@ import Skeleton from '../../../components/ui/Skeleton.tsx'
 import Table, { tableCellClass, tableHeadClass, tableRowClass } from '../../../components/ui/Table.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
 import { adminApi } from '../../../services/adminApi.ts'
+import { planApi } from '../../../services/planApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
-import { PLAN_LABELS, planLabel } from '../../../types/plan.ts'
+import { buildLevelOptions, makeLevelLabel } from '../levelOptions.ts'
 import type { IAdminBulkResult, IAdminUserCreate } from '../../../types/admin.ts'
 import type { IUser, UserLevel, UserStatus } from '../../../types/user.ts'
-
-const LEVEL_OPTIONS = Object.keys(PLAN_LABELS) as UserLevel[]
-
-/**
- * Opções do seletor de nível. O nível é o NOME do plano (texto livre), então
- * sempre inclui o valor atual — mesmo que ele não esteja na lista conhecida.
- */
-function levelOptions(current: UserLevel | null | undefined): { value: string; label: string }[] {
-  const values = [...LEVEL_OPTIONS]
-  const value = String(current ?? '').trim()
-  if (value && !values.includes(value)) values.push(value)
-  return values.map((option) => ({ value: option, label: planLabel(option) }))
-}
 
 const LEVEL_BADGE: Record<UserLevel, 'success' | 'info' | 'warning' | 'neutral' | 'danger'> = {
   none: 'neutral',
@@ -146,6 +134,18 @@ export default function AdminUsersPage() {
     queryFn: () => adminApi.getSubscription(detailTarget?.email ?? ''),
     enabled: Boolean(detailTarget),
   })
+
+  // Planos REAIS (tb_plans, inclusive inativos e internos) = fonte do seletor
+  // de nível. Plano criado em Admin → Planos aparece aqui sem deploy.
+  const { data: plans } = useQuery({
+    // Prefixo ['admin','plans'] → criar/editar plano em Admin → Planos invalida
+    // esta lista automaticamente (o seletor passa a mostrar o plano novo).
+    queryKey: ['admin', 'plans', 'levels'],
+    queryFn: () => planApi.getAllPlans(),
+    staleTime: 60_000,
+  })
+
+  const levelLabel = makeLevelLabel(plans)
 
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
@@ -354,10 +354,7 @@ export default function AdminUsersPage() {
               className="w-40"
               value={level}
               onChange={(value) => changeParam('level', value)}
-              options={[
-                { value: '', label: 'Todos' },
-                ...LEVEL_OPTIONS.map((option) => ({ value: option, label: planLabel(option) })),
-              ]}
+              options={[{ value: '', label: 'Todos' }, ...buildLevelOptions(plans, level)]}
             />
           </div>
           <div>
@@ -475,7 +472,7 @@ export default function AdminUsersPage() {
                         </div>
                       </td>
                       <td className={tableCellClass}>
-                        <Badge variant={LEVEL_BADGE[user.level] ?? 'neutral'}>{planLabel(user.level)}</Badge>
+                        <Badge variant={LEVEL_BADGE[user.level] ?? 'neutral'}>{levelLabel(user.level)}</Badge>
                       </td>
                       <td className={tableCellClass}>
                         <Badge variant={user.status === 'A' ? 'success' : 'danger'}>
@@ -603,7 +600,7 @@ export default function AdminUsersPage() {
               className="w-full"
               value={levelValue}
               onChange={(value) => setLevelValue(value as UserLevel)}
-              options={levelOptions(levelValue)}
+              options={buildLevelOptions(plans, levelValue)}
             />
           </div>
 
@@ -717,7 +714,7 @@ export default function AdminUsersPage() {
                 className="w-full"
                 value={createForm.level}
                 onChange={(value) => setCreateForm((form) => ({ ...form, level: value as UserLevel }))}
-                options={levelOptions(createForm.level)}
+                options={buildLevelOptions(plans, createForm.level)}
               />
             </div>
             <div>
@@ -836,7 +833,7 @@ export default function AdminUsersPage() {
             <dt className="text-muted">E-mail</dt>
             <dd className="truncate text-ink">{detailTarget.email}</dd>
             <dt className="text-muted">Nível</dt>
-            <dd className="text-ink">{planLabel(detailTarget.level)}</dd>
+            <dd className="text-ink">{levelLabel(detailTarget.level)}</dd>
             <dt className="text-muted">Status</dt>
             <dd className="text-ink">{detailTarget.status === 'A' ? 'Ativo' : 'Desativado'}</dd>
             <dt className="text-muted">Pagamento</dt>

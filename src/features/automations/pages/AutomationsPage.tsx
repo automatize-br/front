@@ -11,6 +11,7 @@ import Skeleton from '../../../components/ui/Skeleton.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
 import { automationApi } from '../../../services/automationApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
+import SendLimitBanner from '../../plans/components/SendLimitBanner.tsx'
 
 // ============================================================================
 // Automações (F5) — múltiplas por usuário: criar, ativar/desativar, renomear,
@@ -77,6 +78,9 @@ export default function AutomationsPage() {
           Crie automações de envio de ofertas para seus grupos. Cada automação tem sua própria janela e intervalos.
         </p>
       </div>
+
+      {/* Limite de disparos: aviso INFORMATIVO — a automação não é bloqueada. */}
+      <SendLimitBanner context="automation" />
 
       <Card className="p-5">
         <div className="flex flex-wrap items-end gap-3">
