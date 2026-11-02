@@ -10,6 +10,9 @@ export const TEMPLATE_VARIABLES = [
   { name: 'product.affiliateUrl', label: 'Link do Produto', token: '{{product.affiliateUrl}}' },
   { name: 'product.shortUrl', label: 'Link Curto da Loja', token: '{{product.shortUrl}}' },
   { name: 'product.coupon', label: 'Cupom', token: '{{product.coupon}}' },
+  { name: 'product.couponBenefit', label: 'Benefício do Cupom', token: '{{product.couponBenefit}}' },
+  { name: 'product.couponPrice', label: 'Preço com Cupom', token: '{{product.couponPrice}}' },
+  { name: 'product.couponUrl', label: 'Link do Cupom', token: '{{product.couponUrl}}' },
   { name: 'cta_ia', label: 'CTA dinâmica', token: '{{cta_ia}}' },
 ] as const
 
@@ -97,6 +100,10 @@ export interface ISendMessageInput {
   toAllActiveGroups?: boolean
   // Marca todos os membros do grupo na mensagem (Uazapi mentions: "all")
   mentionAll?: boolean
+  // undefined = cupom automático; null = sem cupom; string = cupom escolhido.
+  couponId?: string | null
+  // Envio somente do cupom (sem template/produto/conteúdo).
+  couponOnly?: boolean
   // Valores dos campos personalizados {{custom.<nome>}} do template
   customValues?: Record<string, string>
   // "Envio pontual": fura as guardas anti-spam (throttle/hora + cota diária)
