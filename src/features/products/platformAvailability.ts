@@ -28,7 +28,7 @@ export interface PlatformState {
 }
 
 export function platformState(input: {
-  browse: 'scrape' | 'api' | undefined
+  browse: 'scrape' | 'api' | 'soon' | undefined
   isAdmin: boolean
   connected: boolean
   hasRoute: boolean
