@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { AtSign, CalendarClock, Check, Clock, Info, Send, Shuffle, Zap } from 'lucide-react'
+import { AtSign, CalendarClock, Check, Clock, Info, Send, Shuffle, TicketPercent, Zap } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
 import DatePicker from '../../../components/ui/DatePicker.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
@@ -109,6 +109,7 @@ export default function BatchDispatchModal({
   const [mode, setMode] = useState<TargetMode>('all')
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([])
   const [mentionAll, setMentionAll] = useState(false)
+  const [includeCoupons, setIncludeCoupons] = useState(true)
   const [when, setWhen] = useState<WhenMode>('now')
   // Sugestão inicial do "Agendar": próxima hora cheia (o envio usa o relógio local, como antes)
   const [initialSchedule] = useState(nextFullHour)
@@ -199,6 +200,7 @@ export default function BatchDispatchModal({
         productIds,
         ...(mode === 'all' ? { toAllActiveGroups: true } : { groupIds: selectedGroupIds }),
         ...(mentionAll ? { mentionAll: true } : {}),
+        ...(includeCoupons ? {} : { withoutCoupons: true }),
         mode: when,
         ...(when === 'scheduled' ? { scheduledAt: new Date(scheduleAt).toISOString() } : {}),
         ...(when === 'random'
@@ -372,6 +374,23 @@ export default function BatchDispatchModal({
               <p className="mt-0.5 text-xs text-muted">Marca todos os membros do grupo na mensagem</p>
             </div>
             <Toggle checked={mentionAll} onChange={setMentionAll} label="Mencionar todos os membros" />
+          </div>
+
+          <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-line px-3 py-2.5">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <TicketPercent className="size-4 text-primary" aria-hidden />
+                <span className="text-sm font-medium text-ink">Incluir cupons compatíveis</span>
+              </div>
+              <p className="mt-0.5 text-xs text-muted">
+                Cada oferta leva o melhor cupom compatível, quando houver.
+              </p>
+            </div>
+            <Toggle
+              checked={includeCoupons}
+              onChange={setIncludeCoupons}
+              label="Incluir cupons compatíveis"
+            />
           </div>
 
           <div>

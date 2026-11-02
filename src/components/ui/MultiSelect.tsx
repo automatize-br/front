@@ -34,6 +34,7 @@ export default function MultiSelect({
   emptyMessage = 'Nada encontrado.',
   maxChips = 2,
   className = '',
+  placement = 'bottom',
   testId,
 }: {
   label: string
@@ -45,6 +46,7 @@ export default function MultiSelect({
   emptyMessage?: string
   maxChips?: number
   className?: string
+  placement?: 'bottom' | 'top'
   testId?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -151,7 +153,11 @@ export default function MultiSelect({
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-1 w-full min-w-64 rounded-lg border border-line bg-surface shadow-pop">
+        <div
+          className={`absolute left-0 z-50 w-full min-w-64 rounded-lg border border-line bg-surface shadow-pop ${
+            placement === 'top' ? 'bottom-full mb-1' : 'top-full mt-1'
+          }`}
+        >
           <div className="relative border-b border-line p-2">
             <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
             <input

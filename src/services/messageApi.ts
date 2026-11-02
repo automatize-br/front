@@ -51,6 +51,8 @@ export const messageApi = {
     productId?: string
     content?: string
     customValues?: Record<string, string>
+    couponId?: string | null
+    couponOnly?: boolean
   }): Promise<{ content: string }> {
     const response = await apiClient.post<ApiSuccess<{ content: string }>>('/messages/preview', input)
     return response.data.data
@@ -79,6 +81,7 @@ export const messageApi = {
     groupIds?: string[]
     toAllActiveGroups?: boolean
     mentionAll?: boolean
+    withoutCoupons?: boolean
     mode: 'now' | 'scheduled' | 'random'
     scheduledAt?: string
     staggerSeconds?: number
@@ -108,6 +111,7 @@ export const messageApi = {
     groupIds?: string[]
     toAllActiveGroups?: boolean
     mentionAll?: boolean
+    withoutCoupons?: boolean
     mode: 'now' | 'scheduled' | 'random'
     scheduledAt?: string
     staggerSeconds?: number

@@ -1,18 +1,24 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { safeImageUrl } from '../../../utils/urlSafety.ts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { AtSign, CalendarClock, Eye, Maximize2, Send, Zap } from 'lucide-react'
+import { AtSign, CalendarClock, Eye, Maximize2, Send, TicketPercent, Zap } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import Badge from '../../../components/ui/Badge.tsx'
 import DateTimeField from '../../../components/ui/DateTimeField.tsx'
+import EmptyState from '../../../components/ui/EmptyState.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
 import Select from '../../../components/ui/Select.tsx'
+import Skeleton from '../../../components/ui/Skeleton.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
+import CouponPicker, { useResolvedCoupon } from '../../coupons/components/CouponPicker.tsx'
+import { formatCouponBenefit } from '../../coupons/couponFormat.ts'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { productApi } from '../../../services/productApi.ts'
+import { couponApi } from '../../../services/couponApi.ts'
 import { messageApi, templateApi } from '../../../services/messageApi.ts'
 import { planApi } from '../../../services/planApi.ts'
 import PlanLimitInline from '../../plans/components/PlanLimitInline.tsx'
@@ -49,6 +55,9 @@ function sampleRender(content: string): string {
     'product.discountPercentage': '25%',
     'product.affiliateUrl': 'https://seu-link-de-afiliado',
     'product.coupon': 'CUPOM10',
+    'product.couponBenefit': '10% de desconto (até R$ 30,00)',
+    'product.couponPrice': 'R$ 186,91',
+    'product.couponUrl': 'https://s.shopee.com.br/cupom',
     cta_ia: 'Corra e aproveite!',
   }
   const out = content
@@ -80,14 +89,22 @@ function PreviewBubble({ text, image, large = false }: { text: string; image?: s
 
 export default function MessagesPage() {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const couponLinkText =
+    typeof (location.state as { couponLinkText?: unknown } | null)?.couponLinkText === 'string'
+      ? (location.state as { couponLinkText: string }).couponLinkText
+      : ''
 
   const [accountId, setAccountId] = useState('')
   const [selectedGroups, setSelectedGroups] = useState<string[]>([])
   const [onlyActiveGroups, setOnlyActiveGroups] = useState(true)
-  const [mode, setMode] = useState<'template' | 'free'>('template')
+  const [mode, setMode] = useState<'template' | 'free' | 'coupon'>(couponLinkText ? 'free' : 'template')
   const [templateId, setTemplateId] = useState('')
   const [productId, setProductId] = useState('')
-  const [freeContent, setFreeContent] = useState('')
+  const [couponId, setCouponId] = useState<string | null | undefined>(undefined)
+  const [couponOnlyId, setCouponOnlyId] = useState('')
+  const [freeContent, setFreeContent] = useState(couponLinkText)
   const [freeImageUrl, setFreeImageUrl] = useState('')
   const [customValues, setCustomValues] = useState<Record<string, string>>({})
   const [preview, setPreview] = useState<string | null>(null)
@@ -95,6 +112,13 @@ export default function MessagesPage() {
   const [scheduleAt, setScheduleAt] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [mentionAll, setMentionAll] = useState(false)
+
+  // Consome o texto de divulgação uma única vez e limpa o state da rota.
+  useEffect(() => {
+    if (!couponLinkText) return
+    navigate(location.pathname, { replace: true, state: null })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const { data: accounts } = useQuery({ queryKey: ['whatsapp-accounts'], queryFn: whatsappApi.listAccounts })
   const connectedAccounts = useMemo(
@@ -126,9 +150,23 @@ export default function MessagesPage() {
   const previewImage =
     mode === 'template'
       ? (selectedProduct?.images?.[0] ?? null)
-      : /^https:\/\//i.test(freeImageUrl.trim())
+      : mode === 'free' && /^https:\/\//i.test(freeImageUrl.trim())
         ? freeImageUrl.trim()
         : null
+  const resolvedCoupon = useResolvedCoupon(productId, couponId)
+
+  const { data: couponsData, isLoading: couponsLoading } = useQuery({
+    queryKey: ['coupons', 'composer'],
+    queryFn: () => couponApi.getAll({ limit: 100 }),
+    enabled: mode === 'coupon',
+  })
+  const activeCoupons = (couponsData?.items ?? []).filter(
+    (coupon) => coupon.status === 'active' || coupon.status === 'scheduled',
+  )
+  const effectiveCouponOnlyId =
+    couponsData && !activeCoupons.some((coupon) => coupon.couponId === couponOnlyId)
+      ? ''
+      : couponOnlyId
 
   const groups = groupsData?.items ?? []
   const { data: planLimits } = useQuery({ queryKey: ['plan-limits'], queryFn: planApi.getLimits })
@@ -137,10 +175,18 @@ export default function MessagesPage() {
   const effectiveGroupIds = onlyActiveGroups ? targetGroups.map((group) => group.groupId) : selectedGroups
 
   const previewMutation = useMutation({
-    mutationFn: () =>
-      mode === 'template'
-        ? messageApi.preview({ templateId, productId, ...(customFields.length > 0 ? { customValues: scopedCustomValues } : {}) })
-        : messageApi.preview({ content: freeContent }),
+    mutationFn: () => {
+      if (mode === 'template') {
+        return messageApi.preview({
+          templateId,
+          productId,
+          ...resolvedCoupon,
+          ...(customFields.length > 0 ? { customValues: scopedCustomValues } : {}),
+        })
+      }
+      if (mode === 'free') return messageApi.preview({ content: freeContent })
+      return messageApi.preview({ couponOnly: true, couponId: effectiveCouponOnlyId })
+    },
     onSuccess: (result) => setPreview(result.content),
     onError: (error) => toast.error(toApiError(error).message),
   })
@@ -172,9 +218,19 @@ export default function MessagesPage() {
       ...(onlyActiveGroups ? { toAllActiveGroups: true } : { groupIds: effectiveGroupIds }),
       ...(mentionAll ? { mentionAll: true } : {}),
     }
-    return mode === 'template'
-      ? { ...base, templateId, productId, ...(customFields.length > 0 ? { customValues: scopedCustomValues } : {}) }
-      : { ...base, content: freeContent, ...(freeImageUrl.trim() ? { imageUrl: freeImageUrl.trim() } : {}) }
+    if (mode === 'template') {
+      return {
+        ...base,
+        templateId,
+        productId,
+        ...resolvedCoupon,
+        ...(customFields.length > 0 ? { customValues: scopedCustomValues } : {}),
+      }
+    }
+    if (mode === 'free') {
+      return { ...base, content: freeContent, ...(freeImageUrl.trim() ? { imageUrl: freeImageUrl.trim() } : {}) }
+    }
+    return { ...base, couponOnly: true, couponId: effectiveCouponOnlyId }
   }
 
   const send = useMutation({
@@ -210,6 +266,13 @@ export default function MessagesPage() {
     setSelectedGroups([])
     setCustomValues({})
     setMentionAll(false)
+    setCouponId(undefined)
+    setCouponOnlyId('')
+  }
+
+  function changeMode(next: 'template' | 'free' | 'coupon') {
+    setMode(next)
+    setPreview(null)
   }
 
   function validate(): string | null {
@@ -221,6 +284,7 @@ export default function MessagesPage() {
     }
     if (mode === 'template' && (!templateId || !productId)) return 'Selecione template e produto'
     if (mode === 'free' && !freeContent.trim()) return 'Escreva o conteúdo da mensagem'
+    if (mode === 'coupon' && !effectiveCouponOnlyId) return 'Selecione um cupom'
     return null
   }
 
@@ -235,7 +299,7 @@ export default function MessagesPage() {
         </p>
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
           {/* 1. Conta */}
           <Card className="p-5">
@@ -349,27 +413,35 @@ export default function MessagesPage() {
               <div className="flex w-full rounded-lg border border-line p-0.5 text-xs font-semibold sm:w-auto">
                 <button
                   type="button"
-                  className={`flex-1 whitespace-nowrap rounded-md px-3 py-1.5 sm:flex-none ${mode === 'template' ? 'bg-primary text-white' : 'text-muted'}`}
-                  onClick={() => setMode('template')}
+                  className={`flex min-h-11 min-w-0 flex-1 basis-0 items-center justify-center rounded-md px-1.5 text-center leading-tight sm:flex-none sm:basis-auto sm:whitespace-nowrap sm:px-3 ${mode === 'template' ? 'bg-primary text-white' : 'text-muted'}`}
+                  onClick={() => changeMode('template')}
                 >
                   Template + Produto
                 </button>
                 <button
                   type="button"
-                  className={`flex-1 whitespace-nowrap rounded-md px-3 py-1.5 sm:flex-none ${mode === 'free' ? 'bg-primary text-white' : 'text-muted'}`}
-                  onClick={() => setMode('free')}
+                  className={`flex min-h-11 min-w-0 flex-1 basis-0 items-center justify-center rounded-md px-1.5 text-center leading-tight sm:flex-none sm:basis-auto sm:whitespace-nowrap sm:px-3 ${mode === 'free' ? 'bg-primary text-white' : 'text-muted'}`}
+                  onClick={() => changeMode('free')}
                 >
                   Texto livre
+                </button>
+                <button
+                  type="button"
+                  className={`flex min-h-11 min-w-0 flex-1 basis-0 items-center justify-center rounded-md px-1.5 text-center leading-tight sm:flex-none sm:basis-auto sm:whitespace-nowrap sm:px-3 ${mode === 'coupon' ? 'bg-primary text-white' : 'text-muted'}`}
+                  onClick={() => changeMode('coupon')}
+                >
+                  Somente cupom
                 </button>
               </div>
             </div>
 
             {mode === 'template' ? (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="composer-template">
-                    Template
-                  </label>
+              <>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="composer-template">
+                      Template
+                    </label>
                   <Select
                     id="composer-template"
                     className="w-full"
@@ -425,7 +497,11 @@ export default function MessagesPage() {
                     id="composer-product"
                     className="w-full"
                     value={productId}
-                    onChange={(value) => setProductId(value)}
+                    onChange={(value) => {
+                      setProductId(value)
+                      setCouponId(undefined)
+                      setPreview(null)
+                    }}
                     placeholder="Selecione..."
                     options={(productsData?.items ?? []).map((product) => ({
                       value: product.productId,
@@ -434,7 +510,20 @@ export default function MessagesPage() {
                   />
                 </div>
               </div>
-            ) : (
+              {productId ? (
+                <div className="mt-4">
+                  <CouponPicker
+                    productId={productId}
+                    value={couponId}
+                    onChange={(value) => {
+                      setCouponId(value)
+                      setPreview(null)
+                    }}
+                  />
+                </div>
+              ) : null}
+              </>
+            ) : mode === 'free' ? (
               <div className="space-y-3">
                 <textarea
                   rows={7}
@@ -450,6 +539,43 @@ export default function MessagesPage() {
                   value={freeImageUrl}
                   onChange={(event) => setFreeImageUrl(event.target.value)}
                 />
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {couponsLoading ? (
+                  <Skeleton className="h-11" />
+                ) : activeCoupons.length === 0 ? (
+                  <EmptyState
+                    icon={TicketPercent}
+                    title="Nenhum cupom ativo"
+                    description="Cadastre um cupom para enviar somente cupom."
+                    action={
+                      <Link to="/coupons">
+                        <Button className="h-11">Cadastrar cupom</Button>
+                      </Link>
+                    }
+                    className="py-6"
+                  />
+                ) : (
+                  <Select
+                    label="Cupom"
+                    className="w-full"
+                    value={effectiveCouponOnlyId}
+                    onChange={(value) => {
+                      setCouponOnlyId(value)
+                      setPreview(null)
+                    }}
+                    placeholder="Selecione..."
+                    options={activeCoupons.map((coupon) => ({
+                      value: coupon.couponId,
+                      label: `${coupon.name} · ${MARKETPLACE_LABELS[coupon.marketplace]} · ${formatCouponBenefit(coupon)}`,
+                      ...(coupon.status === 'scheduled' ? { hint: 'Agendado: use Agendar disparo' } : {}),
+                    }))}
+                  />
+                )}
+                <p className="text-xs text-muted">
+                  A mensagem usa os dados do cupom. O nome interno não aparece.
+                </p>
               </div>
             )}
 
@@ -510,7 +636,7 @@ export default function MessagesPage() {
                 <PreviewBubble text={preview} image={previewImage} />
               </div>
             ) : (
-              <p className="rounded-lg border border-dashed border-line py-8 text-center text-xs text-muted">
+              <p className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-xs text-muted">
                 Gere o preview para revisar a mensagem exata que os grupos receberão.
               </p>
             )}
