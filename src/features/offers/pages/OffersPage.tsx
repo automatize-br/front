@@ -354,9 +354,12 @@ export default function OffersPage() {
                     {hasDiscount && product.originalPrice !== null && (
                       <s className="text-[11px] text-muted">{formatBRL(product.originalPrice)}</s>
                     )}
-                    {commissionOf(product) && (
-                      <CommissionBadge product={product} className="ml-auto shrink-0 self-center" />
-                    )}
+                    <CommissionBadge
+                      product={product}
+                      priceCents={product.currentPrice}
+                      showUnknown
+                      className="ml-auto shrink-0 self-center"
+                    />
                   </div>
                   {/* px-*! vence o px-4 do Button: ícones quadrados liberam espaço p/ "Enviar" */}
                   <div className="mt-auto grid grid-cols-[1fr_auto_auto] gap-2 pt-3">

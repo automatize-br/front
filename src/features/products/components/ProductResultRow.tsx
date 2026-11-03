@@ -118,7 +118,14 @@ export default function ProductResultRow({
                 commissionValue: commissionValueOf(result.price, result.commissionRate),
               })}
             </span>
-          ) : null}
+          ) : (
+            <span
+              className="whitespace-nowrap rounded-md bg-warning/15 px-1.5 py-0.5 text-[11px] font-bold text-warning"
+              title="A plataforma não informou a comissão deste produto. O link de afiliado continua funcionando, mas o retorno por venda é desconhecido."
+            >
+              Comissão não informada
+            </span>
+          )}
           {result.affiliateUrl ? null : <Badge variant="warning">sem afiliado</Badge>}
         </div>
       </div>

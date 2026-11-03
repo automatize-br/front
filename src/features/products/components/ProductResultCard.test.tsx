@@ -56,9 +56,12 @@ describe('products — ProductResultCard', () => {
     await unmount()
   })
 
-  it('NÃO mostra comissão quando a plataforma não informa', async () => {
+  it('avisa "Comissão não informada" quando a plataforma não manda o dado', async () => {
     const { container, unmount } = await render({ ...base, commissionRate: null })
-    expect(container.textContent).not.toContain('Comissão')
+    expect(container.textContent).toContain('Comissão não informada')
+    // Nunca inventa número nem afirma "sem comissão" (ausência ≠ zero).
+    expect(container.textContent).not.toContain('R$ 0,00')
+    expect(container.textContent).not.toContain('Comissão 0')
     await unmount()
   })
 
