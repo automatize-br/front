@@ -21,6 +21,7 @@ import { resultKey } from '../productSaveInput.ts'
 import { platformGuidanceTitle, platformState } from '../platformAvailability.ts'
 import type { PlatformMode, PlatformState } from '../platformAvailability.ts'
 import { RESULT_SORT_OPTIONS, sortSearchResults } from '../sortSearchResults.ts'
+import { hiddenCommissionNote, splitShopeeWithoutCommission } from '../commissionFilter.ts'
 import type { ResultSort } from '../sortSearchResults.ts'
 import { useBulkSave } from '../useBulkSave.ts'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
@@ -122,7 +123,10 @@ export default function WebScrappingPage() {
   const [hasMore, setHasMore] = useState(false)
   const [sort, setSort] = useState<ResultSort>('relevance')
   const sortedResults = useMemo(() => sortSearchResults(results, sort), [results, sort])
-  const bulk = useBulkSave(sortedResults)
+  // Sem comissão informada o card não entra na tela (não vale gastar disparo).
+  const split = useMemo(() => splitShopeeWithoutCommission(sortedResults), [sortedResults])
+  const bulk = useBulkSave(split.visible)
+  const hiddenNote = hiddenCommissionNote(split.hidden.length)
   const lastParams = useRef<{ q?: string; category?: string } | null>(null)
   // Trava SÍNCRONA: impede disparar duas coletas (clique duplo) antes do re-render.
   const loadingRef = useRef(false)
@@ -393,7 +397,7 @@ export default function WebScrappingPage() {
             <>
               {marketplace ? (
                 <p className="mb-3 text-xs text-muted">
-                  <Badge variant="neutral">{MARKETPLACE_LABELS[marketplace]}</Badge> {results.length} oferta(s)
+                  <Badge variant="neutral">{MARKETPLACE_LABELS[marketplace]}</Badge> {split.visible.length} oferta(s)
                 </p>
               ) : null}
               <BulkSaveBar
@@ -404,8 +408,9 @@ export default function WebScrappingPage() {
                 onToggleAll={bulk.toggleAll}
                 onSave={bulk.saveSelected}
               />
+              {hiddenNote ? <p className="mb-2 text-xs text-muted">{hiddenNote}</p> : null}
               <div role="list" aria-live="polite" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {sortedResults.map((result, index) => (
+                {split.visible.map((result, index) => (
                   <ProductResultCard
                     key={`${result.externalProductId ?? 'item'}-${index}`}
                     result={result}
