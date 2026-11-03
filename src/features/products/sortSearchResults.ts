@@ -1,7 +1,13 @@
 import type { MarketplaceProductSearchResult } from '../../types/marketplace.ts'
+import { commissionValueOf } from '../offers/components/commission.ts'
 
 export const RESULT_SORT_OPTIONS = [
   { value: 'relevance', label: 'Relevância' },
+  // Comissão vem da plataforma (hoje só a Shopee informa `commissionRate`);
+  // quem não informa fica no fim, nunca é inventado. "R$" usa a MESMA conta
+  // da API para o valor por venda (`Math.round(preço * taxa / 100)`).
+  { value: 'commission_desc', label: 'Maior comissão (%)' },
+  { value: 'commission_value_desc', label: 'Maior comissão (R$)' },
   { value: 'discount_desc', label: 'Maior desconto' },
   { value: 'price_asc', label: 'Menor preço' },
   { value: 'price_desc', label: 'Maior preço' },
@@ -16,10 +22,20 @@ export function discountRatio(item: MarketplaceProductSearchResult): number | nu
   return (originalPrice - price) / originalPrice
 }
 
+/** Valor por venda em CENTAVOS (mesma unidade de `price`) — null se faltar dado. */
+export function commissionValue(item: MarketplaceProductSearchResult): number | null {
+  return commissionValueOf(item.price, item.commissionRate)
+}
+
 export function sortSearchResults(items: MarketplaceProductSearchResult[], sort: ResultSort): MarketplaceProductSearchResult[] {
   if (sort === 'relevance') return items
 
   const valueOf = (item: MarketplaceProductSearchResult): number | null => {
+    if (sort === 'commission_desc') {
+      // % de comissão por venda (Shopee). Sem o dado → vai para o fim.
+      return typeof item.commissionRate === 'number' ? item.commissionRate : null
+    }
+    if (sort === 'commission_value_desc') return commissionValue(item)
     if (sort === 'discount_desc') return discountRatio(item)
     return typeof item.price === 'number' ? item.price : null
   }
