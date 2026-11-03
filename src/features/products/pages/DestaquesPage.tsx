@@ -14,6 +14,7 @@ import ProductResultCard from '../components/ProductResultCard.tsx'
 import SendProductModal from '../components/SendProductModal.tsx'
 import { resultKey } from '../productSaveInput.ts'
 import { RESULT_SORT_OPTIONS, sortSearchResults } from '../sortSearchResults.ts'
+import { hiddenCommissionNote, splitShopeeWithoutCommission } from '../commissionFilter.ts'
 import type { ResultSort } from '../sortSearchResults.ts'
 import { useBulkSave } from '../useBulkSave.ts'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
@@ -91,8 +92,14 @@ export default function DestaquesPage() {
   const effectiveBrowseUrl = browseUrl ?? ''
   const sortedResults = useMemo(() => sortSearchResults(results, sort), [results, sort])
   const sortedBrowseResults = useMemo(() => sortSearchResults(browseResults, sort), [browseResults, sort])
-  const searchBulk = useBulkSave(sortedResults)
-  const browseBulk = useBulkSave(sortedBrowseResults)
+  // Sem comissão informada o card não entra na tela (não vale gastar disparo).
+  // Plataforma que nunca informa comissão mantém tudo (ver commissionFilter).
+  const searchSplit = useMemo(() => splitShopeeWithoutCommission(sortedResults), [sortedResults])
+  const browseSplit = useMemo(() => splitShopeeWithoutCommission(sortedBrowseResults), [sortedBrowseResults])
+  const searchBulk = useBulkSave(searchSplit.visible)
+  const browseBulk = useBulkSave(browseSplit.visible)
+  const searchNote = hiddenCommissionNote(searchSplit.hidden.length)
+  const browseNote = hiddenCommissionNote(browseSplit.hidden.length)
 
   const search = useMutation({
     mutationFn: ({ marketplace: target, term }: { marketplace: Marketplace; term: string }) =>
@@ -346,8 +353,9 @@ export default function DestaquesPage() {
                   onToggleAll={browseBulk.toggleAll}
                   onSave={browseBulk.saveSelected}
                 />
+                {browseNote ? <p className="text-xs text-muted">{browseNote}</p> : null}
                 <div role="list" aria-live="polite" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {sortedBrowseResults.map((result, index) => (
+                  {browseSplit.visible.map((result, index) => (
                     <ProductResultCard
                       key={`${result.externalProductId ?? 'item'}-${index}`}
                       result={result}
@@ -391,8 +399,9 @@ export default function DestaquesPage() {
                 onToggleAll={searchBulk.toggleAll}
                 onSave={searchBulk.saveSelected}
               />
+              {searchNote ? <p className="text-xs text-muted">{searchNote}</p> : null}
               <div role="list" aria-live="polite" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {sortedResults.map((result, index) => (
+                {searchSplit.visible.map((result, index) => (
                   <ProductResultCard
                     key={`${result.externalProductId ?? 'item'}-${index}`}
                     result={result}

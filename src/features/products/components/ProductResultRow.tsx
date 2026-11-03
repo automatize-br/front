@@ -7,7 +7,6 @@ import Button from '../../../components/ui/Button.tsx'
 import { productApi } from '../../../services/productApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { formatBRL } from '../../../utils/format.ts'
-import { commissionLabel, commissionValueOf } from '../../offers/components/commission.ts'
 import { PRODUCT_CATEGORY_LABELS } from '../../../types/marketplace.ts'
 import type { MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
@@ -105,27 +104,6 @@ export default function ProductResultRow({
           ) : result.categories?.[0] ? (
             <Badge variant="info">{PRODUCT_CATEGORY_LABELS[result.categories[0]] ?? result.categories[0]}</Badge>
           ) : null}
-          {/* Comissão por venda: tela INTERNA (DEC-010). O R$ é estimado sobre o
-              preço quando a plataforma manda só o percentual (Shopee). */}
-          {result.commissionRate !== null && result.commissionRate !== undefined ? (
-            <span
-              className="whitespace-nowrap rounded-md bg-success/10 px-1.5 py-0.5 text-[11px] font-bold text-success"
-              title="Comissão por venda informada pela plataforma"
-            >
-              Comissão{' '}
-              {commissionLabel({
-                commissionPercent: result.commissionRate,
-                commissionValue: commissionValueOf(result.price, result.commissionRate),
-              })}
-            </span>
-          ) : (
-            <span
-              className="whitespace-nowrap rounded-md bg-warning/15 px-1.5 py-0.5 text-[11px] font-bold text-warning"
-              title="A plataforma não informou a comissão deste produto. O link de afiliado continua funcionando, mas o retorno por venda é desconhecido."
-            >
-              Comissão não informada
-            </span>
-          )}
           {result.affiliateUrl ? null : <Badge variant="warning">sem afiliado</Badge>}
         </div>
       </div>

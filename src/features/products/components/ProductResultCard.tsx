@@ -127,11 +127,9 @@ export default function ProductResultCard({
               <span className="text-sm text-muted">Preço não informado</span>
             )}
           </div>
-          {/* Comissão por venda: quando a plataforma informa (Shopee) mostra % e
-              o R$ estimado sobre o preço. Quando NÃO informa, avisamos — o
-              afiliado precisa saber antes de gastar disparo num produto cujo
-              retorno é desconhecido. Nunca afirmamos "sem comissão": ausência
-              de dado não prova retorno zero (o link continua valendo). */}
+          {/* Comissão por venda: só aparece quando a plataforma informa (Shopee).
+              O valor em R$ é estimado sobre o preço exibido quando a API manda
+              apenas o percentual (busca/Produtos em alta). */}
           {result.commissionRate !== null && result.commissionRate !== undefined ? (
             <span
               className="whitespace-nowrap text-right text-[11px] font-semibold text-success"
@@ -143,14 +141,7 @@ export default function ProductResultCard({
                 commissionValue: commissionValueOf(result.price, result.commissionRate),
               })}
             </span>
-          ) : (
-            <span
-              className="whitespace-nowrap text-right text-[11px] font-semibold text-warning"
-              title="A plataforma não informou a comissão deste produto. O link de afiliado continua funcionando, mas o retorno por venda é desconhecido."
-            >
-              Comissão não informada
-            </span>
-          )}
+          ) : null}
         </div>
 
         <div className="mt-auto grid grid-cols-[1fr_auto_auto] gap-2 pt-1">

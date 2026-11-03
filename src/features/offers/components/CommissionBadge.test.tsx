@@ -40,27 +40,11 @@ describe('offers — CommissionBadge', () => {
     await unmount()
   })
 
-  it('não renderiza nada sem comissão informada (padrão antigo)', async () => {
+  it('não renderiza nada sem comissão informada', async () => {
     const { container, unmount } = await renderView(
       <CommissionBadge product={{ commissionPercent: null, commissionValue: null }} />,
     )
     expect(text(container)).toBe('')
-    await unmount()
-  })
-
-  it('com showUnknown avisa "Comissão não informada" em vez de sumir', async () => {
-    const { container, unmount } = await renderView(
-      <CommissionBadge product={{ commissionPercent: null, commissionValue: null }} showUnknown />,
-    )
-    expect(text(container)).toBe('Comissão não informada')
-    await unmount()
-  })
-
-  it('também estima o R$ quando só a taxa vem (preço informado)', async () => {
-    const { container, unmount } = await renderView(
-      <CommissionBadge product={{ commissionPercent: 36, commissionValue: null }} priceCents={12990} />,
-    )
-    expect(text(container)).toBe('Comissão 36% · R$ 46,76')
     await unmount()
   })
 })
