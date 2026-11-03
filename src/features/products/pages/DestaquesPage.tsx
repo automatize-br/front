@@ -236,7 +236,7 @@ export default function DestaquesPage() {
                         }}
                       />
                     </div>
-                    <div className="sm:w-44 sm:shrink-0">{sortPicker}</div>
+                    <div className="sm:w-52 sm:shrink-0">{sortPicker}</div>
                     <Button className="shrink-0 sm:h-11" loading={browse.isPending} disabled={effectiveBrowseUrl.trim().length < 8} onClick={runBrowse}>
                       <Globe className="size-4" aria-hidden />
                       Coletar ofertas
@@ -304,7 +304,7 @@ export default function DestaquesPage() {
                         }}
                       />
                     </div>
-                    <div className="sm:w-44 sm:shrink-0">{sortPicker}</div>
+                    <div className="sm:w-52 sm:shrink-0">{sortPicker}</div>
                     <Button className="shrink-0 sm:h-11" loading={search.isPending} disabled={!marketplace || query.trim().length < 2} onClick={() => runSearch()}>
                       <Search className="size-4" aria-hidden />
                       Buscar
