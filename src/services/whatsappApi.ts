@@ -1,7 +1,13 @@
 import apiClient from './apiClient.ts'
 import type { ApiSuccess } from '../types/api.ts'
 import type { IPaginated } from '../types/marketplace.ts'
-import type { IGroupFilters, IGroupStats, IGroupView, IWhatsappAccountView } from '../types/whatsapp.ts'
+import type {
+  IGroupFilters,
+  IGroupMonitoringConfigInput,
+  IGroupStats,
+  IGroupView,
+  IWhatsappAccountView,
+} from '../types/whatsapp.ts'
 
 export const whatsappApi = {
   async listAccounts(): Promise<IWhatsappAccountView[]> {
@@ -72,6 +78,11 @@ export const groupApi = {
 
   async setMonitoring(groupId: string, enabled: boolean): Promise<IGroupView> {
     const response = await apiClient.patch<ApiSuccess<IGroupView>>(`/monitoring-groups/${groupId}`, { enabled })
+    return response.data.data
+  },
+
+  async saveMonitoringConfig(groupId: string, input: IGroupMonitoringConfigInput): Promise<IGroupView> {
+    const response = await apiClient.put<ApiSuccess<IGroupView>>(`/monitoring-groups/${groupId}/config`, input)
     return response.data.data
   },
 }

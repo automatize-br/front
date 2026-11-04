@@ -87,7 +87,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
       { label: 'Converter links', icon: Link2, to: '/link-conversion' },
       { label: 'Encurtar links', icon: Scissors, to: '/shortlinks' },
       { label: 'Templates', icon: FileText, to: '/settings/templates' },
-      { label: 'Monitoramento', icon: Radio, to: '/monitoring-groups', comingSoon: true },
+      { label: 'Monitoramento', icon: Radio, to: '/monitoring-groups' },
     ],
   },
   {
