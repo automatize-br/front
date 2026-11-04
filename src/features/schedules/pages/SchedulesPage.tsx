@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { CalendarClock, Layers, RotateCcw, XCircle } from 'lucide-react'
+import AlertDialog from '../../../components/ui/AlertDialog.tsx'
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
@@ -35,6 +36,8 @@ function contentLabel(message: IMessageView): string {
 export default function SchedulesPage() {
   const queryClient = useQueryClient()
   const [tab, setTab] = useState<'scheduled' | 'batches' | 'history'>('scheduled')
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [confirm, setConfirm] = useState<'selected' | 'all' | null>(null)
 
   const { data: scheduled, isLoading: loadingScheduled } = useQuery({
     queryKey: ['schedules'],
@@ -86,6 +89,67 @@ export default function SchedulesPage() {
 
   const scheduledItems = scheduled?.items ?? []
   const batchItems = batches?.batches ?? []
+  const selectedIds = scheduledItems
+    .filter((message) => selected.has(message.messageId))
+    .map((message) => message.messageId)
+  const allSelected = scheduledItems.length > 0 && selectedIds.length === scheduledItems.length
+  const someSelected = selectedIds.length > 0 && !allSelected
+  const scheduledTotal = scheduled?.total ?? scheduledItems.length
+
+  function toggleSelect(messageId: string) {
+    setSelected((current) => {
+      const next = new Set(current)
+      if (next.has(messageId)) next.delete(messageId)
+      else next.add(messageId)
+      return next
+    })
+  }
+
+  function toggleSelectAll() {
+    setSelected(allSelected ? new Set() : new Set(scheduledItems.map((message) => message.messageId)))
+  }
+
+  function clearSelection() {
+    setSelected(new Set())
+  }
+
+  const cancelSelected = useMutation({
+    mutationFn: (ids: string[]) => scheduleApi.cancelMany(ids),
+    onSuccess: (result, ids) => {
+      invalidate()
+      clearSelection()
+      setConfirm(null)
+      if (result.cancelled < ids.length) {
+        toast.success(
+          `${result.cancelled} de ${ids.length} agendamento(s) cancelado(s). Os outros já estavam sendo enviados.`,
+        )
+      } else {
+        toast.success(`${result.cancelled} agendamento(s) cancelado(s).`)
+      }
+    },
+    onError: (error) => {
+      invalidate()
+      setConfirm(null)
+      toast.error(toApiError(error).message)
+    },
+  })
+
+  const cancelAll = useMutation({
+    mutationFn: () => scheduleApi.cancelAll(),
+    onSuccess: (result) => {
+      invalidate()
+      clearSelection()
+      setConfirm(null)
+      toast.success(`${result.cancelled} agendamento(s) cancelado(s).`)
+    },
+    onError: (error) => {
+      invalidate()
+      setConfirm(null)
+      toast.error(toApiError(error).message)
+    },
+  })
+
+  const bulkPending = cancelSelected.isPending || cancelAll.isPending
 
   return (
     <div className="space-y-6">
@@ -143,48 +207,125 @@ export default function SchedulesPage() {
               </p>
             </div>
           ) : (
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-line bg-canvas/60 text-xs uppercase tracking-wide text-muted">
-                  <th className="px-4 py-3 font-semibold">Mensagem / Produto</th>
-                  <th className="px-4 py-3 font-semibold">Grupos</th>
-                  <th className="px-4 py-3 font-semibold">Conta</th>
-                  <th className="px-4 py-3 font-semibold">Execução</th>
-                  <th className="px-4 py-3 text-right font-semibold">Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {scheduledItems.map((message) => (
-                  <tr key={message.messageId} className="border-b border-line/60 last:border-0">
-                    <td className="max-w-56 px-4 py-3">
-                      <p className="truncate font-medium text-ink" title={message.content}>
-                        {contentLabel(message)}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 text-muted">
-                      {message.groupNames.slice(0, 2).join(', ')}
-                      {message.groupNames.length > 2 ? ` +${message.groupNames.length - 2}` : ''}
-                    </td>
-                    <td className="px-4 py-3 text-muted">{message.accountName}</td>
-                    <td className="px-4 py-3 font-medium text-ink">{formatDateTime(message.scheduledAt)}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end">
-                        <Button
-                          size="md"
-                          variant="outline"
-                          className="border-danger text-danger hover:bg-danger/5"
-                          loading={cancel.isPending}
-                          onClick={() => cancel.mutate(message.messageId)}
-                        >
-                          <XCircle className="size-3.5" aria-hidden />
-                          Cancelar
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <>
+              <div className="flex flex-col gap-2 border-b border-line py-2 pl-2 pr-4 sm:flex-row sm:items-center sm:justify-between">
+                <label className="flex min-h-11 cursor-pointer items-center">
+                  <span className="flex size-11 items-center justify-center">
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-primary"
+                      checked={allSelected}
+                      ref={(element) => {
+                        if (element) element.indeterminate = someSelected
+                      }}
+                      onChange={toggleSelectAll}
+                      disabled={bulkPending}
+                    />
+                  </span>
+                  <span role="status" aria-live="polite" className="text-sm font-medium text-ink">
+                    {selectedIds.length === 0 ? 'Selecionar todos' : `${selectedIds.length} selecionado(s)`}
+                  </span>
+                </label>
+                <div className="flex gap-2 pl-2 sm:pl-0">
+                  {selectedIds.length === 0 ? (
+                    <Button
+                      variant="outline"
+                      className="border-danger text-danger hover:bg-danger/5 max-sm:h-11 w-full sm:w-auto"
+                      disabled={bulkPending}
+                      onClick={() => setConfirm('all')}
+                    >
+                      <XCircle className="size-3.5" aria-hidden />
+                      Cancelar todos
+                    </Button>
+                  ) : (
+                    <>
+                      <Button
+                        variant="ghost"
+                        className="max-sm:h-11"
+                        onClick={clearSelection}
+                        disabled={bulkPending}
+                      >
+                        Limpar
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="border-danger text-danger hover:bg-danger/5 max-sm:h-11 flex-1 whitespace-nowrap sm:flex-none"
+                        disabled={bulkPending}
+                        onClick={() => setConfirm('selected')}
+                      >
+                        <XCircle className="size-3.5" aria-hidden />
+                        Cancelar selecionados
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[960px] text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-line bg-canvas/60 text-xs uppercase tracking-wide text-muted">
+                      <th className="w-12 py-1 pl-2 pr-0">
+                        <span className="sr-only">Selecionar</span>
+                      </th>
+                      <th className="px-4 py-3 font-semibold">Mensagem / Produto</th>
+                      <th className="px-4 py-3 font-semibold">Grupos</th>
+                      <th className="px-4 py-3 font-semibold">Conta</th>
+                      <th className="px-4 py-3 font-semibold">Execução</th>
+                      <th className="px-4 py-3 text-right font-semibold">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {scheduledItems.map((message) => (
+                      <tr
+                        key={message.messageId}
+                        className={`border-b border-line/60 last:border-0 ${
+                          selected.has(message.messageId) ? 'bg-primary/5' : ''
+                        }`}
+                      >
+                        <td className="py-0 pl-2 pr-0">
+                          <label className="flex size-11 cursor-pointer items-center justify-center">
+                            <input
+                              type="checkbox"
+                              className="size-4 accent-primary"
+                              aria-label={`Selecionar ${contentLabel(message)}`}
+                              checked={selected.has(message.messageId)}
+                              onChange={() => toggleSelect(message.messageId)}
+                              disabled={bulkPending}
+                            />
+                          </label>
+                        </td>
+                        <td className="max-w-56 px-4 py-3">
+                          <p className="truncate font-medium text-ink" title={message.content}>
+                            {contentLabel(message)}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3 text-muted">
+                          {message.groupNames.slice(0, 2).join(', ')}
+                          {message.groupNames.length > 2 ? ` +${message.groupNames.length - 2}` : ''}
+                        </td>
+                        <td className="px-4 py-3 text-muted">{message.accountName}</td>
+                        <td className="px-4 py-3 font-medium text-ink">{formatDateTime(message.scheduledAt)}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex justify-end">
+                            <Button
+                              size="md"
+                              variant="outline"
+                              className="border-danger text-danger hover:bg-danger/5"
+                              loading={cancel.isPending && cancel.variables === message.messageId}
+                              disabled={bulkPending}
+                              onClick={() => cancel.mutate(message.messageId)}
+                            >
+                              <XCircle className="size-3.5" aria-hidden />
+                              Cancelar
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </Card>
       ) : tab === 'batches' ? (
@@ -316,6 +457,27 @@ export default function SchedulesPage() {
           )}
         </Card>
       )}
+
+      <AlertDialog
+        open={confirm !== null}
+        title={confirm === 'all' ? 'Cancelar todos os agendamentos?' : `Cancelar ${selectedIds.length} agendamento(s)?`}
+        description={
+          confirm === 'all'
+            ? `${scheduledTotal} envio(s) agendado(s) vão ser cancelados${
+                scheduledTotal > scheduledItems.length ? ', inclusive os que não aparecem na lista' : ''
+              }. As Ofertas automáticas não são afetadas. Isso não pode ser desfeito.`
+            : 'Esses envios não vão mais acontecer. Isso não pode ser desfeito.'
+        }
+        confirmLabel={confirm === 'all' ? 'Cancelar todos' : 'Cancelar selecionados'}
+        cancelLabel="Voltar"
+        variant="danger"
+        loading={bulkPending}
+        onConfirm={() => {
+          if (confirm === 'selected') cancelSelected.mutate(selectedIds)
+          else if (confirm === 'all') cancelAll.mutate()
+        }}
+        onClose={() => setConfirm(null)}
+      />
     </div>
   )
 }
