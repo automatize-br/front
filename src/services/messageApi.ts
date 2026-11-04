@@ -154,6 +154,16 @@ export const scheduleApi = {
     return response.data.data
   },
 
+  async cancelMany(messageIds: string[]): Promise<{ cancelled: number }> {
+    const response = await apiClient.post<ApiSuccess<{ cancelled: number }>>('/schedules/cancel', { messageIds })
+    return response.data.data
+  },
+
+  async cancelAll(): Promise<{ cancelled: number }> {
+    const response = await apiClient.post<ApiSuccess<{ cancelled: number }>>('/schedules/cancel-all')
+    return response.data.data
+  },
+
   async retry(messageId: string): Promise<IMessageView> {
     const response = await apiClient.post<ApiSuccess<IMessageView>>(`/schedules/${messageId}/retry`)
     return response.data.data
