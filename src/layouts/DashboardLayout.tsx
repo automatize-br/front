@@ -71,6 +71,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
       // { label: 'Explorar ofertas', icon: Package, to: '/products' },
       { label: 'Minhas ofertas', icon: BookmarkCheck, to: '/offers' },
       { label: 'Ofertas automáticas', icon: Sparkles, to: '/offers/automatic', beta: true },
+      { label: 'Monitoramento', icon: Radio, to: '/monitoring-groups' },
       { label: 'Cupons', icon: TicketPercent, to: '/coupons' },
     ],
   },
@@ -87,7 +88,6 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
       { label: 'Converter links', icon: Link2, to: '/link-conversion' },
       { label: 'Encurtar links', icon: Scissors, to: '/shortlinks' },
       { label: 'Templates', icon: FileText, to: '/settings/templates' },
-      { label: 'Monitoramento', icon: Radio, to: '/monitoring-groups' },
     ],
   },
   {
