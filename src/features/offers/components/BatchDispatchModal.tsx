@@ -520,22 +520,22 @@ export default function BatchDispatchModal({
           ) : null}
 
           <div className="flex flex-col-reverse gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-muted">
+            <p className="min-w-0 flex-1 text-xs text-muted">
               {productIds.length} oferta(s) →{' '}
               {mode === 'all' ? 'todos os grupos ativos' : `${selectedGroupIds.length} grupo(s)`}
               {mentionAll ? ' · mencionando todos' : ''}
             </p>
-            <div className="flex gap-2">
-              <Button variant="ghost" className="flex-1 sm:flex-none" onClick={onClose}>
+            <div className="flex shrink-0 gap-2">
+              <Button variant="ghost" className="flex-1 whitespace-nowrap sm:flex-none" onClick={onClose}>
                 Cancelar
               </Button>
               <Button
-                className="flex-1 sm:flex-none"
+                className="flex-1 whitespace-nowrap sm:flex-none"
                 loading={dispatch.isPending}
                 disabled={blocked}
                 onClick={() => dispatch.mutate()}
               >
-                <Send className="size-4" aria-hidden />
+                {dispatch.isPending ? null : <Send className="size-4" aria-hidden />}
                 {when === 'now' ? 'Enviar agora' : when === 'scheduled' ? 'Agendar envio' : 'Agendar aleatório'}
               </Button>
             </div>
