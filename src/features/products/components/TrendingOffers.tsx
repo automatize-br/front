@@ -13,6 +13,8 @@ import { marketplaceApi } from '../../../services/marketplaceApi.ts'
 import type { TrendingSort } from '../../../services/marketplaceApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { resultKey } from '../productSaveInput.ts'
+import { sortSearchResults } from '../sortSearchResults.ts'
+import type { ResultSort } from '../sortSearchResults.ts'
 import { useBulkSave } from '../useBulkSave.ts'
 import type { MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
@@ -25,6 +27,13 @@ const SORT_OPTIONS: { value: TrendingSort; label: string }[] = [
   { value: 'price_asc', label: 'Menor preço' },
   { value: 'price_desc', label: 'Maior preço' },
 ]
+
+const RESULT_SORT_BY_TRENDING: Record<TrendingSort, ResultSort> = {
+  default: 'relevance',
+  commission: 'commission_desc',
+  price_asc: 'price_asc',
+  price_desc: 'price_desc',
+}
 
 export default function TrendingOffers() {
   const [sort, setSort] = useState<TrendingSort>('default')
@@ -57,7 +66,9 @@ export default function TrendingOffers() {
     return items.filter((item) => normalizeSearch(item.title ?? '').includes(search))
   }, [items, term])
 
-  const bulk = useBulkSave(filtered)
+  const sorted = useMemo(() => sortSearchResults(filtered, RESULT_SORT_BY_TRENDING[sort]), [filtered, sort])
+
+  const bulk = useBulkSave(sorted)
 
   return (
     <div className="space-y-5">
@@ -100,7 +111,7 @@ export default function TrendingOffers() {
           title="Não foi possível carregar os produtos em alta"
           description={toApiError(offers.error).message}
         />
-      ) : filtered.length === 0 ? (
+      ) : sorted.length === 0 ? (
         <EmptyState
           icon={Flame}
           title="Nenhum produto em alta agora"
@@ -117,9 +128,9 @@ export default function TrendingOffers() {
             onSave={bulk.saveSelected}
           />
           <div role="list" aria-live="polite" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filtered.map((result, index) => (
+            {sorted.map((result) => (
               <ProductResultCard
-                key={`${result.externalProductId ?? 'item'}-${index}`}
+                key={resultKey(result)}
                 result={result}
                 onSend={setSendProduct}
                 selected={bulk.isSelected(result)}
