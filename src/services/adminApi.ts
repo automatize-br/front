@@ -6,6 +6,9 @@ import type {
   IAdminCatalogPatch,
   IAdminCatalogProduct,
   IAdminDeactivateResult,
+  IAdminExtractorInstance,
+  IAdminExtractorService,
+  IAdminExtractorServiceInput,
   IAdminScrapeRoute,
   IAdminScrapeRouteCreate,
   IAdminScrapeRouteUpdate,
@@ -366,6 +369,45 @@ export const adminApi = {
       { timeout: 120_000 },
     )
     return response.data.data.routes
+  },
+
+  // --- Serviços do pool de extração (admin) ----------------------------------
+
+  async listExtractorServices(): Promise<IAdminExtractorService[]> {
+    const response = await apiClient.get<ApiSuccess<{ services: IAdminExtractorService[] }>>('/admin/ai-extractor/services')
+    return response.data.data.services
+  },
+
+  async createExtractorService(input: IAdminExtractorServiceInput): Promise<IAdminExtractorService> {
+    const response = await apiClient.post<ApiSuccess<{ service: IAdminExtractorService }>>(
+      '/admin/ai-extractor/services',
+      input,
+    )
+    return response.data.data.service
+  },
+
+  async updateExtractorService(
+    serviceId: string,
+    patch: Partial<IAdminExtractorServiceInput>,
+  ): Promise<IAdminExtractorService> {
+    const response = await apiClient.put<ApiSuccess<{ service: IAdminExtractorService }>>(
+      `/admin/ai-extractor/services/${encodeURIComponent(serviceId)}`,
+      patch,
+    )
+    return response.data.data.service
+  },
+
+  async removeExtractorService(serviceId: string): Promise<void> {
+    await apiClient.delete<ApiSuccess<{ ok: boolean }>>(
+      `/admin/ai-extractor/services/${encodeURIComponent(serviceId)}`,
+    )
+  },
+
+  async listExtractorInstances(): Promise<IAdminExtractorInstance[]> {
+    const response = await apiClient.get<ApiSuccess<{ instances: IAdminExtractorInstance[] }>>(
+      '/admin/ai-extractor/instances',
+    )
+    return response.data.data.instances
   },
 
   // --- Catálogo de plataformas (visibilidade + ordem) -------------------------
