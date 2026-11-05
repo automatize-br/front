@@ -48,12 +48,11 @@ const STATUS_BADGE: Record<ObservedStatus, 'success' | 'warning' | 'danger' | 'n
 interface ServiceForm {
   name: string
   url: string
-  keyEnv: string
   notes: string
   enabled: boolean
 }
 
-const EMPTY_FORM: ServiceForm = { name: '', url: '', keyEnv: '', notes: '', enabled: true }
+const EMPTY_FORM: ServiceForm = { name: '', url: '', notes: '', enabled: true }
 
 function normalizeUrl(raw: string): string {
   return raw.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '').replace(/\.$/, '')
@@ -176,7 +175,6 @@ export default function AdminExtractorServicesPage() {
     setForm({
       name: service.name,
       url: service.url,
-      keyEnv: service.keyEnv,
       notes: service.notes,
       enabled: service.enabled,
     })
@@ -201,7 +199,6 @@ export default function AdminExtractorServicesPage() {
     const input: IAdminExtractorServiceInput = {
       url,
       name: form.name.trim(),
-      keyEnv: form.keyEnv.trim(),
       notes: form.notes.trim(),
       enabled: form.enabled,
     }
@@ -286,9 +283,6 @@ export default function AdminExtractorServicesPage() {
                       <div className="flex flex-col">
                         <span className="font-medium text-ink">{service.name || service.url}</span>
                         <span className="text-[11px] text-muted">{service.url}</span>
-                        {service.keyEnv ? (
-                          <span className="text-[11px] text-muted">chave: {service.keyEnv}</span>
-                        ) : null}
                         {service.notes ? <span className="text-[11px] text-muted">{service.notes}</span> : null}
                       </div>
                     </td>
@@ -385,13 +379,6 @@ export default function AdminExtractorServicesPage() {
             placeholder="Worker Oracle"
             value={form.name}
             onChange={(event) => setForm({ ...form, name: event.target.value })}
-          />
-          <InputField
-            label="Env da chave (opcional)"
-            placeholder="EXTRACTOR_KEY_ORACLE"
-            value={form.keyEnv}
-            onChange={(event) => setForm({ ...form, keyEnv: event.target.value })}
-            hint="Nome da variável de ambiente com a chave HMAC deste worker."
           />
           <InputField
             label="Observações (opcional)"
