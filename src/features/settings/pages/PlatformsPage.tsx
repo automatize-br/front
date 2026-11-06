@@ -315,9 +315,11 @@ function PlatformLogo({ config }: { config: PlatformConfig }) {
   const Icon = config.icon
   const logo = PLATFORM_LOGOS[config.marketplace]
   return (
-    <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-surface">
+    <span
+      className={`grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface ${logo ? '' : 'border border-line'}`}
+    >
       {logo ? (
-        <img src={logo} alt="" aria-hidden className="size-12 object-contain p-2" />
+        <img src={logo} alt="" aria-hidden className="size-full object-cover" />
       ) : (
         <span className={`grid size-12 place-items-center ${config.iconClass}`}>
           <Icon className="size-5" aria-hidden />

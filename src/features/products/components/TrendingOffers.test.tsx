@@ -77,6 +77,38 @@ describe('products — TrendingOffers', () => {
     await unmount()
   })
 
+  it('Maior preço e Menor preço reordenam os cards na tela', async () => {
+    vi.mocked(marketplaceApi.trendingOffers).mockResolvedValue([
+      { ...item(1, 'Barato'), price: 1000 },
+      { ...item(2, 'Caro'), price: 9000 },
+      { ...item(3, 'Medio'), price: 5000 },
+    ])
+    const { container, unmount } = await renderTrending()
+    const trigger = container.querySelector<HTMLButtonElement>('button[aria-label="Ordenar por"]')!
+    const titles = () =>
+      [...container.querySelectorAll<HTMLElement>('[role="listitem"]')].map(
+        (element) => element.querySelector('p[title]')?.textContent ?? '',
+      )
+
+    await click(trigger)
+    const expensive = [...container.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (element) => element.textContent === 'Maior preço',
+    )!
+    await click(expensive)
+    await flush()
+    expect(titles()).toEqual(['Caro', 'Medio', 'Barato'])
+
+    await click(trigger)
+    const cheapest = [...container.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (element) => element.textContent === 'Menor preço',
+    )!
+    await click(cheapest)
+    await flush()
+    expect(titles()).toEqual(['Barato', 'Medio', 'Caro'])
+
+    await unmount()
+  })
+
   it('o filtro Buscar nesta seleção esconde os itens que não casam', async () => {
     const { container, unmount } = await renderTrending()
     const input = container.querySelector<HTMLInputElement>('input[placeholder="Buscar nesta seleção"]')!
