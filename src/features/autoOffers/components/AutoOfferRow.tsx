@@ -1,10 +1,10 @@
 import Badge from '../../../components/ui/Badge.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
-import { Eraser, Trash2 } from 'lucide-react'
+import { AlertTriangle, Eraser, Trash2 } from 'lucide-react'
 import type { IAutoOfferListItem } from '../../../types/autoOffer.ts'
 import { OFFER_CRITERIA_LABELS } from '../../../types/autoOffer.ts'
-import { categoryLabel, lastExecutionBadge, shortDateTime } from '../helpers.ts'
+import { categoryLabel, lastExecutionBadge, lastExecutionMessage, shortDateTime } from '../helpers.ts'
 
 // ============================================================================
 // AutoOfferRow — linha da lista "Minhas automações": toggle on/off, resumo,
@@ -37,6 +37,8 @@ export default function AutoOfferRow({
 }: AutoOfferRowProps) {
   const last = autoOffer.lastExecution
   const statusBadge = last ? lastExecutionBadge(last) : null
+  // Motivo real (ex.: "Conecte a Shopee com App ID e a Senha da API").
+  const lastMessage = last ? lastExecutionMessage(last) : null
   const hasRequest = Boolean(autoOffer.runNowRequestedAt)
   const preparing = hasRequest
   const categories = [...(autoOffer.categories.canonical ?? []), ...(autoOffer.categories.curated ?? [])]
@@ -67,6 +69,17 @@ export default function AutoOfferRow({
           <p className="mt-0.5 text-[11px] text-muted">
             Próxima: {shortDateTime(autoOffer.nextRunAt)}
           </p>
+          {lastMessage ? (
+            <p
+              data-testid="execution-message"
+              className={`mt-1 flex items-start gap-1 text-[11px] font-medium ${
+                lastMessage.tone === 'danger' ? 'text-danger' : 'text-warning'
+              }`}
+            >
+              <AlertTriangle className="mt-px size-3 shrink-0" aria-hidden />
+              <span className="min-w-0">{lastMessage.text}</span>
+            </p>
+          ) : null}
         </div>
       </div>
       <div className="flex items-center gap-1">

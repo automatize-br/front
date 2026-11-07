@@ -6,6 +6,7 @@ import {
   toggleInList,
   composeFormValidationError,
   lastExecutionBadge,
+  lastExecutionMessage,
   mergeCategoryOptions,
   splitCategories,
   normalizeSearch,
@@ -276,5 +277,36 @@ describe('autoOffers/helpers — teto de categorias (maxCategories)', () => {
       'Escolha no máximo 30 categorias.',
     )
     expect(offersStepError({ name: 'X', categoriesCount: 30, maxCategories: 30 })).toBeNull()
+  })
+})
+
+describe('autoOffers/helpers — motivo da última execução', () => {
+  const last = (status: 'SKIPPED' | 'FAILED' | 'COMPLETED', code: string | null, message = 'erro') => ({
+    status,
+    scheduledCount: 0,
+    startedAt: '2026-11-05T12:00:00.000Z',
+    error: code ? { code, message } : null,
+  })
+
+  it('mostra a instrução quando falta credencial (Shopee sem App ID + Senha)', () => {
+    const result = lastExecutionMessage(
+      last('SKIPPED', 'SEARCH_CREDENTIALS_MISSING', 'Conecte a Shopee com App ID e a Senha da API (Plataformas).'),
+    )
+    expect(result).toEqual({
+      tone: 'warning',
+      text: 'Conecte a Shopee com App ID e a Senha da API (Plataformas).',
+    })
+  })
+
+  it('falha vira tom de erro', () => {
+    expect(lastExecutionMessage(last('FAILED', 'PROVIDER_UNAVAILABLE', 'fonte fora do ar'))?.tone).toBe('danger')
+  })
+
+  it('sem ofertas no momento (NO_ELIGIBLE_PRODUCTS) não vira aviso', () => {
+    expect(lastExecutionMessage(last('SKIPPED', 'NO_ELIGIBLE_PRODUCTS', 'Nenhuma oferta encontrada'))).toBeNull()
+  })
+
+  it('execução sem erro não mostra nada', () => {
+    expect(lastExecutionMessage(last('COMPLETED', null))).toBeNull()
   })
 })

@@ -150,4 +150,38 @@ describe('adminApi', () => {
     await adminApi.reorderPlatforms(['shopee', 'amazon'])
     expect(mocked.post).toHaveBeenCalledWith('/admin/platforms/reorder', { order: ['shopee', 'amazon'] })
   })
+
+  it('listExtractorServices chama GET /admin/ai-extractor/services', async () => {
+    mocked.get.mockResolvedValue(ok({ services: [] }))
+    await adminApi.listExtractorServices()
+    expect(mocked.get).toHaveBeenCalledWith('/admin/ai-extractor/services')
+  })
+
+  it('createExtractorService chama POST /admin/ai-extractor/services', async () => {
+    mocked.post.mockResolvedValue(ok({ service: { serviceId: 's1' } }))
+    const result = await adminApi.createExtractorService({ url: 'worker.x.com', keyEnv: 'KEY' })
+    expect(mocked.post).toHaveBeenCalledWith('/admin/ai-extractor/services', {
+      url: 'worker.x.com',
+      keyEnv: 'KEY',
+    })
+    expect(result.serviceId).toBe('s1')
+  })
+
+  it('updateExtractorService chama PUT com id codificado', async () => {
+    mocked.put.mockResolvedValue(ok({ service: { serviceId: 's 1' } }))
+    await adminApi.updateExtractorService('s 1', { enabled: false })
+    expect(mocked.put).toHaveBeenCalledWith('/admin/ai-extractor/services/s%201', { enabled: false })
+  })
+
+  it('removeExtractorService chama DELETE com id codificado', async () => {
+    mocked.delete.mockResolvedValue(ok({ ok: true }))
+    await adminApi.removeExtractorService('s/1')
+    expect(mocked.delete).toHaveBeenCalledWith('/admin/ai-extractor/services/s%2F1')
+  })
+
+  it('listExtractorInstances chama GET /admin/ai-extractor/instances', async () => {
+    mocked.get.mockResolvedValue(ok({ instances: [] }))
+    await adminApi.listExtractorInstances()
+    expect(mocked.get).toHaveBeenCalledWith('/admin/ai-extractor/instances')
+  })
 })

@@ -76,6 +76,52 @@ describe('autoOffers — AutoOfferRow', () => {
     await unmount()
   })
 
+  it('mostra o MOTIVO da última execução (Shopee sem App ID + Senha)', async () => {
+    const { container, unmount } = await renderView(
+      <AutoOfferList>
+        <AutoOfferRow
+          {...PROPS}
+          autoOffer={rowFixture({
+            lastExecution: {
+              status: 'SKIPPED',
+              scheduledCount: 0,
+              startedAt: '',
+              error: {
+                code: 'SEARCH_CREDENTIALS_MISSING',
+                message: 'Conecte a Shopee com App ID e a Senha da API (Plataformas) para as ofertas automáticas buscarem na API oficial.',
+              },
+            },
+          })}
+        />
+      </AutoOfferList>,
+    )
+    expect(container.textContent).toContain('Última: pulada')
+    expect(queryByTestId(container, 'execution-message')?.textContent).toContain(
+      'Conecte a Shopee com App ID e a Senha da API',
+    )
+    await unmount()
+  })
+
+  it('sem ofertas no momento não polui a linha com aviso', async () => {
+    const { container, unmount } = await renderView(
+      <AutoOfferList>
+        <AutoOfferRow
+          {...PROPS}
+          autoOffer={rowFixture({
+            lastExecution: {
+              status: 'SKIPPED',
+              scheduledCount: 0,
+              startedAt: '',
+              error: { code: 'NO_ELIGIBLE_PRODUCTS', message: 'Nenhuma oferta encontrada' },
+            },
+          })}
+        />
+      </AutoOfferList>,
+    )
+    expect(queryByTestId(container, 'execution-message')).toBeNull()
+    await unmount()
+  })
+
   it('ação: toggle chega ao pai', async () => {
     const onToggle = vi.fn()
     const { container, unmount } = await renderView(
