@@ -251,10 +251,16 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
   {
     marketplace: 'tiktokshop',
     name: 'TikTok Shop',
-    description: 'Gere links de afiliado do TikTok Shop com o seu ID de afiliado.',
+    description: 'Gere links de afiliado do TikTok Shop com o seu ID de afiliado. Com a Affiliate Creator API, busque produtos no app.',
     icon: Music2,
     iconClass: 'bg-ink/10 text-ink',
-    fields: [{ name: 'affId', label: 'ID de afiliado (aff_id)', placeholder: 'Insira o seu aff_id', tip: 'Identificador de afiliado do TikTok Shop.' }],
+    fields: [
+      { name: 'affId', label: 'ID de afiliado (aff_id)', placeholder: 'Insira o seu aff_id', tip: 'Identificador de afiliado do TikTok Shop.' },
+      { name: 'appKey', label: 'App Key (Partner Center)', placeholder: 'Ex: 123456', optional: true, section: 'API de afiliados (busca)', tip: 'App Key do seu app no TikTok Partner Center. Ver docs/INTEGRACAO_TIKTOKSHOP.md na API.' },
+      { name: 'appSecret', label: 'App Secret', placeholder: 'Cole o App Secret', secret: true, optional: true, tip: 'Nunca compartilhado; fica criptografado.' },
+      { name: 'accessToken', label: 'Access Token (criador)', placeholder: 'Cole o token OAuth', secret: true, optional: true, tip: 'Token da autorização do criador. Expira — o refresh é automático com o refresh token.' },
+      { name: 'refreshToken', label: 'Refresh Token', placeholder: 'Cole o refresh token', secret: true, optional: true, tip: 'Usado para renovar o access token sem você fazer nada.' },
+    ],
   },
   {
     marketplace: 'shein',
