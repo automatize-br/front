@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Pencil, Star, Plus, Trash2, Link as LinkIcon } from 'lucide-react'
+import { Pencil, Star, Plus, Trash2, Link as LinkIcon, Power, PowerOff } from 'lucide-react'
 
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
@@ -132,6 +132,28 @@ export default function AdminPlansPage() {
     onSuccess: () => {
       invalidate()
       toast.success('Plano definido como assinatura da plataforma (os demais foram desativados).')
+    },
+    onError,
+  })
+
+  // Ativar/desativar direto na listagem. Desativar mantém o documento e os
+  // limites de quem já está no nível; só tira o plano da venda/listagem pública.
+  const setActive = useMutation({
+    mutationFn: ({ planId, active }: { planId: string; active: boolean }) => planApi.updatePlan(planId, { active }),
+    onSuccess: (_plan, variables) => {
+      invalidate()
+      toast.success(variables.active ? 'Plano ativado.' : 'Plano desativado.')
+    },
+    onError,
+  })
+
+  // Excluir (soft delete): sai das listagens e NÃO migra quem já está no nível —
+  // esses usuários passam a usar os limites padrão do sistema.
+  const removePlan = useMutation({
+    mutationFn: (planId: string) => planApi.deletePlan(planId),
+    onSuccess: () => {
+      invalidate()
+      toast.success('Plano excluído.')
     },
     onError,
   })
@@ -394,6 +416,48 @@ export default function AdminPlansPage() {
                         onClick={() => openEdit(plan)}
                       >
                         <Pencil className="size-4" aria-hidden />
+                      </button>
+                      <button
+                        type="button"
+                        title={plan.active ? 'Desativar plano' : 'Ativar plano'}
+                        aria-label={`${plan.active ? 'Desativar' : 'Ativar'} ${plan.name}`}
+                        className={`rounded-lg p-2 transition-colors ${
+                          plan.active ? 'text-warning hover:bg-warning/10' : 'text-success hover:bg-success/10'
+                        }`}
+                        disabled={setActive.isPending}
+                        onClick={() => {
+                          if (
+                            plan.active &&
+                            plan.isSubscription &&
+                            !confirm(
+                              `"${plan.name}" é o plano de ASSINATURA da plataforma.\n\nDesativar remove o checkout do cadastro. Continuar?`,
+                            )
+                          ) {
+                            return
+                          }
+                          setActive.mutate({ planId: plan.planId, active: !plan.active })
+                        }}
+                      >
+                        {plan.active ? <PowerOff className="size-4" aria-hidden /> : <Power className="size-4" aria-hidden />}
+                      </button>
+                      <button
+                        type="button"
+                        title="Excluir plano"
+                        aria-label={`Excluir ${plan.name}`}
+                        className="rounded-lg p-2 text-danger hover:bg-danger/10 transition-colors"
+                        disabled={removePlan.isPending}
+                        onClick={() => {
+                          const extra = plan.isSubscription
+                            ? '\n\nATENÇÃO: este é o plano de ASSINATURA da plataforma — o checkout do cadastro deixará de funcionar.'
+                            : ''
+                          const confirmed = confirm(
+                            `Excluir o plano "${plan.name}"?${extra}\n\n` +
+                              `Quem já está no nível "${plan.nickname}" não é migrado e passa a usar os limites padrão do sistema.`,
+                          )
+                          if (confirmed) removePlan.mutate(plan.planId)
+                        }}
+                      >
+                        <Trash2 className="size-4" aria-hidden />
                       </button>
                     </div>
                   </td>

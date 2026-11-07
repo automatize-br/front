@@ -48,6 +48,7 @@ const AdminPlansPage = lazy(() => import('../features/admin/pages/AdminPlansPage
 const AdminSendMonitoringPage = lazy(() => import('../features/admin/pages/AdminSendMonitoringPage.tsx'))
 const AdminStoreProductsPage = lazy(() => import('../features/admin/pages/AdminStoreProductsPage.tsx'))
 const AdminScrapeRoutesPage = lazy(() => import('../features/admin/pages/AdminScrapeRoutesPage.tsx'))
+const AdminExtractorServicesPage = lazy(() => import('../features/admin/pages/AdminExtractorServicesPage.tsx'))
 const AdminScrapeProxyUsagePage = lazy(() => import('../features/admin/pages/AdminScrapeProxyUsagePage.tsx'))
 const AdminPlaceholderPage = lazy(() => import('../features/admin/pages/AdminPlaceholderPage.tsx'))
 const AdminCheckoutLinksPage = lazy(() => import('../features/admin/pages/AdminCheckoutLinksPage.tsx'))
@@ -130,6 +131,7 @@ export default function AppRoutes() {
                 <Route path="produtos" element={<AdminStoreProductsPage />} />
                 <Route path="catalogo" element={<AdminCatalogPage />} />
                 <Route path="rotas-coleta" element={<AdminScrapeRoutesPage />} />
+                <Route path="servicos-extracao" element={<AdminExtractorServicesPage />} />
                 <Route path="uso-proxy" element={<AdminScrapeProxyUsagePage />} />
                 <Route path="checkout-links" element={<AdminCheckoutLinksPage />} />
                 <Route path="assinaturas" element={<AdminPlaceholderPage title="Assinaturas" />} />

@@ -248,6 +248,21 @@ export function lastExecutionBadge(
 }
 
 /**
+ * Motivo ACIONÁVEL da última execução — em vez de deixar só "Última: pulada".
+ * Ex.: Shopee sem App ID + Senha (`SEARCH_CREDENTIALS_MISSING`), limite do
+ * plano, timeout. `NO_ELIGIBLE_PRODUCTS` é o caso normal (nada no momento) e
+ * não vira aviso, senão a linha fica poluída a cada ciclo.
+ */
+export function lastExecutionMessage(
+  last: NonNullable<IAutoOfferListItem['lastExecution']>,
+): { tone: 'warning' | 'danger'; text: string } | null {
+  const error = last.error
+  if (!error) return null
+  if (error.code === 'NO_ELIGIBLE_PRODUCTS') return null
+  return { tone: last.status === 'FAILED' ? 'danger' : 'warning', text: error.message }
+}
+
+/**
  * Prévia INTERNA: título, preço, plataforma e comissão de CADA oferta.
  * ⛔ DEC-010: comissão é dado interno do afiliado — nunca entra no anúncio
  * enviado aos grupos de clientes (ver `helpers/renderTemplate` no backend).
