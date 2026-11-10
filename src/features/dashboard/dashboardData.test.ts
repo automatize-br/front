@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { formatTime, sendSourceBreakdown, todaySchedules, usagePercent } from './dashboardData.ts'
+import { formatTime, platformBars, todaySchedules, usagePercent } from './dashboardData.ts'
 import type { IMessageView } from '../../types/message.ts'
+import type { ISendsToday } from '../../types/metrics.ts'
+import type { Marketplace } from '../../types/marketplace.ts'
+
+function sendsToday(byMarketplace: Array<{ marketplace: Marketplace; count: number }>, other = 0): ISendsToday {
+  return {
+    day: '2026-05-15',
+    total: byMarketplace.reduce((sum, item) => sum + item.count, 0) + other,
+    byMarketplace,
+    other,
+  }
+}
 
 function message(id: string, scheduledAt: string | null): IMessageView {
   return {
@@ -44,30 +55,78 @@ describe('dashboardData', () => {
     })
   })
 
-  describe('sendSourceBreakdown', () => {
+  describe('platformBars', () => {
     it('retorna vazio sem dados', () => {
-      expect(sendSourceBreakdown(undefined)).toEqual([])
+      expect(platformBars(undefined)).toEqual([])
+      expect(platformBars(sendsToday([]))).toEqual([])
     })
 
-    it('ignora zeros e ordena por quantidade', () => {
-      expect(
-        sendSourceBreakdown({
-          manual: 1,
-          scheduled: 0,
-          automation: 5,
-          webhook: 3,
-        }),
-      ).toEqual([
-        { key: 'automation', label: 'Automações', count: 5 },
-        { key: 'webhook', label: 'Integrações', count: 3 },
-        { key: 'manual', label: 'Manual', count: 1 },
+    it('mantém os marketplaces na ordem recebida', () => {
+      const data = sendsToday([
+        { marketplace: 'shopee', count: 12 },
+        { marketplace: 'mercadolivre', count: 5 },
+        { marketplace: 'amazon', count: 3 },
+      ])
+
+      expect(platformBars(data)).toEqual([
+        { key: 'shopee', label: 'Shopee', marketplace: 'shopee', count: 12 },
+        { key: 'mercadolivre', label: 'Mercado Livre', marketplace: 'mercadolivre', count: 5 },
+        { key: 'amazon', label: 'Amazon', marketplace: 'amazon', count: 3 },
       ])
     })
 
-    it('usa Outros para chave desconhecida', () => {
-      expect(sendSourceBreakdown({ desconhecida: 2 })).toEqual([
-        { key: 'desconhecida', label: 'Outros', count: 2 },
+    it('junta o excedente em Outras lojas quando passa do limite', () => {
+      const data = sendsToday([
+        { marketplace: 'shopee', count: 70 },
+        { marketplace: 'mercadolivre', count: 60 },
+        { marketplace: 'amazon', count: 50 },
+        { marketplace: 'magalu', count: 40 },
+        { marketplace: 'shein', count: 30 },
+        { marketplace: 'temu', count: 20 },
+        { marketplace: 'kabum', count: 10 },
       ])
+
+      const bars = platformBars(data, 5)
+
+      expect(bars).toHaveLength(5)
+      expect(bars.slice(0, 4).map((bar) => bar.key)).toEqual(['shopee', 'mercadolivre', 'amazon', 'magalu'])
+      expect(bars[4]).toEqual({ key: 'others', label: 'Outras lojas', marketplace: null, count: 60 })
+    })
+
+    it('soma os envios sem produto no item Outros', () => {
+      const data = sendsToday(
+        [
+          { marketplace: 'shopee', count: 8 },
+          { marketplace: 'amazon', count: 2 },
+        ],
+        3,
+      )
+
+      expect(platformBars(data)).toEqual([
+        { key: 'shopee', label: 'Shopee', marketplace: 'shopee', count: 8 },
+        { key: 'amazon', label: 'Amazon', marketplace: 'amazon', count: 2 },
+        { key: 'others', label: 'Outros', marketplace: null, count: 3 },
+      ])
+    })
+
+    it('soma os envios sem produto dentro do Outros já existente', () => {
+      const data = sendsToday(
+        [
+          { marketplace: 'shopee', count: 70 },
+          { marketplace: 'mercadolivre', count: 60 },
+          { marketplace: 'amazon', count: 50 },
+          { marketplace: 'magalu', count: 40 },
+          { marketplace: 'shein', count: 30 },
+          { marketplace: 'temu', count: 20 },
+          { marketplace: 'kabum', count: 10 },
+        ],
+        5,
+      )
+
+      const bars = platformBars(data, 5)
+
+      expect(bars).toHaveLength(5)
+      expect(bars[4]).toEqual({ key: 'others', label: 'Outros', marketplace: null, count: 65 })
     })
   })
 
