@@ -29,6 +29,7 @@ const PurchasesPage = lazy(() => import('../features/store/pages/PurchasesPage.t
 const LinkConversionPage = lazy(() => import('../features/link-conversion/pages/LinkConversionPage.tsx'))
 const LinkShortenerPage = lazy(() => import('../features/link-conversion/pages/LinkShortenerPage.tsx'))
 const ShortLinksPage = lazy(() => import('../features/shortlinks/pages/ShortLinksPage.tsx'))
+const VideoDownloadPage = lazy(() => import('../features/videoDownload/pages/VideoDownloadPage.tsx'))
 const ProductsPage = lazy(() => import('../features/products/pages/ProductsPage.tsx'))
 const DestaquesPage = lazy(() => import('../features/products/pages/DestaquesPage.tsx'))
 const WebScrappingPage = lazy(() => import('../features/products/pages/WebScrappingPage.tsx'))
@@ -108,6 +109,7 @@ export default function AppRoutes() {
             <Route path="/link-conversion" element={<LinkConversionPage />} />
             <Route path="/link-shortener" element={<LinkShortenerPage />} />
             <Route path="/shortlinks" element={<ShortLinksPage />} />
+            <Route path="/video-download" element={<VideoDownloadPage />} />
             <Route path="/destaques" element={<DestaquesPage />} />
             <Route path="/webscraping" element={<WebScrappingPage />} />
             <Route path="/products" element={<ProductsPage />} />
