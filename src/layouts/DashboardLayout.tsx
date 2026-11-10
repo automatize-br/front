@@ -24,6 +24,7 @@ import {
   Sun,
   TicketPercent,
   Users,
+  UsersRound,
   X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -92,7 +93,10 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
   },
   {
     label: 'Resultados',
-    items: [{ label: 'Métricas', icon: BarChart3, to: '/metrics', comingSoon: true }],
+    items: [
+      { label: 'Métricas', icon: BarChart3, to: '/metrics', comingSoon: true },
+      { label: 'Análise de membros', icon: UsersRound, to: '/member-analysis' },
+    ],
   },
 ]
 

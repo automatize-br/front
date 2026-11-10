@@ -23,6 +23,7 @@ const StorePage = lazy(() => import('../features/store/pages/StorePage.tsx'))
 const TutorialsPage = lazy(() => import('../features/tutorials/pages/TutorialsPage.tsx'))
 const ShowcasesPage = lazy(() => import('../features/showcases/pages/ShowcasesPage.tsx'))
 const MetricsPage = lazy(() => import('../features/metrics/pages/MetricsPage.tsx'))
+const MemberAnalysisPage = lazy(() => import('../features/memberAnalysis/pages/MemberAnalysisPage.tsx'))
 const AutomationsPage = lazy(() => import('../features/automations/pages/AutomationsPage.tsx'))
 const ReferralPage = lazy(() => import('../features/referral/pages/ReferralPage.tsx'))
 const PurchasesPage = lazy(() => import('../features/store/pages/PurchasesPage.tsx'))
@@ -102,6 +103,7 @@ export default function AppRoutes() {
             <Route path="/tutoriais" element={<TutorialsPage />} />
             <Route path="/showcases" element={<ShowcasesPage />} />
             <Route path="/metrics" element={<MetricsPage />} />
+            <Route path="/member-analysis" element={<MemberAnalysisPage />} />
             <Route path="/automations" element={<AutomationsPage />} />
             <Route path="/referral" element={<ReferralPage />} />
             <Route path="/minhas-compras" element={<PurchasesPage />} />
