@@ -1,28 +1,47 @@
 import type { IMessageView } from '../../types/message.ts'
+import type { ISendsToday } from '../../types/metrics.ts'
+import { MARKETPLACE_LABELS } from '../../types/marketplace.ts'
+import type { Marketplace } from '../../types/marketplace.ts'
 
 export function usagePercent(used: number, limit: number): number {
   if (limit <= 0) return 0
   return Math.min(100, Math.round((used / limit) * 100))
 }
 
-export const SEND_SOURCE_LABELS: Record<string, string> = {
-  manual: 'Manual',
-  scheduled: 'Agendados',
-  bulk: 'Em massa',
-  automation: 'Automações',
-  autoOffer: 'Ofertas automáticas',
-  webhook: 'Integrações',
-  unknown: 'Outros',
+export interface PlatformBar {
+  key: string
+  label: string
+  marketplace: Marketplace | null
+  count: number
 }
 
-export function sendSourceBreakdown(
-  bySource: Record<string, number> | undefined,
-): Array<{ key: string; label: string; count: number }> {
-  if (!bySource) return []
-  return Object.entries(bySource)
-    .filter(([, count]) => count > 0)
-    .map(([key, count]) => ({ key, label: SEND_SOURCE_LABELS[key] ?? 'Outros', count }))
-    .sort((a, b) => b.count - a.count)
+export function platformBars(data: ISendsToday | undefined, maxBars = 5): PlatformBar[] {
+  if (!data) return []
+
+  const limit = Math.max(1, maxBars)
+  const visible = data.byMarketplace.length > limit ? data.byMarketplace.slice(0, limit - 1) : data.byMarketplace
+  const bars: PlatformBar[] = visible.map((item) => ({
+    key: item.marketplace,
+    label: MARKETPLACE_LABELS[item.marketplace],
+    marketplace: item.marketplace,
+    count: item.count,
+  }))
+
+  const overflow = data.byMarketplace
+    .slice(visible.length)
+    .reduce((sum, item) => sum + item.count, 0)
+  const other = data.other > 0 ? data.other : 0
+
+  if (overflow > 0 || other > 0) {
+    bars.push({
+      key: 'others',
+      label: other > 0 ? 'Outros' : 'Outras lojas',
+      marketplace: null,
+      count: overflow + other,
+    })
+  }
+
+  return bars
 }
 
 function scheduleTime(item: IMessageView): number {

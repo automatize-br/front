@@ -10,7 +10,7 @@ import { scheduleApi } from '../../../services/messageApi.ts'
 import { planApi } from '../../../services/planApi.ts'
 import OnboardingChecklist from '../../onboarding/components/OnboardingChecklist.tsx'
 import StatCard from '../components/StatCard.tsx'
-import TodaySendsCard from '../components/TodaySendsCard.tsx'
+import SendsByPlatformCard from '../components/SendsByPlatformCard.tsx'
 import TodaySchedulesCard from '../components/TodaySchedulesCard.tsx'
 import { todaySchedules, usagePercent } from '../dashboardData.ts'
 
@@ -25,6 +25,10 @@ export default function DashboardPage() {
   const { data: plan, isLoading: planLoading } = useQuery({
     queryKey: ['plan-limits'],
     queryFn: planApi.getLimits,
+  })
+  const { data: sendsTodayMetrics, isLoading: sendsTodayLoading } = useQuery({
+    queryKey: ['metrics-sends-today'],
+    queryFn: metricsApi.getSendsToday,
   })
   const { data: autoOffers, isLoading: autoOffersLoading } = useQuery({
     queryKey: ['auto-offers'],
@@ -111,17 +115,15 @@ export default function DashboardPage() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-5">
-        <div className="h-full min-w-0 lg:col-span-2">
-          <TodaySendsCard
-            sendsToday={sendsToday}
-            dailyLimit={dailyUserTotal}
-            bySource={plan?.usage?.bySource}
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+        <div className="h-full min-w-0">
+          <SendsByPlatformCard
+            data={sendsTodayMetrics}
             resetAt={plan?.usage?.resetAt ?? null}
-            loading={planLoading}
+            loading={sendsTodayLoading}
           />
         </div>
-        <div className="h-full min-w-0 lg:col-span-3">
+        <div className="h-full min-w-0">
           <TodaySchedulesCard items={todayItems} loading={schedulesLoading} />
         </div>
       </div>
