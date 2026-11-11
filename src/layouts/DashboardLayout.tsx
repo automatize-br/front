@@ -5,6 +5,7 @@ import {
   BarChart3,
   BookmarkCheck,
   CalendarClock,
+  Download,
   FileText,
   Gift,
   Globe,
@@ -86,6 +87,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     items: [
       { label: 'Converter links', icon: Link2, to: '/link-conversion' },
       { label: 'Encurtar links', icon: Scissors, to: '/shortlinks' },
+      { label: 'Baixar vídeos', icon: Download, to: '/video-download' },
       { label: 'Templates', icon: FileText, to: '/settings/templates' },
       { label: 'Monitoramento', icon: Radio, to: '/monitoring-groups', comingSoon: true },
     ],
