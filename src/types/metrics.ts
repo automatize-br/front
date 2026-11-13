@@ -1,6 +1,8 @@
 // ============================================================================
-// Métricas — tipos (espelham `GET /metrics/overview`).
+// Métricas — tipos (espelham `GET /metrics/overview`, `/metrics/sends-today` e `/metrics/performance`).
 // ============================================================================
+
+import type { Marketplace } from './marketplace.ts'
 
 export interface IMetricsOverview {
   whatsapp: { connected: number; limit: number }
@@ -69,4 +71,11 @@ export interface IMetricsPerformanceParams {
 export interface IMetricsSyncResult {
   synced: number
   lastSyncAt: string | null
+}
+
+export interface ISendsToday {
+  day: string
+  total: number
+  byMarketplace: Array<{ marketplace: Marketplace; count: number }>
+  other: number
 }

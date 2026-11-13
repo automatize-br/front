@@ -60,6 +60,8 @@ export interface IMessageView {
   accountName: string
   productId: string | null
   productTitle: string | null
+  productImage?: string | null
+  productMarketplace?: Marketplace | null
   templateId: string | null
   content: string
   media: string[]

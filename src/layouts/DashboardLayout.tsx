@@ -5,6 +5,7 @@ import {
   BarChart3,
   BookmarkCheck,
   CalendarClock,
+  Download,
   FileText,
   Gift,
   Globe,
@@ -24,6 +25,7 @@ import {
   Sun,
   TicketPercent,
   Users,
+  UsersRound,
   X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -86,13 +88,17 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     items: [
       { label: 'Converter links', icon: Link2, to: '/link-conversion' },
       { label: 'Encurtar links', icon: Scissors, to: '/shortlinks' },
+      { label: 'Baixar vídeos', icon: Download, to: '/video-download' },
       { label: 'Templates', icon: FileText, to: '/settings/templates' },
       { label: 'Monitoramento', icon: Radio, to: '/monitoring-groups', comingSoon: true },
     ],
   },
   {
     label: 'Resultados',
-    items: [{ label: 'Métricas', icon: BarChart3, to: '/metrics' }],
+    items: [
+      { label: 'Métricas', icon: BarChart3, to: '/metrics' },
+      { label: 'Análise de membros', icon: UsersRound, to: '/member-analysis' },
+    ],
   },
 ]
 

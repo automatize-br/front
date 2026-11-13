@@ -5,6 +5,7 @@ import type {
   IMetricsPerformance,
   IMetricsPerformanceParams,
   IMetricsSyncResult,
+  ISendsToday,
 } from '../types/metrics.ts'
 
 // ============================================================================
@@ -26,6 +27,11 @@ export const metricsApi = {
 
   async syncPerformance(): Promise<IMetricsSyncResult> {
     const response = await apiClient.post<ApiSuccess<IMetricsSyncResult>>('/metrics/performance/sync', {})
+    return response.data.data
+  },
+
+  async getSendsToday(): Promise<ISendsToday> {
+    const response = await apiClient.get<ApiSuccess<ISendsToday>>('/metrics/sends-today')
     return response.data.data
   },
 }

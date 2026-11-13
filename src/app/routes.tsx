@@ -23,12 +23,14 @@ const StorePage = lazy(() => import('../features/store/pages/StorePage.tsx'))
 const TutorialsPage = lazy(() => import('../features/tutorials/pages/TutorialsPage.tsx'))
 const ShowcasesPage = lazy(() => import('../features/showcases/pages/ShowcasesPage.tsx'))
 const MetricsPage = lazy(() => import('../features/metrics/pages/MetricsPage.tsx'))
+const MemberAnalysisPage = lazy(() => import('../features/memberAnalysis/pages/MemberAnalysisPage.tsx'))
 const AutomationsPage = lazy(() => import('../features/automations/pages/AutomationsPage.tsx'))
 const ReferralPage = lazy(() => import('../features/referral/pages/ReferralPage.tsx'))
 const PurchasesPage = lazy(() => import('../features/store/pages/PurchasesPage.tsx'))
 const LinkConversionPage = lazy(() => import('../features/link-conversion/pages/LinkConversionPage.tsx'))
 const LinkShortenerPage = lazy(() => import('../features/link-conversion/pages/LinkShortenerPage.tsx'))
 const ShortLinksPage = lazy(() => import('../features/shortlinks/pages/ShortLinksPage.tsx'))
+const VideoDownloadPage = lazy(() => import('../features/videoDownload/pages/VideoDownloadPage.tsx'))
 const ProductsPage = lazy(() => import('../features/products/pages/ProductsPage.tsx'))
 const DestaquesPage = lazy(() => import('../features/products/pages/DestaquesPage.tsx'))
 const WebScrappingPage = lazy(() => import('../features/products/pages/WebScrappingPage.tsx'))
@@ -102,12 +104,14 @@ export default function AppRoutes() {
             <Route path="/tutoriais" element={<TutorialsPage />} />
             <Route path="/showcases" element={<ShowcasesPage />} />
             <Route path="/metrics" element={<MetricsPage />} />
+            <Route path="/member-analysis" element={<MemberAnalysisPage />} />
             <Route path="/automations" element={<AutomationsPage />} />
             <Route path="/referral" element={<ReferralPage />} />
             <Route path="/minhas-compras" element={<PurchasesPage />} />
             <Route path="/link-conversion" element={<LinkConversionPage />} />
             <Route path="/link-shortener" element={<LinkShortenerPage />} />
             <Route path="/shortlinks" element={<ShortLinksPage />} />
+            <Route path="/video-download" element={<VideoDownloadPage />} />
             <Route path="/destaques" element={<DestaquesPage />} />
             <Route path="/webscraping" element={<WebScrappingPage />} />
             <Route path="/products" element={<ProductsPage />} />
