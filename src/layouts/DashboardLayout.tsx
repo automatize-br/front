@@ -12,6 +12,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   Link2,
+  ListChecks,
   Menu,
   MessageCircle,
   PackageSearch,
@@ -80,6 +81,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     label: 'Envios',
     items: [
       { label: 'Envio manual', icon: Send, to: '/messages' },
+      { label: 'Enquetes', icon: ListChecks, to: '/polls' },
       { label: 'Próximos envios', icon: CalendarClock, to: '/schedules' },
     ],
   },

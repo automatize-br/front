@@ -52,6 +52,17 @@ export interface IExecutionSummary {
   cancelled: number
 }
 
+export interface IMessagePoll {
+  choices: string[]
+  selectableCount: number
+}
+
+export interface IPollInput {
+  question: string
+  choices: string[]
+  multiple: boolean
+}
+
 export interface IMessageView {
   messageId: string
   whatsappAccountId: string
@@ -65,6 +76,7 @@ export interface IMessageView {
   templateId: string | null
   content: string
   media: string[]
+  poll?: IMessagePoll | null
   status: MessageStatus
   scheduledAt: string | null
   timezone: string
@@ -108,6 +120,8 @@ export interface ISendMessageInput {
   couponOnly?: boolean
   // Valores dos campos personalizados {{custom.<nome>}} do template
   customValues?: Record<string, string>
+  // Enquete do WhatsApp (sem template/produto/content/cupom/imagem)
+  poll?: IPollInput
   // "Envio pontual": fura as guardas anti-spam (throttle/hora + cota diária)
   ignoreGuards?: boolean
 }
