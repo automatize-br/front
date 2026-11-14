@@ -21,7 +21,8 @@ import { VIDEO_PLATFORM_LABELS } from '../../../types/videoDownload.ts'
 import type { VideoPlatform } from '../../../types/videoDownload.ts'
 import { PLATFORM_LOGOS } from '../../settings/platformLogos.ts'
 
-const PLATFORMS: VideoPlatform[] = ['shopee', 'instagram', 'tiktok', 'pinterest', 'facebook', 'youtube']
+const PLATFORMS: VideoPlatform[] = ['instagram', 'tiktok', 'pinterest', 'facebook', 'shopee', 'youtube']
+const COMING_SOON: ReadonlySet<VideoPlatform> = new Set<VideoPlatform>(['shopee', 'youtube'])
 
 const STEPS: Array<{ title: string; description: string; icon: LucideIcon }> = [
   {
@@ -314,15 +315,28 @@ export default function VideoDownloadPage() {
           <section>
             <h2 className="text-base font-semibold text-ink">Plataformas disponíveis</h2>
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {PLATFORMS.map((platform) => (
-                <div
-                  key={platform}
-                  className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line px-3 py-3"
-                >
-                  <PlatformIcon platform={platform} className="size-5" />
-                  <span className="truncate text-sm font-medium text-ink">{VIDEO_PLATFORM_LABELS[platform]}</span>
-                </div>
-              ))}
+              {PLATFORMS.map((platform) => {
+                const comingSoon = COMING_SOON.has(platform)
+                return (
+                  <div
+                    key={platform}
+                    className="relative flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl border border-line px-3 py-3"
+                  >
+                    <PlatformIcon
+                      platform={platform}
+                      className={`size-5 shrink-0 ${comingSoon ? 'opacity-40 grayscale' : ''}`}
+                    />
+                    <span className={`truncate text-sm font-medium ${comingSoon ? 'text-muted' : 'text-ink'}`}>
+                      {VIDEO_PLATFORM_LABELS[platform]}
+                    </span>
+                    {comingSoon ? (
+                      <span className="absolute -top-2 right-2 rounded-full border border-line bg-surface px-2 py-0.5 text-[10px] font-semibold uppercase leading-none text-muted">
+                        Em breve
+                      </span>
+                    ) : null}
+                  </div>
+                )
+              })}
             </div>
             <p className="mt-3 text-xs text-muted">A disponibilidade pode variar conforme o link.</p>
           </section>

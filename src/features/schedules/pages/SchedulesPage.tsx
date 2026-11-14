@@ -30,7 +30,9 @@ function formatDateTime(iso: string | null): string {
 }
 
 function contentLabel(message: IMessageView): string {
-  return message.productTitle ?? (message.content.length > 48 ? `${message.content.slice(0, 48)}…` : message.content)
+  const label =
+    message.productTitle ?? (message.content.length > 48 ? `${message.content.slice(0, 48)}…` : message.content)
+  return message.poll ? `Enquete: ${label}` : label
 }
 
 export default function SchedulesPage() {

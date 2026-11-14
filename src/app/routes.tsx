@@ -43,6 +43,7 @@ const SendingGroupsPage = lazy(() => import('../features/groups/pages/SendingGro
 const MonitoringGroupsPage = lazy(() => import('../features/groups/pages/MonitoringGroupsPage.tsx'))
 const TemplatesPage = lazy(() => import('../features/templates/pages/TemplatesPage.tsx'))
 const MessagesPage = lazy(() => import('../features/messages/pages/MessagesPage.tsx'))
+const PollsPage = lazy(() => import('../features/polls/pages/PollsPage.tsx'))
 const SchedulesPage = lazy(() => import('../features/schedules/pages/SchedulesPage.tsx'))
 const AdminUsersPage = lazy(() => import('../features/admin/pages/AdminUsersPage.tsx'))
 const AdminCatalogPage = lazy(() => import('../features/admin/pages/AdminCatalogPage.tsx'))
@@ -123,6 +124,7 @@ export default function AppRoutes() {
             <Route path="/sending-groups" element={<SendingGroupsPage />} />
             <Route path="/monitoring-groups" element={<MonitoringGroupsPage />} />
             <Route path="/messages" element={<MessagesPage />} />
+            <Route path="/polls" element={<PollsPage />} />
             <Route path="/schedules" element={<SchedulesPage />} />
 
             {/* Administração (só admin) — abas como rotas aninhadas */}
