@@ -98,7 +98,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Resultados',
     items: [
-      { label: 'Métricas', icon: BarChart3, to: '/metrics', comingSoon: true },
+      { label: 'Métricas', icon: BarChart3, to: '/metrics' },
       { label: 'Análise de membros', icon: UsersRound, to: '/member-analysis' },
     ],
   },
