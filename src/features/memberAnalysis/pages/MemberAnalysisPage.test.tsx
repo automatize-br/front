@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
 import { renderView } from '../../../test/render.tsx'
 import { groupApi } from '../../../services/whatsappApi.ts'
 import { memberAnalyticsApi } from '../../../services/memberAnalyticsApi.ts'
@@ -92,7 +93,9 @@ async function renderPage(): Promise<{ container: HTMLElement; unmount: () => vo
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return renderView(
     <QueryClientProvider client={client}>
-      <MemberAnalysisPage />
+      <MemoryRouter>
+        <MemberAnalysisPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   )
 }
@@ -185,6 +188,39 @@ describe('memberAnalysis — MemberAnalysisPage', () => {
     expect(memberAnalyticsApi.get).toHaveBeenLastCalledWith(
       expect.objectContaining({ groupId: 'group-1' }),
     )
+    await unmount()
+  })
+
+  it('o filtro de grupo lista só os grupos com envio de ofertas ligado', async () => {
+    const unselected: IGroupView = { ...group, groupId: 'group-2', name: 'Grupo Beta', sendOffers: false }
+    vi.mocked(groupApi.list).mockImplementation(async (filters) => {
+      const items = [group, unselected].filter(
+        (item) => filters?.sendOffers === undefined || item.sendOffers === filters.sendOffers,
+      )
+      return { items, total: items.length, page: 1, limit: 200, totalPages: 1 }
+    })
+    vi.mocked(memberAnalyticsApi.get).mockResolvedValue(analytics)
+    const { container, unmount } = await renderPage()
+    await flush()
+
+    await click(selectTrigger(container, 'Grupo'))
+
+    expect(container.textContent).toContain('Grupo Alpha')
+    expect(container.textContent).not.toContain('Grupo Beta')
+    await unmount()
+  })
+
+  it('sem grupo selecionado, mostra o aviso com o caminho para Meus grupos no lugar dos números', async () => {
+    vi.mocked(groupApi.list).mockResolvedValue({ items: [], total: 0, page: 1, limit: 200, totalPages: 0 })
+    vi.mocked(memberAnalyticsApi.get).mockResolvedValue(analytics)
+    const { container, unmount } = await renderPage()
+    await flush()
+
+    const text = container.textContent ?? ''
+    expect(text).toContain('Nenhum grupo selecionado')
+    expect(text).toContain('Ir para Meus grupos')
+    expect(text).not.toContain('Participantes atuais')
+    expect(container.querySelector('a[href="/sending-groups"]')).not.toBeNull()
     await unmount()
   })
 })

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { Clock, Info, TrendingDown, TrendingUp, UserMinus, UserPlus, Users, UsersRound } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
@@ -36,14 +37,15 @@ export default function MemberAnalysisPage() {
   const [preset, setPreset] = useState<RangePreset>('7d')
   const range = useMemo(() => rangeFromPreset(preset, new Date()), [preset])
 
-  const { data: groupsData } = useQuery({
-    queryKey: ['member-analysis-groups'],
-    queryFn: () => groupApi.list({ limit: 200, status: 'ACTIVE' }),
+  const { data: groupsData, isLoading: groupsLoading } = useQuery({
+    queryKey: ['member-analysis-groups', 'selected'],
+    queryFn: () => groupApi.list({ limit: 200, status: 'ACTIVE', sendOffers: true }),
   })
+  const noSelectedGroups = !groupsLoading && (groupsData?.items.length ?? 0) === 0
 
   const groupOptions = useMemo<SelectOption[]>(
     () => [
-      { value: 'all', label: 'Todos os grupos' },
+      { value: 'all', label: 'Todos os selecionados' },
       ...(groupsData?.items ?? []).map((group) => ({ value: group.groupId, label: group.name })),
     ],
     [groupsData],
@@ -94,7 +96,18 @@ export default function MemberAnalysisPage() {
         </div>
       </div>
 
-      {isLoading ? (
+      {noSelectedGroups ? (
+        <EmptyState
+          icon={UsersRound}
+          title="Nenhum grupo selecionado"
+          description="A análise considera só os grupos com envio de ofertas ativo. Ative os grupos que você quer acompanhar em Meus grupos."
+          action={
+            <Link to="/sending-groups">
+              <Button variant="outline">Ir para Meus grupos</Button>
+            </Link>
+          }
+        />
+      ) : isLoading ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[0, 1, 2, 3].map((index) => (
