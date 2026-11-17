@@ -139,8 +139,8 @@ export function scheduleStepError({
 }): string | null {
   if (windowStart.length < 4 || windowEnd.length < 4) return 'Informe os horários da janela (HH:MM).'
   if (windowStart >= windowEnd) return 'O horário de início deve ser antes do fim.'
-  if (minInterval < 30 || maxInterval < 30 || minInterval > 1440 || maxInterval > 1440) {
-    return 'Intervalo mínimo de 30 minutos (por grupo).'
+  if (minInterval < 10 || maxInterval < 10 || minInterval > 1440 || maxInterval > 1440) {
+    return 'Intervalo mínimo de 10 minutos (por grupo).'
   }
   if (minInterval > maxInterval) return 'O intervalo mínimo não pode ser maior que o máximo.'
   if (repeatDays < 0 || repeatDays > 30) return 'Evitar repetidos: entre 0 e 30 dias.'

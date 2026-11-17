@@ -19,7 +19,7 @@ const REPEAT_OPTIONS = [
   { value: '30', label: '30 dias' },
 ]
 
-const INTERVAL_PRESETS = [30, 45, 60, 90, 120, 180, 240]
+const INTERVAL_PRESETS = [10, 15, 20, 30, 45, 60, 90, 120, 180, 240]
 
 function uniqueIntervals(values: number[]): number[] {
   return [...new Set(values.filter((value) => Number.isFinite(value) && value > 0))].sort((a, b) => a - b)
@@ -168,7 +168,7 @@ export default function StepSchedule({
           />
         </div>
         <p className="mt-2 text-xs text-muted">
-          Intervalo mínimo de 30 minutos por grupo (piso do plano). Distribuímos as ofertas ao longo da janela.
+          Intervalo mínimo de 10 minutos por grupo (piso do plano). Distribuímos as ofertas ao longo da janela.
         </p>
       </div>
 
