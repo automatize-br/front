@@ -9,8 +9,10 @@ import { formatBRL, formatPercent } from '../../../utils/format.ts'
 
 // ============================================================================
 // Admin → Monitor de preços.
-// Mostra o que o vigia (jobs/priceAnomalyMonitor) registrou: última verificação
-// e anomalias de preço (parcela virando preço). 100% leitura + "resolvido".
+// FIFO (mais antigas primeiro). Cada linha mostra a mensagem no formato
+// "Plataforma: Tipo, Usuario: email" e uma coluna de FLAGS para validação
+// ("Produto Criado" / "Disparo Agendado"). As execuções (inclusive as OK) são
+// gravadas no histórico para gráficos futuros.
 // ============================================================================
 
 const STATUS_FILTER = [
@@ -38,29 +40,13 @@ function ageLabel(iso: string): string {
   return `${Math.round(hours / 24)} d`
 }
 
-function marketplaceLabel(value: string | null): string {
-  if (!value) return '—'
-  const labels: Record<string, string> = {
-    amazon: 'Amazon',
-    mercadolivre: 'Mercado Livre',
-    shopee: 'Shopee',
-    magalu: 'Magalu',
-    netshoes: 'Netshoes',
-    aliexpress: 'AliExpress',
-    tiktokshop: 'TikTok Shop',
-    shein: 'Shein',
-    temu: 'Temu',
-  }
-  return labels[value] ?? value
-}
-
 export default function AdminPriceMonitorPage() {
   const [status, setStatus] = useState('')
   const queryClient = useQueryClient()
 
   const overview = useQuery({
     queryKey: ['admin', 'price-monitor', status],
-    queryFn: () => adminApi.getPriceMonitor({ ...(status ? { status } : {}), limit: 100 }),
+    queryFn: () => adminApi.getPriceMonitor({ ...(status ? { status } : {}), limit: 200 }),
     refetchInterval: 60_000,
   })
 
@@ -75,6 +61,8 @@ export default function AdminPriceMonitorPage() {
   const data = overview.data
   const items = data?.items ?? []
   const statusInfo = data?.status
+  const runs = data?.runs ?? []
+  const lastRun = runs.length > 0 ? runs[runs.length - 1] : null
 
   return (
     <div className="space-y-4">
@@ -142,12 +130,17 @@ export default function AdminPriceMonitorPage() {
         <Card className="p-4">
           <div className="flex items-center gap-2 text-xs font-medium text-muted">
             <CheckCircle2 className="size-4" aria-hidden />
-            Última janela
+            Execuções OK (24h)
           </div>
-          <p className="mt-2 text-lg font-semibold text-ink">
-            {statusInfo?.productsChecked ?? 0} + {statusInfo?.messagesChecked ?? 0}
+          <p className="mt-2 text-lg font-semibold text-success">
+            {data?.summary.runsOk24h ?? 0}
+            <span className="text-sm font-normal text-muted"> / {data?.summary.runs24h ?? 0}</span>
           </p>
-          <p className="mt-1 text-xs text-muted">produtos + disparos verificados</p>
+          <p className="mt-1 text-xs text-muted">
+            {lastRun
+              ? `última: ${lastRun.productsChecked + lastRun.messagesChecked} itens · ${lastRun.anomalyCount} anomalia(s)`
+              : 'sem histórico ainda'}
+          </p>
         </Card>
       </div>
 
@@ -168,11 +161,12 @@ export default function AdminPriceMonitorPage() {
             <table className="min-w-full text-sm">
               <thead className="bg-canvas text-left text-xs uppercase tracking-wide text-muted">
                 <tr>
+                  <th className="px-4 py-3">Mensagem</th>
                   <th className="px-4 py-3">Oferta</th>
-                  <th className="px-4 py-3">Plataforma</th>
                   <th className="px-4 py-3">De → Por</th>
                   <th className="px-4 py-3">% do original</th>
                   <th className="px-4 py-3">Detectada</th>
+                  <th className="px-4 py-3">Flags</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3" />
                 </tr>
@@ -180,14 +174,13 @@ export default function AdminPriceMonitorPage() {
               <tbody>
                 {items.map((item) => (
                   <tr key={item.anomalyId} className="border-t border-line align-top">
-                    <td className="max-w-[26rem] px-4 py-3">
+                    <td className="max-w-[20rem] px-4 py-3 font-mono text-xs text-muted">{item.message}</td>
+                    <td className="max-w-[24rem] px-4 py-3">
                       <p className="font-medium text-ink">{item.title}</p>
                       <p className="mt-1 text-xs text-muted">
-                        {item.kind === 'product' ? 'Produto criado' : 'Disparo agendado'} ·{' '}
                         {item.occurrences > 1 ? `${item.occurrences} ocorrências` : '1 ocorrência'}
                       </p>
                     </td>
-                    <td className="px-4 py-3 text-muted">{marketplaceLabel(item.marketplace)}</td>
                     <td className="px-4 py-3">
                       <span className="text-muted line-through">{formatBRL(item.originalPrice)}</span>
                       <span className="mx-1 text-muted">→</span>
@@ -197,6 +190,9 @@ export default function AdminPriceMonitorPage() {
                     <td className="px-4 py-3 text-muted">
                       {formatDateTime(item.detectedAt)}
                       <span className="ml-1 text-xs">({ageLabel(item.detectedAt)})</span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge variant={item.kind === 'product' ? 'neutral' : 'warning'}>{item.kindLabel}</Badge>
                     </td>
                     <td className="px-4 py-3">
                       {item.status === 'RESOLVED' ? (
@@ -223,8 +219,9 @@ export default function AdminPriceMonitorPage() {
       </Card>
 
       <p className="text-xs text-muted">
-        Anomalia = preço atual abaixo de 15% do original. O vigia roda a cada{' '}
-        {statusInfo?.intervalMinutes ?? 15} min e grava apenas as ocorrências (nada é enviado).
+        FIFO: as mais antigas primeiro. Anomalia = preço atual abaixo de 15% do original. O vigia roda a cada{' '}
+        {statusInfo?.intervalMinutes ?? 15} min, grava as execuções (inclusive as OK) para gráficos e apenas registra —
+        nada é enviado.
       </p>
     </div>
   )
