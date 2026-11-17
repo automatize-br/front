@@ -33,7 +33,7 @@ const LIMIT_FIELDS: { key: keyof IPlanLimits; label: string }[] = [
   { key: 'dailyPerGroup', label: 'Envios por grupo/dia (anti-spam)' },
   { key: 'messagesPerHour', label: 'Envios por hora (anti-spam)' },
   { key: 'dailyUserTotal', label: 'Teto de envios/dia do usuário (0 = sem teto)' },
-  { key: 'minSendGapMinutes', label: 'Piso entre envios do grupo (min, mínimo 30)' },
+  { key: 'minSendGapMinutes', label: 'Piso entre envios do grupo (min, mínimo 10)' },
   { key: 'groupsPerSend', label: 'Grupos por envio (0 = todos os ativos)' },
 ]
 
