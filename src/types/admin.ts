@@ -257,3 +257,42 @@ export interface IEmailTemplate {
   /** Variáveis que o SISTEMA preenche sozinho no envio (nome, e-mail, link…). */
   autoVars?: string[]
 }
+
+// --- Serviços do pool de extração (admin) -----------------------------------
+// `url` é o DNS canônico do worker; o status em tempo real vem de instâncias.
+export interface IAdminExtractorService {
+  serviceId: string
+  name: string
+  url: string
+  keyEnv: string
+  enabled: boolean
+  notes: string
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface IAdminExtractorServiceInput {
+  url: string
+  name?: string
+  keyEnv?: string
+  enabled?: boolean
+  notes?: string
+}
+
+export interface IAdminExtractorInstance {
+  workerId: string | null
+  dns: string
+  host: string
+  desiredStatus: 'auto' | 'online' | 'draining' | 'offline'
+  observedStatus: 'unknown' | 'online' | 'offline' | 'draining'
+  capacity: number
+  use: number
+  reserved: number
+  reportedInflight: number
+  activeJobs: number
+  saturated: boolean
+  offersContractVersion: string
+  capabilities: string[]
+  lastHeartbeatAt: string | null
+  lastSeenAt: string | null
+}

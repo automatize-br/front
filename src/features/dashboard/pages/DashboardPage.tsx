@@ -1,98 +1,132 @@
+import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { BarChart3, MessageSquare, Radio, Users, Wifi } from 'lucide-react'
-import Card from '../../../components/ui/Card.tsx'
+import { Send, Smartphone, Users, Zap } from 'lucide-react'
+import Skeleton from '../../../components/ui/Skeleton.tsx'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
 import { authenticationApi } from '../../../services/authenticationApi.ts'
-import { planApi } from '../../../services/planApi.ts'
+import { autoOfferApi } from '../../../services/autoOfferApi.ts'
 import { metricsApi } from '../../../services/metricsApi.ts'
+import { scheduleApi } from '../../../services/messageApi.ts'
+import { planApi } from '../../../services/planApi.ts'
 import OnboardingChecklist from '../../onboarding/components/OnboardingChecklist.tsx'
-import { PLAN_LABELS } from '../../../types/plan.ts'
+import StatCard from '../components/StatCard.tsx'
+import SendsByPlatformCard from '../components/SendsByPlatformCard.tsx'
+import TodaySchedulesCard from '../components/TodaySchedulesCard.tsx'
+import { todaySchedules, usagePercent } from '../dashboardData.ts'
 
-// Placeholder da Fase 0 — prova o ciclo de auth completo (sessão + queries
-// autenticadas). O dashboard operacional real (KPIs/gráficos) vem na Fase 5.
 export default function DashboardPage() {
   const storedUser = useAuthenticationStore((state) => state.user)
 
-  const { data: me } = useQuery({
-    queryKey: ['me'],
-    queryFn: authenticationApi.me,
-  })
-  const { data: plan } = useQuery({
-    queryKey: ['plan-limits'],
-    queryFn: planApi.getLimits,
-  })
-  const { data: metrics } = useQuery({
+  const { data: me } = useQuery({ queryKey: ['me'], queryFn: authenticationApi.me })
+  const { data: metrics, isLoading: metricsLoading } = useQuery({
     queryKey: ['metrics-overview'],
     queryFn: metricsApi.getOverview,
   })
+  const { data: plan, isLoading: planLoading } = useQuery({
+    queryKey: ['plan-limits'],
+    queryFn: planApi.getLimits,
+  })
+  const { data: sendsTodayMetrics, isLoading: sendsTodayLoading } = useQuery({
+    queryKey: ['metrics-sends-today'],
+    queryFn: metricsApi.getSendsToday,
+  })
+  const { data: autoOffers, isLoading: autoOffersLoading } = useQuery({
+    queryKey: ['auto-offers'],
+    queryFn: autoOfferApi.list,
+  })
+  const { data: schedules, isLoading: schedulesLoading } = useQuery({
+    queryKey: ['schedules'],
+    queryFn: scheduleApi.list,
+  })
 
   const user = me ?? storedUser
+  const firstName = user?.name?.split(' ')[0] ?? '...'
 
-  const limitCards = plan
-    ? [
-        { label: 'Segmentos', value: plan.limits.segments },
-        { label: 'Conexões WhatsApp', value: plan.effectiveWhatsappConnections ?? plan.limits.whatsappConnections },
-        { label: 'Grupos de Envio', value: plan.limits.sendingGroups },
-        { label: 'Grupos de Monitoramento', value: plan.limits.monitoringGroups },
-        { label: 'Mensagens aprimoradas / dia', value: plan.limits.aiMessagesPerDay },
-      ]
-    : []
+  const connected = metrics?.whatsapp.connected ?? 0
+  const whatsappLimit = metrics?.whatsapp.limit ?? 0
+  const sendingActive = metrics?.groups.sendingActive ?? 0
+  const sendingLimit = metrics?.groups.sendingLimit ?? 0
+  const sendsToday = plan?.usage?.sendsToday ?? 0
+  const dailyUserTotal = plan?.usage?.dailyUserTotal ?? 0
+  const activeCount = autoOffers?.activeCount ?? 0
+  const maxActive = autoOffers?.maxActive ?? 0
+  const todayItems = useMemo(() => todaySchedules(schedules?.items ?? [], new Date()), [schedules])
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-ink">
-          Olá, {user?.name ?? '...'} 👋
-        </h1>
-        <p className="mt-1 text-sm text-muted">
-          Sua conta está ativa ({user?.email}). Boas descobertas na Vupia!
-        </p>
+        <h1 className="text-2xl font-bold text-ink">Olá, {firstName} 👋</h1>
+        <p className="mt-1 text-sm text-muted">Acompanhe seus envios e o uso do seu plano.</p>
       </div>
 
       <OnboardingChecklist />
 
-      {metrics && (
-        <div>
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">Visão geral</h2>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {[
-              { icon: Wifi, label: 'Números de WhatsApp', value: `${metrics.whatsapp.connected}/${metrics.whatsapp.limit}` },
-              { icon: Users, label: 'Grupos de envio', value: `${metrics.groups.sendingActive}/${metrics.groups.sendingLimit}` },
-              { icon: Radio, label: 'Monitorados', value: `${metrics.groups.monitoredActive}/${metrics.groups.monitoredLimit}` },
-              { icon: MessageSquare, label: 'Mensagens', value: String(metrics.messages.total) },
-            ].map((item) => (
-              <Card key={item.label} className="p-4">
-                <item.icon className="size-5 text-primary" aria-hidden />
-                <p className="mt-2 text-xl font-bold text-ink">{item.value}</p>
-                <p className="mt-0.5 text-xs font-medium text-muted">{item.label}</p>
-              </Card>
-            ))}
-          </div>
-        </div>
-      )}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {metricsLoading ? (
+          <>
+            <Skeleton className="h-[150px] rounded-2xl" />
+            <Skeleton className="h-[150px] rounded-2xl" />
+          </>
+        ) : (
+          <>
+            <StatCard
+              icon={Smartphone}
+              label="WhatsApps conectados"
+              value={`${connected} de ${whatsappLimit}`}
+              caption="Números conectados"
+              percent={usagePercent(connected, whatsappLimit)}
+              to="/whatsapp"
+            />
+            <StatCard
+              icon={Users}
+              label="Grupos de envio"
+              value={`${sendingActive} de ${sendingLimit}`}
+              caption="Grupos habilitados"
+              percent={usagePercent(sendingActive, sendingLimit)}
+              to="/sending-groups"
+            />
+          </>
+        )}
 
-      {plan && (
-        <div>
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">
-            Limites do {PLAN_LABELS[plan.level as keyof typeof PLAN_LABELS] ?? plan.level}
-          </h2>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {limitCards.map((card) => (
-              <Card key={card.label} className="p-4">
-                <p className="text-2xl font-bold text-primary">{card.value}</p>
-                <p className="mt-1 text-xs font-medium text-muted">{card.label}</p>
-              </Card>
-            ))}
-          </div>
-        </div>
-      )}
+        {planLoading ? (
+          <Skeleton className="h-[150px] rounded-2xl" />
+        ) : (
+          <StatCard
+            icon={Send}
+            label="Envios hoje"
+            value={dailyUserTotal > 0 ? `${sendsToday} de ${dailyUserTotal}` : `${sendsToday}`}
+            caption="Limite diário do plano"
+            percent={dailyUserTotal > 0 ? usagePercent(sendsToday, dailyUserTotal) : null}
+            to="/schedules"
+          />
+        )}
 
-      <Card className="flex flex-col items-center gap-3 p-10 text-center">
-        <BarChart3 className="size-8 text-muted" aria-hidden />
-        <p className="text-sm font-medium text-muted">
-          Relatórios detalhados (comissões, cliques e conversões) chegam nas próximas fases.
-        </p>
-      </Card>
+        {autoOffersLoading ? (
+          <Skeleton className="h-[150px] rounded-2xl" />
+        ) : (
+          <StatCard
+            icon={Zap}
+            label="Ofertas automáticas"
+            value={`${activeCount} de ${maxActive}`}
+            caption="Automações ativas"
+            percent={usagePercent(activeCount, maxActive)}
+            to="/offers/automatic"
+          />
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+        <div className="h-full min-w-0">
+          <SendsByPlatformCard
+            data={sendsTodayMetrics}
+            resetAt={plan?.usage?.resetAt ?? null}
+            loading={sendsTodayLoading}
+          />
+        </div>
+        <div className="h-full min-w-0">
+          <TodaySchedulesCard items={todayItems} loading={schedulesLoading} />
+        </div>
+      </div>
     </div>
   )
 }

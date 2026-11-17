@@ -5,12 +5,14 @@ import {
   BarChart3,
   BookmarkCheck,
   CalendarClock,
+  Download,
   FileText,
   Gift,
   Globe,
   GraduationCap,
   LayoutDashboard,
   Link2,
+  ListChecks,
   Menu,
   MessageCircle,
   PackageSearch,
@@ -24,6 +26,7 @@ import {
   Sun,
   TicketPercent,
   Users,
+  UsersRound,
   X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -79,6 +82,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     label: 'Envios',
     items: [
       { label: 'Envio manual', icon: Send, to: '/messages' },
+      { label: 'Enquetes', icon: ListChecks, to: '/polls' },
       { label: 'Próximos envios', icon: CalendarClock, to: '/schedules' },
     ],
   },
@@ -87,12 +91,16 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     items: [
       { label: 'Converter links', icon: Link2, to: '/link-conversion' },
       { label: 'Encurtar links', icon: Scissors, to: '/shortlinks' },
+      { label: 'Baixar vídeos', icon: Download, to: '/video-download' },
       { label: 'Templates', icon: FileText, to: '/settings/templates' },
     ],
   },
   {
     label: 'Resultados',
-    items: [{ label: 'Métricas', icon: BarChart3, to: '/metrics', comingSoon: true }],
+    items: [
+      { label: 'Métricas', icon: BarChart3, to: '/metrics' },
+      { label: 'Análise de membros', icon: UsersRound, to: '/member-analysis' },
+    ],
   },
 ]
 

@@ -188,15 +188,51 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
   {
     marketplace: 'amazon',
     name: 'Amazon',
-    description: 'Configure seu ID de Afiliado Amazon para gerar links afiliados.',
+    description: 'Gere links com seu ID de Afiliado e, com a Creators API, busque ofertas oficiais aqui dentro.',
     linkExtract: true,
+    // Creators API: mesmo fluxo da Shopee — credenciais no card + "Testar API"
+    // (busca real). Sem elas, os links continuam sendo gerados pela Tag e a
+    // coleta de ofertas cai no navegador.
+    apiVerify: true,
     icon: ShoppingCart,
     iconClass: 'bg-info text-primary',
-    info: 'Nota: Apenas o ID de Afiliado (Tag) é obrigatório. As credenciais da Creators API habilitam a BUSCA de produtos aqui dentro.',
+    info:
+      'A Creators API (sucessora da PA-API 5) é OPCIONAL: habilita a busca de ofertas pela API oficial. ' +
+      'Ela exige conta de associado com 10 vendas qualificadas nos últimos 30 dias — o acesso é suspenso ' +
+      'após 30 dias corridos sem vendas e volta cerca de 2 dias após o envio de uma nova venda.',
     fields: [
-      { name: 'tag', label: 'Id de Afiliado Amazon', placeholder: 'Ex: automatize-20', tip: 'Sua Tag do Amazon Associados.' },
-      { name: 'accessKey', label: 'Credential ID (Creators API)', placeholder: 'Em breve', secret: true, optional: true, comingSoon: true, section: 'Credenciais da API' },
-      { name: 'secretKey', label: 'Credential Secret (Creators API)', placeholder: 'Em breve', secret: true, optional: true, comingSoon: true },
+      {
+        name: 'tag',
+        label: 'Id de Afiliado Amazon',
+        placeholder: 'Ex: automatize-20',
+        helper: 'Sua Tag do Amazon Associados. É ela que identifica seus links (obrigatória).',
+        tip: 'Use a Tag da MESMA conta Amazon em que você criou as credenciais da API.',
+      },
+      {
+        name: 'accessKey',
+        label: 'Credential ID (Creators API)',
+        placeholder: 'Cole o Credential ID gerado no Creators API',
+        optional: true,
+        helper:
+          'Habilita a BUSCA pela API oficial. Gere em Associates Central → Ferramentas → Creators API → Create Credential.',
+        helpLink: {
+          label: 'Documentação da Creators API',
+          href: 'https://affiliate-program.amazon.com/creatorsapi/docs',
+        },
+        tip:
+          'Use "Testar API" para validar antes de salvar. Se a conta ainda não tiver 10 vendas em 30 dias, ' +
+          'a API responde "não elegível" — nesse caso a coleta por navegador continua funcionando.',
+        section: 'Credenciais da API (busca)',
+      },
+      {
+        name: 'secretKey',
+        label: 'Credential Secret (Creators API)',
+        placeholder: 'Cole o Secret exibido na criação da credencial',
+        secret: true,
+        optional: true,
+        helper: 'O Secret aparece UMA única vez, na criação da credencial. Guarde-o com segurança.',
+        tip: 'Não é a senha da sua conta Amazon. Se perder, crie uma nova credencial no Creators API.',
+      },
     ],
   },
   {
@@ -251,10 +287,16 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
   {
     marketplace: 'tiktokshop',
     name: 'TikTok Shop',
-    description: 'Gere links de afiliado do TikTok Shop com o seu ID de afiliado.',
+    description: 'Gere links de afiliado do TikTok Shop com o seu ID de afiliado. Com a Affiliate Creator API, busque produtos no app.',
     icon: Music2,
     iconClass: 'bg-ink/10 text-ink',
-    fields: [{ name: 'affId', label: 'ID de afiliado (aff_id)', placeholder: 'Insira o seu aff_id', tip: 'Identificador de afiliado do TikTok Shop.' }],
+    fields: [
+      { name: 'affId', label: 'ID de afiliado (aff_id)', placeholder: 'Insira o seu aff_id', tip: 'Identificador de afiliado do TikTok Shop.' },
+      { name: 'appKey', label: 'App Key (Partner Center)', placeholder: 'Ex: 123456', optional: true, section: 'API de afiliados (busca)', tip: 'App Key do seu app no TikTok Partner Center. Ver docs/INTEGRACAO_TIKTOKSHOP.md na API.' },
+      { name: 'appSecret', label: 'App Secret', placeholder: 'Cole o App Secret', secret: true, optional: true, tip: 'Nunca compartilhado; fica criptografado.' },
+      { name: 'accessToken', label: 'Access Token (criador)', placeholder: 'Cole o token OAuth', secret: true, optional: true, tip: 'Token da autorização do criador. Expira — o refresh é automático com o refresh token.' },
+      { name: 'refreshToken', label: 'Refresh Token', placeholder: 'Cole o refresh token', secret: true, optional: true, tip: 'Usado para renovar o access token sem você fazer nada.' },
+    ],
   },
   {
     marketplace: 'shein',
@@ -315,9 +357,11 @@ function PlatformLogo({ config }: { config: PlatformConfig }) {
   const Icon = config.icon
   const logo = PLATFORM_LOGOS[config.marketplace]
   return (
-    <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-surface">
+    <span
+      className={`grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface ${logo ? '' : 'border border-line'}`}
+    >
       {logo ? (
-        <img src={logo} alt="" aria-hidden className="size-12 object-contain p-2" />
+        <img src={logo} alt="" aria-hidden className="size-full object-cover" />
       ) : (
         <span className={`grid size-12 place-items-center ${config.iconClass}`}>
           <Icon className="size-5" aria-hidden />

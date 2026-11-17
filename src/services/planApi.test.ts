@@ -4,7 +4,7 @@ import { planApi } from './planApi.ts'
 import apiClient from './apiClient.ts'
 
 vi.mock('./apiClient.ts', () => ({
-  default: { get: vi.fn(), put: vi.fn(), post: vi.fn() },
+  default: { get: vi.fn(), put: vi.fn(), post: vi.fn(), delete: vi.fn() },
 }))
 
 const mocked = vi.mocked(apiClient)
@@ -41,5 +41,12 @@ describe('planApi', () => {
     const result = await planApi.setPlanSubscription('p1')
     expect(mocked.post).toHaveBeenCalledWith('/plans/p1/subscription')
     expect(result.isSubscription).toBe(true)
+  })
+
+  it('deletePlan chama DELETE /plans/:planId', async () => {
+    mocked.delete.mockResolvedValue(ok({ deleted: true }))
+    const result = await planApi.deletePlan('p1')
+    expect(mocked.delete).toHaveBeenCalledWith('/plans/p1')
+    expect(result.deleted).toBe(true)
   })
 })

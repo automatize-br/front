@@ -43,6 +43,13 @@ export const planApi = {
     return response.data.data
   },
 
+  // ADMIN: exclui o plano (soft delete — o registro sai das listagens e o
+  // histórico de assinaturas é preservado).
+  async deletePlan(planId: string): Promise<{ deleted: boolean }> {
+    const response = await apiClient.delete<ApiSuccess<{ deleted: boolean }>>(`/plans/${encodeURIComponent(planId)}`)
+    return response.data.data
+  },
+
   // ADMIN: marca o plano como ASSINATURA da plataforma (desativa os demais).
   async setPlanSubscription(planId: string): Promise<IPlan> {
     const response = await apiClient.post<ApiSuccess<IPlan>>(`/plans/${encodeURIComponent(planId)}/subscription`)
