@@ -188,15 +188,51 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
   {
     marketplace: 'amazon',
     name: 'Amazon',
-    description: 'Configure seu ID de Afiliado Amazon para gerar links afiliados.',
+    description: 'Gere links com seu ID de Afiliado e, com a Creators API, busque ofertas oficiais aqui dentro.',
     linkExtract: true,
+    // Creators API: mesmo fluxo da Shopee — credenciais no card + "Testar API"
+    // (busca real). Sem elas, os links continuam sendo gerados pela Tag e a
+    // coleta de ofertas cai no navegador.
+    apiVerify: true,
     icon: ShoppingCart,
     iconClass: 'bg-info text-primary',
-    info: 'Nota: Apenas o ID de Afiliado (Tag) é obrigatório. As credenciais da Creators API habilitam a BUSCA de produtos aqui dentro.',
+    info:
+      'A Creators API (sucessora da PA-API 5) é OPCIONAL: habilita a busca de ofertas pela API oficial. ' +
+      'Ela exige conta de associado com 10 vendas qualificadas nos últimos 30 dias — o acesso é suspenso ' +
+      'após 30 dias corridos sem vendas e volta cerca de 2 dias após o envio de uma nova venda.',
     fields: [
-      { name: 'tag', label: 'Id de Afiliado Amazon', placeholder: 'Ex: automatize-20', tip: 'Sua Tag do Amazon Associados.' },
-      { name: 'accessKey', label: 'Credential ID (Creators API)', placeholder: 'Em breve', secret: true, optional: true, comingSoon: true, section: 'Credenciais da API' },
-      { name: 'secretKey', label: 'Credential Secret (Creators API)', placeholder: 'Em breve', secret: true, optional: true, comingSoon: true },
+      {
+        name: 'tag',
+        label: 'Id de Afiliado Amazon',
+        placeholder: 'Ex: automatize-20',
+        helper: 'Sua Tag do Amazon Associados. É ela que identifica seus links (obrigatória).',
+        tip: 'Use a Tag da MESMA conta Amazon em que você criou as credenciais da API.',
+      },
+      {
+        name: 'accessKey',
+        label: 'Credential ID (Creators API)',
+        placeholder: 'Cole o Credential ID gerado no Creators API',
+        optional: true,
+        helper:
+          'Habilita a BUSCA pela API oficial. Gere em Associates Central → Ferramentas → Creators API → Create Credential.',
+        helpLink: {
+          label: 'Documentação da Creators API',
+          href: 'https://affiliate-program.amazon.com/creatorsapi/docs',
+        },
+        tip:
+          'Use "Testar API" para validar antes de salvar. Se a conta ainda não tiver 10 vendas em 30 dias, ' +
+          'a API responde "não elegível" — nesse caso a coleta por navegador continua funcionando.',
+        section: 'Credenciais da API (busca)',
+      },
+      {
+        name: 'secretKey',
+        label: 'Credential Secret (Creators API)',
+        placeholder: 'Cole o Secret exibido na criação da credencial',
+        secret: true,
+        optional: true,
+        helper: 'O Secret aparece UMA única vez, na criação da credencial. Guarde-o com segurança.',
+        tip: 'Não é a senha da sua conta Amazon. Se perder, crie uma nova credencial no Creators API.',
+      },
     ],
   },
   {
