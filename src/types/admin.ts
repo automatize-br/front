@@ -301,17 +301,31 @@ export interface IAdminExtractorInstance {
 export interface IPriceMonitorAnomaly {
   anomalyId: string
   kind: 'product' | 'scheduled-message' | string
+  /** Flag para validação: "Produto Criado" | "Disparo Agendado". */
+  kindLabel: string
   refId: string
   marketplace: string | null
+  marketplaceLabel: string
   title: string
   currentPrice: number
   originalPrice: number
   ratio: number
   userId: string | null
+  userEmail: string | null
+  /** Ex.: "Mercado Livre: Produto Criado, Usuario: ana@exemplo.com". */
+  message: string
   status: 'OPEN' | 'RESOLVED' | string
   occurrences: number
   detectedAt: string
   resolvedAt: string | null
+}
+
+export interface IPriceMonitorRun {
+  runAt: string
+  productsChecked: number
+  messagesChecked: number
+  anomalyCount: number
+  ok: boolean
 }
 
 export interface IPriceMonitorOverview {
@@ -330,6 +344,10 @@ export interface IPriceMonitorOverview {
     resolved: number
     last24h: number
     last7d: number
+    runs24h: number
+    runsOk24h: number
   }
+  /** Histórico das últimas execuções (FIFO: mais antiga → mais recente). */
+  runs: IPriceMonitorRun[]
   items: IPriceMonitorAnomaly[]
 }
