@@ -121,7 +121,9 @@ function byEmail(email: string): string {
 
 export const adminApi = {
   // Monitor de preços (vigia) — admin-only. Status + anomalias detectadas.
-  async getPriceMonitor(params: { status?: string; limit?: number } = {}): Promise<IPriceMonitorOverview> {
+  async getPriceMonitor(
+    params: { status?: string; limit?: number; search?: string; sort?: string; dir?: 'asc' | 'desc' } = {},
+  ): Promise<IPriceMonitorOverview> {
     const response = await apiClient.get<ApiSuccess<IPriceMonitorOverview>>('/admin/price-monitor', { params })
     return response.data.data
   },

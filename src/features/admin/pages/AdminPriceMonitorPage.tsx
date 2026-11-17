@@ -1,18 +1,18 @@
-import { useState } from 'react'
+import { useDeferredValue, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, CheckCircle2, Clock, RefreshCw, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, Clock, RefreshCw, Search, ShieldAlert } from 'lucide-react'
 import Card from '../../../components/ui/Card.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Badge from '../../../components/ui/Badge.tsx'
+import InputField from '../../../components/ui/Input.tsx'
 import { adminApi } from '../../../services/adminApi.ts'
 import { formatBRL, formatPercent } from '../../../utils/format.ts'
 
 // ============================================================================
 // Admin → Monitor de preços.
-// FIFO (mais antigas primeiro). Cada linha mostra a mensagem no formato
-// "Plataforma: Tipo, Usuario: email" e uma coluna de FLAGS para validação
-// ("Produto Criado" / "Disparo Agendado"). As execuções (inclusive as OK) são
-// gravadas no histórico para gráficos futuros.
+// FIFO por padrão (mais antigas primeiro), ordenável por qualquer coluna e com
+// busca livre (oferta, plataforma e usuário/e-mail). Cada linha mostra a
+// mensagem "Plataforma: Tipo, Usuario: email" + flag do tipo para validação.
 // ============================================================================
 
 const STATUS_FILTER = [
@@ -20,6 +20,18 @@ const STATUS_FILTER = [
   { value: 'OPEN', label: 'Abertas' },
   { value: 'RESOLVED', label: 'Resolvidas' },
 ]
+
+type SortKey = 'message' | 'title' | 'originalPrice' | 'ratio' | 'detectedAt' | 'kind' | 'status'
+
+const SORT_MAP: Record<SortKey, string> = {
+  message: 'kind',
+  title: 'title',
+  originalPrice: 'originalPrice',
+  ratio: 'ratio',
+  detectedAt: 'detectedAt',
+  kind: 'kind',
+  status: 'status',
+}
 
 function formatDateTime(iso: string | null): string {
   if (!iso) return '—'
@@ -40,15 +52,69 @@ function ageLabel(iso: string): string {
   return `${Math.round(hours / 24)} d`
 }
 
+function SortHeader({
+  label,
+  column,
+  sort,
+  dir,
+  onToggle,
+  className = '',
+}: {
+  label: string
+  column: SortKey
+  sort: SortKey
+  dir: 'asc' | 'desc'
+  onToggle: (column: SortKey) => void
+  className?: string
+}) {
+  const active = sort === column
+  const Icon = active ? (dir === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown
+  return (
+    <th className={`px-4 py-3 ${className}`}>
+      <button
+        type="button"
+        onClick={() => onToggle(column)}
+        className={`inline-flex items-center gap-1 uppercase tracking-wide transition-colors ${
+          active ? 'text-primary' : 'text-muted hover:text-ink'
+        }`}
+        title={`Ordenar por ${label.toLowerCase()}`}
+      >
+        {label}
+        <Icon className="size-3.5" aria-hidden />
+      </button>
+    </th>
+  )
+}
+
 export default function AdminPriceMonitorPage() {
   const [status, setStatus] = useState('')
+  const [search, setSearch] = useState('')
+  const deferredSearch = useDeferredValue(search)
+  const [sort, setSort] = useState<SortKey>('detectedAt')
+  const [dir, setDir] = useState<'asc' | 'desc'>('asc')
   const queryClient = useQueryClient()
 
   const overview = useQuery({
-    queryKey: ['admin', 'price-monitor', status],
-    queryFn: () => adminApi.getPriceMonitor({ ...(status ? { status } : {}), limit: 200 }),
+    queryKey: ['admin', 'price-monitor', status, deferredSearch, sort, dir],
+    queryFn: () =>
+      adminApi.getPriceMonitor({
+        ...(status ? { status } : {}),
+        ...(deferredSearch.trim() ? { search: deferredSearch.trim() } : {}),
+        sort: SORT_MAP[sort],
+        dir,
+        limit: 200,
+      }),
     refetchInterval: 60_000,
   })
+
+  function toggleSort(key: SortKey): void {
+    if (sort === key) {
+      setDir((current) => (current === 'asc' ? 'desc' : 'asc'))
+      return
+    }
+    setSort(key)
+    setDir(key === 'detectedAt' ? 'asc' : 'desc')
+  }
 
   const resolve = useMutation({
     mutationFn: ({ anomalyId, resolved }: { anomalyId: string; resolved: boolean }) =>
@@ -76,7 +142,18 @@ export default function AdminPriceMonitorPage() {
             Ofertas novas com preço implausível (ex.: parcela virando preço). Só leitura — não altera nem envia nada.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="w-full sm:w-72">
+            <InputField
+              label=""
+              type="search"
+              placeholder="Buscar por usuário, oferta ou plataforma"
+              icon={<Search className="size-4" aria-hidden />}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              aria-label="Buscar anomalias"
+            />
+          </div>
           <select
             aria-label="Filtrar por status"
             className="rounded-lg border border-line bg-surface px-3 py-2 text-sm"
@@ -161,13 +238,13 @@ export default function AdminPriceMonitorPage() {
             <table className="min-w-full text-sm">
               <thead className="bg-canvas text-left text-xs uppercase tracking-wide text-muted">
                 <tr>
-                  <th className="px-4 py-3">Mensagem</th>
-                  <th className="px-4 py-3">Oferta</th>
-                  <th className="px-4 py-3">De → Por</th>
-                  <th className="px-4 py-3">% do original</th>
-                  <th className="px-4 py-3">Detectada</th>
-                  <th className="px-4 py-3">Flags</th>
-                  <th className="px-4 py-3">Status</th>
+                  <SortHeader label="Mensagem" column="message" sort={sort} dir={dir} onToggle={toggleSort} />
+                  <SortHeader label="Oferta" column="title" sort={sort} dir={dir} onToggle={toggleSort} />
+                  <SortHeader label="De → Por" column="originalPrice" sort={sort} dir={dir} onToggle={toggleSort} />
+                  <SortHeader label="% do original" column="ratio" sort={sort} dir={dir} onToggle={toggleSort} />
+                  <SortHeader label="Detectada" column="detectedAt" sort={sort} dir={dir} onToggle={toggleSort} />
+                  <SortHeader label="Flags" column="kind" sort={sort} dir={dir} onToggle={toggleSort} />
+                  <SortHeader label="Status" column="status" sort={sort} dir={dir} onToggle={toggleSort} />
                   <th className="px-4 py-3" />
                 </tr>
               </thead>
