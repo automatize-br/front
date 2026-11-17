@@ -296,3 +296,40 @@ export interface IAdminExtractorInstance {
   lastHeartbeatAt: string | null
   lastSeenAt: string | null
 }
+
+// --- Monitor de preços (vigia de preço implausível) ---------------------------
+export interface IPriceMonitorAnomaly {
+  anomalyId: string
+  kind: 'product' | 'scheduled-message' | string
+  refId: string
+  marketplace: string | null
+  title: string
+  currentPrice: number
+  originalPrice: number
+  ratio: number
+  userId: string | null
+  status: 'OPEN' | 'RESOLVED' | string
+  occurrences: number
+  detectedAt: string
+  resolvedAt: string | null
+}
+
+export interface IPriceMonitorOverview {
+  status: {
+    lastRunAt: string | null
+    windowStart: string | null
+    windowEnd: string | null
+    productsChecked: number
+    messagesChecked: number
+    anomaliesFound: number
+    intervalMinutes: number
+    enabled: boolean
+  }
+  summary: {
+    open: number
+    resolved: number
+    last24h: number
+    last7d: number
+  }
+  items: IPriceMonitorAnomaly[]
+}

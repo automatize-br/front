@@ -22,6 +22,8 @@ import type {
   IEmailTemplate,
   IDecodoUsage,
   IScrapeProxyUsage,
+  IPriceMonitorOverview,
+  IPriceMonitorAnomaly,
 } from '../types/admin.ts'
 import type { IPlatformCatalogEntry, Marketplace } from '../types/marketplace.ts'
 import type { IAdminStoreProduct, IAdminStoreProductInput, IAdminStoreProductPatch } from '../types/adminProducts.ts'
@@ -118,6 +120,20 @@ function byEmail(email: string): string {
 }
 
 export const adminApi = {
+  // Monitor de preços (vigia) — admin-only. Status + anomalias detectadas.
+  async getPriceMonitor(params: { status?: string; limit?: number } = {}): Promise<IPriceMonitorOverview> {
+    const response = await apiClient.get<ApiSuccess<IPriceMonitorOverview>>('/admin/price-monitor', { params })
+    return response.data.data
+  },
+
+  async resolvePriceAnomaly(anomalyId: string, resolved = true): Promise<IPriceMonitorAnomaly> {
+    const response = await apiClient.patch<ApiSuccess<IPriceMonitorAnomaly>>(
+      `/admin/price-monitor/${encodeURIComponent(anomalyId)}`,
+      { resolved },
+    )
+    return response.data.data
+  },
+
   // Monitoramento de envios (ledger global) — admin-only.
   async getSendMonitor(params: {
     date?: string
