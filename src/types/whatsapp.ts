@@ -1,5 +1,7 @@
 // Espelha API/src/types/whatsapp.ts e API/src/types/group.ts
 
+import type { Marketplace } from './marketplace.ts'
+
 export type WhatsappAccountStatus = 'CONNECTED' | 'CONNECTING' | 'DISCONNECTED' | 'ERROR' | 'EXPIRED'
 
 export interface WhatsAppCapabilities {
@@ -25,6 +27,28 @@ export interface IWhatsappAccountView {
 
 export type GroupStatus = 'ACTIVE' | 'INACTIVE' | 'ERROR'
 
+export interface IGroupMonitoringConfig {
+  marketplaces: Marketplace[]
+  requiredKeywords: string[]
+  blockedKeywords: string[]
+  repeatWindowHours: number
+  templateId: string | null
+  includeCoupon: boolean
+  autoOfferId: string | null
+  autoOfferName: string | null
+  lastCapturedAt: string | null
+}
+
+export interface IGroupMonitoringConfigInput {
+  marketplaces: Marketplace[]
+  requiredKeywords: string[]
+  blockedKeywords: string[]
+  repeatWindowHours: number
+  templateId: string | null
+  includeCoupon: boolean
+  autoOfferId: string | null
+}
+
 export interface IGroupView {
   groupId: string
   name: string
@@ -36,6 +60,7 @@ export interface IGroupView {
   whatsappAccountId: string
   accountName: string
   monitoringEnabled: boolean
+  monitoringConfig: IGroupMonitoringConfig | null
 }
 
 export interface IGroupStats {

@@ -79,6 +79,7 @@ const group: IGroupView = {
   whatsappAccountId: 'account-1',
   accountName: 'Conta 1',
   monitoringEnabled: true,
+  monitoringConfig: null,
 }
 
 async function flush(): Promise<void> {
