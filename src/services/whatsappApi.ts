@@ -8,6 +8,7 @@ import type {
   IGroupView,
   IWhatsappAccountView,
 } from '../types/whatsapp.ts'
+import type { IMonitorCapturePage, IMonitorCaptureQuery } from '../types/monitorCapture.ts'
 
 export const whatsappApi = {
   async listAccounts(): Promise<IWhatsappAccountView[]> {
@@ -83,6 +84,13 @@ export const groupApi = {
 
   async saveMonitoringConfig(groupId: string, input: IGroupMonitoringConfigInput): Promise<IGroupView> {
     const response = await apiClient.put<ApiSuccess<IGroupView>>(`/monitoring-groups/${groupId}/config`, input)
+    return response.data.data
+  },
+
+  async listCaptures(query: IMonitorCaptureQuery): Promise<IMonitorCapturePage> {
+    const response = await apiClient.get<ApiSuccess<IMonitorCapturePage>>('/monitoring-groups/captures', {
+      params: { ...query },
+    })
     return response.data.data
   },
 }
