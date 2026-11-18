@@ -41,6 +41,7 @@ import Tooltip from '../../../components/ui/Tooltip.tsx'
 import NetworkCard from '../components/NetworkCard.tsx'
 import PlatformHelpModal from '../components/PlatformHelpModal.tsx'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
+import { planApi } from '../../../services/planApi.ts'
 import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
@@ -424,9 +425,18 @@ interface PlatformCardProps {
   capability: MarketplaceCapability | undefined
   loadingCapabilities?: boolean
   adminControls?: PlatformAdminControls
+  /** Plataforma fora do plano do usuário (credenciais/busca/disparo bloqueados). */
+  planBlocked?: boolean
 }
 
-function PlatformCard({ config, account, capability, loadingCapabilities = false, adminControls }: PlatformCardProps) {
+function PlatformCard({
+  config,
+  account,
+  capability,
+  loadingCapabilities = false,
+  adminControls,
+  planBlocked = false,
+}: PlatformCardProps) {
   const queryClient = useQueryClient()
   const baseId = useId()
   const [open, setOpen] = useState(false)
@@ -602,7 +612,15 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
           : { label: 'Desconectada', variant: 'neutral' as const }
   const hasMenuItems = Boolean(capability || account || adminControls)
   const hasVisibleFields = config.fields.some((field) => !field.hidden)
-  const action = soon ? (
+  const action = planBlocked ? (
+    <a
+      href="/planos"
+      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong px-3.5 text-[13px] font-medium text-primary hover:bg-hover"
+      title="Plataforma não incluída no seu plano"
+    >
+      Ver planos
+    </a>
+  ) : soon ? (
     <Button
       variant="outline"
       className="h-9 px-3.5 text-[13px]"
@@ -645,8 +663,18 @@ function PlatformCard({ config, account, capability, loadingCapabilities = false
                 Oculta
               </Badge>
             ) : null}
+            {planBlocked ? (
+              <Badge variant="warning" className="shrink-0" title="Não incluída no seu plano atual">
+                Plano atual
+              </Badge>
+            ) : null}
           </div>
           <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted">{config.description}</p>
+          {planBlocked ? (
+            <p className="mt-1 text-[12px] font-medium text-warning">
+              Não incluída no seu plano — conecte disponível nos planos superiores.
+            </p>
+          ) : null}
         </div>
 
         {hasMenuItems ? (
@@ -1069,6 +1097,14 @@ export default function PlatformsPage() {
   const user = useAuthenticationStore((state) => state.user)
   const isAdmin = user?.level === 'admin'
   const queryClient = useQueryClient()
+  // Plataformas incluídas no plano (vazio/ausente = todas) — bloqueio é só de
+  // AÇÃO (credenciais/busca/disparo); a plataforma continua visível.
+  const { data: planLimits } = useQuery({ queryKey: ['plan-limits'], queryFn: planApi.getLimits })
+  const allowedFromPlan = useMemo(() => {
+    const list = planLimits?.marketplaces
+    return Array.isArray(list) && list.length > 0 ? new Set(list) : null
+  }, [planLimits])
+  const planBlocked = (marketplace: string) => allowedFromPlan !== null && !allowedFromPlan.has(marketplace)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<'all' | 'connected' | 'disconnected'>('all')
 
@@ -1334,6 +1370,7 @@ export default function PlatformsPage() {
                 account={accountByMarketplace.get(config.marketplace)}
                 capability={capabilityByMarketplace.get(config.marketplace)}
                 loadingCapabilities={loadingCapabilities}
+                planBlocked={planBlocked(config.marketplace)}
                 {...(controls ? { adminControls: controls } : {})}
               />
             )

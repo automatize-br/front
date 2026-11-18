@@ -87,6 +87,12 @@ export default function AutoOffersPage() {
   const { data: accounts } = useQuery({ queryKey: ['whatsapp-accounts'], queryFn: whatsappApi.listAccounts })
   const { data: templates } = useQuery({ queryKey: ['templates'], queryFn: templateApi.getAll })
   const { data: planLimits } = useQuery({ queryKey: ['plan-limits'], queryFn: planApi.getLimits })
+  // Plataformas incluídas no PLANO (vazio/ausente = todas as ativas).
+  const allowedMarketplaces = useMemo(() => {
+    const all = capabilities?.marketplaces ?? []
+    const list = planLimits?.marketplaces
+    return Array.isArray(list) && list.length > 0 ? all.filter((marketplace) => list.includes(marketplace)) : all
+  }, [capabilities, planLimits])
 
   const connected = (accounts ?? []).filter((account) => account.status === 'CONNECTED')
   const effectiveAccount = accountId || connected[0]?.whatsappAccountId || ''
@@ -336,7 +342,7 @@ export default function AutoOffersPage() {
               <StepOffers
                 name={name}
                 onName={setName}
-                marketplaces={capabilities?.marketplaces ?? []}
+                marketplaces={allowedMarketplaces}
                 selectedMarketplaces={marketplaces}
                 onToggleMarketplace={(value) => {
                   setMarketplaces(toggleInList(marketplaces, value))
