@@ -15,14 +15,41 @@ import Toggle from '../../../components/ui/Toggle.tsx'
 import Table, { tableCellClass, tableHeadClass, tableRowClass } from '../../../components/ui/Table.tsx'
 import { planApi } from '../../../services/planApi.ts'
 import { checkoutLinkApi, type ICheckoutLink } from '../../../services/checkoutLinkApi.ts'
+import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { formatBRL } from '../../../utils/format.ts'
 import { KNOWN_LEVELS, planLabel } from '../../../types/plan.ts'
+
+const MARKETPLACE_LABELS: Record<string, string> = {
+  shopee: 'Shopee',
+  amazon: 'Amazon',
+  mercadolivre: 'Mercado Livre',
+  magalu: 'Magalu',
+  netshoes: 'Netshoes',
+  aliexpress: 'AliExpress',
+  tiktokshop: 'TikTok Shop',
+  shein: 'Shein',
+  temu: 'Temu',
+  casasbahia: 'Casas Bahia',
+  pontofrio: 'Ponto Frio',
+  americanas: 'Americanas',
+  kabum: 'KaBuM!',
+  centauro: 'Centauro',
+  renner: 'Renner',
+  riachuelo: 'Riachuelo',
+  dafiti: 'Dafiti',
+  zattini: 'Zattini',
+  boticario: 'O Boticário',
+}
+
+function marketplaceLabel(value: string): string {
+  return MARKETPLACE_LABELS[value] ?? value
+}
 import type { IPlan, IPlanCreatePayload, IPlanLimits, IPlanUpdatePayload } from '../../../types/plan.ts'
 import type { UserLevel } from '../../../types/user.ts'
 
 // Recursos (limites) que o PLANO concede ao usuário.
-const LIMIT_FIELDS: { key: keyof IPlanLimits; label: string }[] = [
+const LIMIT_FIELDS: { key: Exclude<keyof IPlanLimits, "marketplaces">; label: string }[] = [
   { key: 'segments', label: 'Segmentos' },
   { key: 'whatsappConnections', label: 'Conexões WhatsApp' },
   { key: 'telegramConnections', label: 'Conexões Telegram' },
@@ -46,11 +73,13 @@ interface EditForm {
   interval: 'month' | 'year'
   checkoutUrl: string
   highlight: boolean
-  limits: Record<keyof IPlanLimits, string>
+  limits: Record<Exclude<keyof IPlanLimits, 'marketplaces'>, string>
+  /** Plataformas incluídas (vazio = todas as ativas do catálogo). */
+  marketplaces: string[]
   featuresText: string
 }
 
-const EMPTY_LIMITS: Record<keyof IPlanLimits, string> = {
+const EMPTY_LIMITS: Record<Exclude<keyof IPlanLimits, "marketplaces">, string> = {
   segments: '0',
   whatsappConnections: '0',
   telegramConnections: '0',
@@ -75,6 +104,7 @@ const EMPTY_FORM: EditForm = {
   checkoutUrl: '',
   highlight: false,
   limits: { ...EMPTY_LIMITS },
+  marketplaces: [],
   featuresText: '',
 }
 
@@ -97,6 +127,17 @@ export default function AdminPlansPage() {
     queryKey: ['admin', 'checkout-links'],
     queryFn: checkoutLinkApi.list,
   })
+
+  // Catálogo de plataformas para a multi-seleção "Plataformas incluídas".
+  const { data: platformCatalog } = useQuery({
+    queryKey: ['admin', 'platforms'],
+    queryFn: adminApi.platformCatalog,
+  })
+  const platformOptions = (platformCatalog ?? []).map((entry) => ({
+    value: entry.marketplace,
+    label: marketplaceLabel(entry.marketplace),
+    active: entry.active,
+  }))
 
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: ['admin', 'plans'] })
@@ -257,6 +298,7 @@ export default function AdminPlansPage() {
         minSendGapMinutes: String(plan.limits.minSendGapMinutes ?? 30),
         groupsPerSend: String(plan.limits.groupsPerSend ?? 0),
       },
+      marketplaces: [...(plan.limits.marketplaces ?? [])],
       featuresText: plan.features.join('\n'),
     })
   }
@@ -269,9 +311,12 @@ export default function AdminPlansPage() {
     }
     if (!creating && !editing) return
     const price = Number(form.priceReais.replace(',', '.'))
-    const limits = Object.fromEntries(
-      LIMIT_FIELDS.map(({ key }) => [key, Math.max(0, Math.round(Number(form.limits[key]) || 0))]),
-    ) as unknown as IPlanLimits
+    const limits = {
+      ...Object.fromEntries(
+        LIMIT_FIELDS.map(({ key }) => [key, Math.max(0, Math.round(Number(form.limits[key]) || 0))]),
+      ),
+      marketplaces: form.marketplaces,
+    } as unknown as IPlanLimits
     const features = form.featuresText
       .split('\n')
       .map((line) => line.trim())
@@ -558,6 +603,61 @@ export default function AdminPlansPage() {
                   onChange={(event) => setForm({ ...form, limits: { ...form.limits, [key]: event.target.value } })}
                 />
               ))}
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-ink">Plataformas incluídas</p>
+              <div className="flex gap-3 text-xs">
+                <button
+                  type="button"
+                  className="font-medium text-primary"
+                  onClick={() => setForm({ ...form, marketplaces: platformOptions.map((option) => option.value) })}
+                >
+                  Todas
+                </button>
+                <button
+                  type="button"
+                  className="font-medium text-muted"
+                  onClick={() => setForm({ ...form, marketplaces: [] })}
+                >
+                  Limpar
+                </button>
+              </div>
+            </div>
+            <p className="mb-2 text-xs text-muted">
+              Nenhuma marcada = <strong>todas as plataformas ativas</strong> (padrão — não bloqueia ninguém). Marcadas
+              restringem credenciais, busca e disparo ao plano.
+            </p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {platformOptions.map((option) => {
+                const checked = form.marketplaces.includes(option.value)
+                return (
+                  <label
+                    key={option.value}
+                    className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
+                      checked ? 'border-primary bg-primary/5 text-ink' : 'border-line text-muted'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-[var(--color-primary)]"
+                      checked={checked}
+                      onChange={(event) =>
+                        setForm({
+                          ...form,
+                          marketplaces: event.target.checked
+                            ? [...form.marketplaces, option.value]
+                            : form.marketplaces.filter((item) => item !== option.value),
+                        })
+                      }
+                    />
+                    <span className="min-w-0 truncate">{option.label}</span>
+                    {!option.active && <span className="text-[10px] uppercase text-warning">inativa</span>}
+                  </label>
+                )
+              })}
             </div>
           </div>
 

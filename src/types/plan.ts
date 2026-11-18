@@ -18,6 +18,8 @@ export interface IPlanLimits {
   minSendGapMinutes?: number
   /** Máximo de grupos por envio (0 = todos os ativos). */
   groupsPerSend?: number
+  /** Plataformas incluídas no plano (vazio/ausente = todas as ativas). */
+  marketplaces?: string[]
 }
 
 export type PlanInterval = 'month' | 'year'

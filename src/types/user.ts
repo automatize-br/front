@@ -94,6 +94,8 @@ export interface IPlanLimits {
 export interface IPlanLimitsResponse {
   level: UserLevel | null
   limits: IPlanLimits
+  /** Plataformas efetivas do plano (plano ∩ catálogo ativo). */
+  marketplaces?: string[]
   /** Números adicionais comprados (serviços desbloqueados) */
   extraWhatsappConnections?: number
   /** Limite EFETIVO de números = plano + extras (0 sem assinatura ativa) */
