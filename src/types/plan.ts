@@ -135,10 +135,23 @@ export const PLAN_LABELS: Record<string, string> = {
   businessmax: 'Business Max',
   admin: 'Admin',
   gift: 'Gift',
+  // Catálogo 18/11/2026 (página oficial #oferta)
+  plus: 'Plus',
+  prime: 'Prime',
+  ultra: 'Ultra',
+  'plus-anual': 'Plus - Anual',
+  'prime-anual': 'Prime - Anual',
+  'ultra-anual': 'Ultra - Anual',
 }
 
 /** Níveis CONHECIDOS (sugestão no admin — o nível é texto livre). */
 export const KNOWN_LEVELS: UserLevel[] = [
+  'plus',
+  'prime',
+  'ultra',
+  'plus-anual',
+  'prime-anual',
+  'ultra-anual',
   'essencial',
   'pro',
   'business',
