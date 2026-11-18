@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AdminRoute, GuestRoute, ProtectedRoute } from '../components/RouteGuards.tsx'
+import PlanFeatureGate from '../components/PlanFeatureGate.tsx'
 import AuthLayout from '../layouts/AuthLayout.tsx'
 import DashboardLayout from '../layouts/DashboardLayout.tsx'
 import AdminLayout from '../features/admin/AdminLayout.tsx'
@@ -105,8 +106,8 @@ export default function AppRoutes() {
             <Route path="/store" element={<StorePage />} />
             <Route path="/tutoriais" element={<TutorialsPage />} />
             <Route path="/showcases" element={<ShowcasesPage />} />
-            <Route path="/metrics" element={<MetricsPage />} />
-            <Route path="/member-analysis" element={<MemberAnalysisPage />} />
+            <Route path="/metrics" element={<PlanFeatureGate feature="metrics" title="Métricas Shopee"><MetricsPage /></PlanFeatureGate>} />
+            <Route path="/member-analysis" element={<PlanFeatureGate feature="memberAnalytics" title="Análise de membros"><MemberAnalysisPage /></PlanFeatureGate>} />
             <Route path="/automations" element={<AutomationsPage />} />
             <Route path="/referral" element={<ReferralPage />} />
             <Route path="/minhas-compras" element={<PurchasesPage />} />
@@ -125,7 +126,7 @@ export default function AppRoutes() {
             <Route path="/sending-groups" element={<SendingGroupsPage />} />
             <Route path="/monitoring-groups" element={<MonitoringGroupsPage />} />
             <Route path="/messages" element={<MessagesPage />} />
-            <Route path="/polls" element={<PollsPage />} />
+            <Route path="/polls" element={<PlanFeatureGate feature="polls" title="Enquetes"><PollsPage /></PlanFeatureGate>} />
             <Route path="/schedules" element={<SchedulesPage />} />
 
             {/* Administração (só admin) — abas como rotas aninhadas */}

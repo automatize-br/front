@@ -49,7 +49,7 @@ import type { IPlan, IPlanCreatePayload, IPlanLimits, IPlanUpdatePayload } from 
 import type { UserLevel } from '../../../types/user.ts'
 
 // Recursos (limites) que o PLANO concede ao usuário.
-const LIMIT_FIELDS: { key: Exclude<keyof IPlanLimits, "marketplaces">; label: string }[] = [
+const LIMIT_FIELDS: { key: Exclude<keyof IPlanLimits, 'marketplaces' | 'pollsEnabled' | 'memberAnalyticsEnabled' | 'metricsEnabled'>; label: string }[] = [
   { key: 'segments', label: 'Segmentos' },
   { key: 'whatsappConnections', label: 'Conexões WhatsApp' },
   { key: 'telegramConnections', label: 'Conexões Telegram' },
@@ -73,13 +73,15 @@ interface EditForm {
   interval: 'month' | 'year'
   checkoutUrl: string
   highlight: boolean
-  limits: Record<Exclude<keyof IPlanLimits, 'marketplaces'>, string>
+  limits: Record<Exclude<keyof IPlanLimits, 'marketplaces' | 'pollsEnabled' | 'memberAnalyticsEnabled' | 'metricsEnabled'>, string>
   /** Plataformas incluídas (vazio = todas as ativas do catálogo). */
   marketplaces: string[]
+  /** Recursos inclusos (Enquetes, Análise de membros, Métricas); padrão true. */
+  gates: { polls: boolean; memberAnalytics: boolean; metrics: boolean }
   featuresText: string
 }
 
-const EMPTY_LIMITS: Record<Exclude<keyof IPlanLimits, "marketplaces">, string> = {
+const EMPTY_LIMITS: Record<Exclude<keyof IPlanLimits, 'marketplaces' | 'pollsEnabled' | 'memberAnalyticsEnabled' | 'metricsEnabled'>, string> = {
   segments: '0',
   whatsappConnections: '0',
   telegramConnections: '0',
@@ -105,6 +107,7 @@ const EMPTY_FORM: EditForm = {
   highlight: false,
   limits: { ...EMPTY_LIMITS },
   marketplaces: [],
+  gates: { polls: true, memberAnalytics: true, metrics: true },
   featuresText: '',
 }
 
@@ -299,6 +302,11 @@ export default function AdminPlansPage() {
         groupsPerSend: String(plan.limits.groupsPerSend ?? 0),
       },
       marketplaces: [...(plan.limits.marketplaces ?? [])],
+      gates: {
+        polls: plan.limits.pollsEnabled !== false,
+        memberAnalytics: plan.limits.memberAnalyticsEnabled !== false,
+        metrics: plan.limits.metricsEnabled !== false,
+      },
       featuresText: plan.features.join('\n'),
     })
   }
@@ -316,6 +324,9 @@ export default function AdminPlansPage() {
         LIMIT_FIELDS.map(({ key }) => [key, Math.max(0, Math.round(Number(form.limits[key]) || 0))]),
       ),
       marketplaces: form.marketplaces,
+      pollsEnabled: form.gates.polls,
+      memberAnalyticsEnabled: form.gates.memberAnalytics,
+      metricsEnabled: form.gates.metrics,
     } as unknown as IPlanLimits
     const features = form.featuresText
       .split('\n')
@@ -658,6 +669,35 @@ export default function AdminPlansPage() {
                   </label>
                 )
               })}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-2 text-sm font-semibold text-ink">Recursos inclusos</p>
+            <p className="mb-2 text-xs text-muted">
+              Desmarcado = bloqueado no plano (a aba aparece com cadeado e o acesso retorna erro de upgrade).
+            </p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {([
+                ['polls', 'Enquetes'],
+                ['memberAnalytics', 'Análise de membros'],
+                ['metrics', 'Métricas Shopee'],
+              ] as const).map(([key, label]) => (
+                <label
+                  key={key}
+                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
+                    form.gates[key] ? 'border-primary bg-primary/5 text-ink' : 'border-line text-muted'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-[var(--color-primary)]"
+                    checked={form.gates[key]}
+                    onChange={(event) => setForm({ ...form, gates: { ...form.gates, [key]: event.target.checked } })}
+                  />
+                  <span className="min-w-0 truncate">{label}</span>
+                </label>
+              ))}
             </div>
           </div>
 

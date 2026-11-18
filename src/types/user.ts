@@ -96,6 +96,8 @@ export interface IPlanLimitsResponse {
   limits: IPlanLimits
   /** Plataformas efetivas do plano (plano ∩ catálogo ativo). */
   marketplaces?: string[]
+  /** Recursos efetivos do plano (ausente = incluído). */
+  features?: { polls: boolean; memberAnalytics: boolean; metrics: boolean }
   /** Números adicionais comprados (serviços desbloqueados) */
   extraWhatsappConnections?: number
   /** Limite EFETIVO de números = plano + extras (0 sem assinatura ativa) */

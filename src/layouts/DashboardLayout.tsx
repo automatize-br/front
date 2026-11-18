@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Outlet } from 'react-router-dom'
 import { NavLink } from 'react-router-dom'
 import {
@@ -11,6 +12,7 @@ import {
   Globe,
   GraduationCap,
   LayoutDashboard,
+  Lock,
   Link2,
   ListChecks,
   Menu,
@@ -37,6 +39,7 @@ import UserMenu from '../components/UserMenu.tsx'
 import NotificationBell from '../components/NotificationBell.tsx'
 import VerifyEmailBanner from '../features/authentication/components/VerifyEmailBanner.tsx'
 import { useTheme } from '../hooks/useTheme.ts'
+import { planApi } from '../services/planApi.ts'
 
 interface NavItem {
   label: string
@@ -48,6 +51,8 @@ interface NavItem {
   beta?: boolean
   /** Link externo → abre em nova aba (<a target="_blank">) em vez de NavLink. */
   externalUrl?: string
+  /** Recurso do plano: quando o plano diz `false`, vira item bloqueado (CTA planos). */
+  feature?: 'polls' | 'memberAnalytics' | 'metrics'
 }
 
 const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
@@ -82,7 +87,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     label: 'Envios',
     items: [
       { label: 'Envio manual', icon: Send, to: '/messages' },
-      { label: 'Enquetes', icon: ListChecks, to: '/polls' },
+      { label: 'Enquetes', icon: ListChecks, to: '/polls', feature: 'polls' },
       { label: 'Próximos envios', icon: CalendarClock, to: '/schedules' },
     ],
   },
@@ -98,8 +103,8 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Resultados',
     items: [
-      { label: 'Métricas', icon: BarChart3, to: '/metrics' },
-      { label: 'Análise de membros', icon: UsersRound, to: '/member-analysis' },
+      { label: 'Métricas', icon: BarChart3, to: '/metrics', feature: 'metrics' },
+      { label: 'Análise de membros', icon: UsersRound, to: '/member-analysis', feature: 'memberAnalytics' },
     ],
   },
 ]
@@ -123,6 +128,9 @@ const ADMIN_SECTION: { label: string; items: NavItem[] } = {
 function NavList({ variant, onNavigate }: { variant: 'rail' | 'drawer'; onNavigate?: () => void }) {
   const isRail = variant === 'rail'
   const user = useAuthenticationStore((state) => state.user)
+  // Recursos do plano (ausente = incluído). Só bloqueia quando o plano diz false.
+  const { data: planLimits } = useQuery({ queryKey: ['plan-limits'], queryFn: planApi.getLimits })
+  const isLocked = (item: NavItem) => Boolean(item.feature && planLimits?.features && planLimits.features[item.feature] === false)
   const sections = user?.level === 'admin' ? [...NAV_SECTIONS, SUPPORT_SECTION, ADMIN_SECTION] : [...NAV_SECTIONS, SUPPORT_SECTION]
   return (
     <nav className="flex-1 overflow-y-auto px-2 py-3">
@@ -136,6 +144,23 @@ function NavList({ variant, onNavigate }: { variant: 'rail' | 'drawer'; onNaviga
               const Icon = item.icon
               const rowBase = `flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm ${isRail ? 'justify-center lg:justify-start' : ''}`
               const label = <span className={`flex-1 truncate ${isRail ? 'hidden lg:block' : ''}`}>{item.label}</span>
+
+              if (isLocked(item)) {
+                return (
+                  <li key={item.label}>
+                    <NavLink
+                      to="/planos"
+                      onClick={onNavigate}
+                      title={`${item.label} — disponível em planos superiores`}
+                      className={`${rowBase} text-white/40 transition-colors hover:bg-white/10 hover:text-white/70`}
+                    >
+                      <Icon className="size-4 shrink-0" aria-hidden />
+                      {label}
+                      <Lock className="size-3.5 shrink-0" aria-hidden />
+                    </NavLink>
+                  </li>
+                )
+              }
 
               if (item.comingSoon) {
                 return (

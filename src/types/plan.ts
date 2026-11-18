@@ -20,6 +20,10 @@ export interface IPlanLimits {
   groupsPerSend?: number
   /** Plataformas incluídas no plano (vazio/ausente = todas as ativas). */
   marketplaces?: string[]
+  /** Recursos inclusos (ausente = incluído; false bloqueia). */
+  pollsEnabled?: boolean
+  memberAnalyticsEnabled?: boolean
+  metricsEnabled?: boolean
 }
 
 export type PlanInterval = 'month' | 'year'
