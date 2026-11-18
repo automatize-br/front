@@ -92,7 +92,7 @@ const EMPTY_LIMITS: Record<Exclude<keyof IPlanLimits, 'marketplaces' | 'pollsEna
   dailyPerGroup: '0',
   messagesPerHour: '0',
   dailyUserTotal: '0',
-  minSendGapMinutes: '30',
+  minSendGapMinutes: '10',
   groupsPerSend: '1',
 }
 
@@ -298,7 +298,7 @@ export default function AdminPlansPage() {
         dailyPerGroup: String(plan.limits.dailyPerGroup ?? 0),
         messagesPerHour: String(plan.limits.messagesPerHour ?? 0),
         dailyUserTotal: String(plan.limits.dailyUserTotal ?? 0),
-        minSendGapMinutes: String(plan.limits.minSendGapMinutes ?? 30),
+        minSendGapMinutes: String(plan.limits.minSendGapMinutes ?? 10),
         groupsPerSend: String(plan.limits.groupsPerSend ?? 0),
       },
       marketplaces: [...(plan.limits.marketplaces ?? [])],
