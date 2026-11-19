@@ -1,4 +1,4 @@
-export type RangePreset = '7d' | '30d' | '90d'
+export type RangePreset = 'today' | 'yesterday' | '7d' | '30d' | '90d'
 
 const WEEKDAY_LABELS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
@@ -10,8 +10,15 @@ function toDay(date: Date): string {
 }
 
 export function rangeFromPreset(preset: RangePreset, now: Date): { from: string; to: string } {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  if (preset === 'today') return { from: toDay(today), to: toDay(today) }
+  if (preset === 'yesterday') {
+    const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
+    return { from: toDay(yesterday), to: toDay(yesterday) }
+  }
+
   const days = preset === '7d' ? 7 : preset === '30d' ? 30 : 90
-  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const from = new Date(today)
   from.setDate(from.getDate() - (days - 1))
   return { from: toDay(from), to: toDay(now) }
 }

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -8,9 +8,11 @@ import DatePicker from '../../../components/ui/DatePicker.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
 import Select from '../../../components/ui/Select.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
+import TemplateRotationField from '../../templates/components/TemplateRotationField.tsx'
 import { messageApi, templateApi } from '../../../services/messageApi.ts'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
+import type { TemplateRotation } from '../../../types/autoOffer.ts'
 
 type TargetMode = 'all' | 'selected'
 type WhenMode = 'now' | 'scheduled' | 'random'
@@ -105,7 +107,8 @@ export default function BatchDispatchModal({
 }) {
   const queryClient = useQueryClient()
   const [accountId, setAccountId] = useState('')
-  const [templateId, setTemplateId] = useState('')
+  const [templateIds, setTemplateIds] = useState<string[]>([])
+  const [templateRotation, setTemplateRotation] = useState<TemplateRotation>('sequence')
   const [mode, setMode] = useState<TargetMode>('all')
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([])
   const [mentionAll, setMentionAll] = useState(false)
@@ -138,9 +141,19 @@ export default function BatchDispatchModal({
 
   const connected = (accounts ?? []).filter((account) => account.status === 'CONNECTED')
   const activeTemplates = (templates ?? []).filter((template) => template.active)
+  const templatesInitialized = useRef(false)
+
+  useEffect(() => {
+    if (templatesInitialized.current || activeTemplates.length === 0) return
+    templatesInitialized.current = true
+    setTemplateIds([activeTemplates[0]!.templateId])
+  }, [activeTemplates])
 
   const effectiveAccount = accountId || connected[0]?.whatsappAccountId || ''
-  const effectiveTemplate = templateId || activeTemplates[0]?.templateId || ''
+  const primaryTemplateId = templateIds[0] ?? ''
+  const templatePayload = primaryTemplateId
+    ? { templateId: primaryTemplateId, templateIds, templateRotation }
+    : {}
 
   const { data: groupsData } = useQuery({
     queryKey: ['groups', effectiveAccount, 'sending'],
@@ -167,7 +180,8 @@ export default function BatchDispatchModal({
     queryKey: [
       'batch-preview',
       effectiveAccount,
-      effectiveTemplate,
+      templateIds.join(','),
+      templateRotation,
       productIds.join(','),
       mode === 'all' ? 'all' : selectedGroupIds.join(','),
       when,
@@ -179,7 +193,7 @@ export default function BatchDispatchModal({
     queryFn: () =>
       messageApi.previewBatch({
         whatsappAccountId: effectiveAccount,
-        ...(effectiveTemplate ? { templateId: effectiveTemplate } : {}),
+        ...templatePayload,
         productIds,
         ...(mode === 'all' ? { toAllActiveGroups: true } : { groupIds: selectedGroupIds }),
         mode: when,
@@ -196,7 +210,7 @@ export default function BatchDispatchModal({
     mutationFn: () =>
       messageApi.dispatchBatch({
         whatsappAccountId: effectiveAccount,
-        ...(effectiveTemplate ? { templateId: effectiveTemplate } : {}),
+        ...templatePayload,
         productIds,
         ...(mode === 'all' ? { toAllActiveGroups: true } : { groupIds: selectedGroupIds }),
         ...(mentionAll ? { mentionAll: true } : {}),
@@ -281,18 +295,17 @@ export default function BatchDispatchModal({
                 label: account.displayName || account.instanceName,
               }))}
             />
-            <Select
-              id="bd-template"
-              label="Modelo da mensagem"
-              className="w-full"
-              value={effectiveTemplate}
-              onChange={(value) => setTemplateId(value)}
-              options={activeTemplates.map((template) => ({
-                value: template.templateId,
-                label: template.name,
-              }))}
-            />
           </div>
+
+          <TemplateRotationField
+            templates={activeTemplates}
+            selected={templateIds}
+            onSelectedChange={setTemplateIds}
+            rotation={templateRotation}
+            onRotationChange={setTemplateRotation}
+            label="Modelos da mensagem"
+            placeholder="Escolha ao menos um modelo"
+          />
 
           <div>
             <h3 className="text-sm font-semibold text-ink">Grupos de destino</h3>

@@ -8,6 +8,7 @@ import { groupApi } from '../../../services/whatsappApi.ts'
 import { autoOfferApi } from '../../../services/autoOfferApi.ts'
 import { templateApi } from '../../../services/messageApi.ts'
 import MonitoringConfigSheet from './MonitoringConfigSheet.tsx'
+import type { IAutoOfferListItem } from '../../../types/autoOffer.ts'
 import type { IGroupView } from '../../../types/whatsapp.ts'
 
 vi.mock('../../../services/whatsappApi.ts', () => ({
@@ -81,6 +82,42 @@ async function click(element: Element): Promise<void> {
   await flush()
 }
 
+const autoOfferItem = {
+  autoOfferId: 'auto-offer-1',
+  name: 'Ofertas da manhã',
+  groupIds: [],
+} as unknown as IAutoOfferListItem
+
+async function selectShopee(container: HTMLElement): Promise<void> {
+  const shopee = [...container.querySelectorAll<HTMLLabelElement>('label')].find((label) =>
+    label.textContent?.includes('Shopee'),
+  )
+  if (!shopee) throw new Error('Loja Shopee não encontrada')
+  const checkbox = shopee.querySelector<HTMLInputElement>('input[type="checkbox"]')
+  if (!checkbox) throw new Error('Checkbox da Shopee não encontrado')
+  await click(checkbox)
+}
+
+async function selectAutoOffer(container: HTMLElement): Promise<void> {
+  const trigger = container.querySelector<HTMLButtonElement>('button[aria-label="Automação de destino"]')
+  if (!trigger) throw new Error('Select de automação não encontrado')
+  await click(trigger)
+
+  const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((item) =>
+    item.textContent?.includes('Ofertas da manhã'),
+  )
+  if (!option) throw new Error('Opção da automação não encontrada')
+  await click(option)
+}
+
+async function clickSave(container: HTMLElement): Promise<void> {
+  const save = [...container.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
+    button.textContent?.includes('Salvar configuração'),
+  )
+  if (!save) throw new Error('Botão Salvar configuração não encontrado')
+  await click(save)
+}
+
 describe('MonitoringConfigSheet', () => {
   beforeEach(() => {
     vi.mocked(groupApi.saveMonitoringConfig).mockReset()
@@ -96,45 +133,43 @@ describe('MonitoringConfigSheet', () => {
     const { container, unmount } = await renderSheet()
     await flush()
 
-    const shopee = [...container.querySelectorAll<HTMLLabelElement>('label')].find((label) =>
-      label.textContent?.includes('Shopee'),
-    )
-    if (!shopee) throw new Error('Loja Shopee não encontrada')
-    const checkbox = shopee.querySelector<HTMLInputElement>('input[type="checkbox"]')
-    if (!checkbox) throw new Error('Checkbox da Shopee não encontrado')
-    await click(checkbox)
-
-    const save = [...container.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
-      button.textContent?.includes('Salvar configuração'),
-    )
-    if (!save) throw new Error('Botão Salvar configuração não encontrado')
-    await click(save)
+    await selectShopee(container)
+    await clickSave(container)
 
     expect(document.body.textContent).toContain('Configuração salva e captura ativada.')
     await unmount()
   })
 
   it('primeira configuração avisa quando o plano deixou a captura desligada', async () => {
+    vi.mocked(autoOfferApi.list).mockResolvedValue({
+      items: [autoOfferItem],
+      activeCount: 1,
+      maxActive: 3,
+    })
     vi.mocked(groupApi.saveMonitoringConfig).mockResolvedValue(savedGroup(false))
     const { container, unmount } = await renderSheet()
     await flush()
 
-    const shopee = [...container.querySelectorAll<HTMLLabelElement>('label')].find((label) =>
-      label.textContent?.includes('Shopee'),
-    )
-    if (!shopee) throw new Error('Loja Shopee não encontrada')
-    const checkbox = shopee.querySelector<HTMLInputElement>('input[type="checkbox"]')
-    if (!checkbox) throw new Error('Checkbox da Shopee não encontrado')
-    await click(checkbox)
-
-    const save = [...container.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
-      button.textContent?.includes('Salvar configuração'),
-    )
-    if (!save) throw new Error('Botão Salvar configuração não encontrado')
-    await click(save)
+    await selectShopee(container)
+    await selectAutoOffer(container)
+    await clickSave(container)
 
     expect(document.body.textContent).toContain(
       'Configuração salva. A captura ficou desligada porque o seu plano atingiu o limite de grupos monitorados.',
+    )
+    await unmount()
+  })
+
+  it('salvar sem automação de destino avisa que falta escolher a automação', async () => {
+    vi.mocked(groupApi.saveMonitoringConfig).mockResolvedValue(savedGroup(false))
+    const { container, unmount } = await renderSheet()
+    await flush()
+
+    await selectShopee(container)
+    await clickSave(container)
+
+    expect(document.body.textContent).toContain(
+      'Configuração salva. Escolha a automação de destino para ativar a captura.',
     )
     await unmount()
   })

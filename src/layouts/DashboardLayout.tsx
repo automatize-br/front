@@ -60,6 +60,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     label: 'Visão geral',
     items: [
       { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
+      { label: 'Aulas', icon: GraduationCap, to: '/tutoriais' },
       // { label: 'Loja', icon: ShoppingBag, to: '/store' },
     ],
   },
@@ -79,7 +80,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
       // { label: 'Explorar ofertas', icon: Package, to: '/products' },
       { label: 'Minhas ofertas', icon: BookmarkCheck, to: '/offers' },
       { label: 'Ofertas automáticas', icon: Sparkles, to: '/offers/automatic', beta: true },
-      { label: 'Monitoramento', icon: Radio, to: '/monitoring-groups' },
+      { label: 'Copiador de Ofertas', icon: Radio, to: '/monitoring-groups' },
       { label: 'Cupons', icon: TicketPercent, to: '/coupons' },
     ],
   },
@@ -114,7 +115,6 @@ const SUPPORT_WHATSAPP_URL = 'https://api.whatsapp.com/send/?phone=5571984631170
 const SUPPORT_SECTION: { label: string; items: NavItem[] } = {
   label: 'Suporte',
   items: [
-    { label: 'Tutoriais', icon: GraduationCap, to: '/tutoriais' },
     { label: 'Indique e Ganhe', icon: Gift, to: '/referral' },
     { label: 'Falar no WhatsApp', icon: MessageCircle, to: SUPPORT_WHATSAPP_URL, externalUrl: SUPPORT_WHATSAPP_URL },
   ],

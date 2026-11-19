@@ -86,19 +86,19 @@ export default function MonitoringConfigSheet({ group, open, onClose }: Monitori
 
   const save = useMutation({
     mutationFn: (input: IGroupMonitoringConfigInput) => groupApi.saveMonitoringConfig(groupId, input),
-    onSuccess: (savedGroup) => {
+    onSuccess: (savedGroup, input) => {
       void queryClient.invalidateQueries({ queryKey: ['groups'] })
       void queryClient.invalidateQueries({ queryKey: ['group-stats'] })
-      if (!config?.autoOfferId) {
-        if (savedGroup.monitoringEnabled) {
-          toast.success('Configuração salva e captura ativada.')
-        } else {
-          toast.warning(
-            'Configuração salva. A captura ficou desligada porque o seu plano atingiu o limite de grupos monitorados.',
-          )
-        }
-      } else {
+      if (group?.monitoringEnabled) {
         toast.success('Configuração salva.')
+      } else if (savedGroup.monitoringEnabled) {
+        toast.success('Configuração salva e captura ativada.')
+      } else if (input.autoOfferId) {
+        toast.warning(
+          'Configuração salva. A captura ficou desligada porque o seu plano atingiu o limite de grupos monitorados.',
+        )
+      } else {
+        toast.info('Configuração salva. Escolha a automação de destino para ativar a captura.')
       }
       onClose()
     },

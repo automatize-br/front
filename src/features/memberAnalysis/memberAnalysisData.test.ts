@@ -22,6 +22,18 @@ describe('memberAnalysisData', () => {
     it('90d inclui hoje e os 89 dias anteriores', () => {
       expect(rangeFromPreset('90d', now)).toEqual({ from: '2026-07-21', to: '2026-10-18' })
     })
+
+    it('hoje cobre só o dia atual', () => {
+      expect(rangeFromPreset('today', now)).toEqual({ from: '2026-10-18', to: '2026-10-18' })
+    })
+
+    it('ontem cobre só o dia anterior, mesmo na virada do mês', () => {
+      const firstDayOfMonth = new Date(2026, 10, 1, 10, 0)
+      expect(rangeFromPreset('yesterday', firstDayOfMonth)).toEqual({
+        from: '2026-10-31',
+        to: '2026-10-31',
+      })
+    })
   })
 
   describe('formatDayShort', () => {
