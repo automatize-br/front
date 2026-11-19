@@ -64,8 +64,28 @@ export interface IAutomationRule {
   groupIds: string[]
   nextExecutionAt: string | null
   lastExecutedAt: string | null
+  /**
+   * Resumo da ÚLTIMA execução (API `GET /automations`). Existe para o usuário
+   * entender "por que não está disparando" sem abrir o suporte.
+   */
+  lastExecution?: IAutomationLastExecution | null
+  /** Grupos compartilhados com as Ofertas Automáticas (disputam o piso de 10 min). */
+  groupOverlap?: IAutomationGroupOverlap | null
   createdAt: string
   updatedAt: string
+}
+
+export interface IAutomationLastExecution {
+  status: AutomationExecutionStatus
+  errorCode: string | null
+  errorMessage: string | null
+  at: string
+  scheduledCount: number
+}
+
+export interface IAutomationGroupOverlap {
+  sharedGroups: number
+  autoOfferGroups: number
 }
 
 export interface IAutomationExecution {

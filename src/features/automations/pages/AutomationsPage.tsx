@@ -12,11 +12,18 @@ import Toggle from '../../../components/ui/Toggle.tsx'
 import { automationApi } from '../../../services/automationApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import SendLimitBanner from '../../plans/components/SendLimitBanner.tsx'
+import { describeLastExecution, formatRelativeTime } from '../helpers/executionReason.ts'
 
 // ============================================================================
 // Automações (F5) — múltiplas por usuário: criar, ativar/desativar, renomear,
 // remover. O editor completo (janela/intervalos/distribuição) reusa a regra.
 // ============================================================================
+
+const TONE_CLASS: Record<string, string> = {
+  success: 'text-success',
+  warning: 'text-warning',
+  danger: 'text-danger',
+}
 
 export default function AutomationsPage() {
   const queryClient = useQueryClient()
@@ -128,7 +135,9 @@ export default function AutomationsPage() {
         />
       ) : (
         <Card className="divide-y divide-line">
-          {rules.map((rule) => (
+          {rules.map((rule) => {
+            const lastExecution = describeLastExecution(rule.lastExecution)
+            return (
             <div key={rule.automationRuleId} className="flex items-center justify-between gap-4 p-4">
               {editingId === rule.automationRuleId ? (
                 <div className="flex flex-1 items-center gap-2">
@@ -161,6 +170,21 @@ export default function AutomationsPage() {
                       <Badge variant={rule.enabled ? 'success' : 'neutral'}>
                         {rule.enabled ? 'Ativa' : 'Pausada'}
                       </Badge>
+                      {rule.enabled && lastExecution && (
+                        <p className={`mt-1 text-xs ${TONE_CLASS[lastExecution.tone] ?? 'text-muted'}`}>
+                          <span className="font-medium">{lastExecution.title}</span>
+                          <span className="text-muted">
+                            {' '}
+                            · {formatRelativeTime(rule.lastExecution?.at)} — {lastExecution.detail}
+                          </span>
+                        </p>
+                      )}
+                      {rule.enabled && rule.groupOverlap && (
+                        <p className="mt-1 text-xs text-warning">
+                          {rule.groupOverlap.sharedGroups} grupo(s) também recebem as Ofertas Automáticas — as duas
+                          automações disputam o mesmo intervalo entre envios.
+                        </p>
+                      )}
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
@@ -189,7 +213,8 @@ export default function AutomationsPage() {
                 </>
               )}
             </div>
-          ))}
+            )
+          })}
         </Card>
       )}
     </div>
