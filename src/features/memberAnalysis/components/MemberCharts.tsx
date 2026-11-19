@@ -85,7 +85,7 @@ export function ParticipantsChart({ series }: { series: IMemberAnalyticsPoint[] 
             strokeWidth={2}
             fill="url(#member-participants-fill)"
             connectNulls={false}
-            dot={false}
+            dot={series.length === 1 ? { r: 4, fill: 'var(--color-primary)', stroke: 'var(--color-surface)' } : false}
             activeDot={{ r: 4 }}
             isAnimationActive={false}
           />
@@ -187,7 +187,7 @@ export function ExitRateChart({ series }: { series: IMemberAnalyticsPoint[] }) {
             stroke="var(--color-primary)"
             strokeWidth={2}
             connectNulls={false}
-            dot={false}
+            dot={series.length === 1 ? { r: 4, fill: 'var(--color-primary)', stroke: 'var(--color-surface)' } : false}
             activeDot={{ r: 4 }}
             isAnimationActive={false}
           />

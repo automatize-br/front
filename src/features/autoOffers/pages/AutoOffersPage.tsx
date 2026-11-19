@@ -17,7 +17,7 @@ import { toApiError } from '../../../services/apiClient.ts'
 import SendLimitBanner from '../../plans/components/SendLimitBanner.tsx'
 import type { Marketplace } from '../../../types/marketplace.ts'
 import { AUTO_OFFER_WEEKDAYS } from '../../../types/autoOffer.ts'
-import type { AutoOfferWeekday, IAutoOffer, OfferCriterion } from '../../../types/autoOffer.ts'
+import type { AutoOfferWeekday, IAutoOffer, OfferCriterion, TemplateRotation } from '../../../types/autoOffer.ts'
 import {
   applyCategoryChange,
   composeFormValidationError,
@@ -58,7 +58,8 @@ export default function AutoOffersPage() {
   const [accountId, setAccountId] = useState('')
   const [groupIds, setGroupIds] = useState<string[]>([])
   const [mentionAll, setMentionAll] = useState(false)
-  const [templateId, setTemplateId] = useState('')
+  const [templateIds, setTemplateIds] = useState<string[]>([])
+  const [templateRotation, setTemplateRotation] = useState<TemplateRotation>('sequence')
   const [windowStart, setWindowStart] = useState('08:00')
   const [windowEnd, setWindowEnd] = useState('22:00')
   const [minInterval, setMinInterval] = useState(30)
@@ -186,7 +187,7 @@ export default function AutoOffersPage() {
         whatsappAccountId: effectiveAccount,
         groupIds,
         mentionAll,
-        ...(templateId ? { templateId } : {}),
+        ...(templateIds.length ? { templateIds, templateRotation } : {}),
         schedule: {
           startDate: startDate ? new Date(`${startDate}T00:00:00Z`).toISOString() : null,
           endDate: endDate ? new Date(`${endDate}T00:00:00Z`).toISOString() : null,
@@ -206,6 +207,8 @@ export default function AutoOffersPage() {
       setMarketplaces([])
       setGroupIds([])
       setMentionAll(false)
+      setTemplateIds([])
+      setTemplateRotation('sequence')
       setStartDate('')
       setEndDate('')
       setStep(1)
@@ -391,8 +394,10 @@ export default function AutoOffersPage() {
                   setGroupIds([])
                 }}
                 templates={templates ?? []}
-                templateId={templateId}
-                onTemplateId={setTemplateId}
+                templateIds={templateIds}
+                onTemplateIds={setTemplateIds}
+                templateRotation={templateRotation}
+                onTemplateRotation={setTemplateRotation}
                 groups={accountGroups}
                 groupIds={groupIds}
                 onGroupIds={setGroupIds}

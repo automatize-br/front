@@ -1,6 +1,7 @@
 import apiClient from './apiClient.ts'
 import type { ApiSuccess } from '../types/api.ts'
 import type { IPaginated } from '../types/marketplace.ts'
+import type { TemplateRotation } from '../types/autoOffer.ts'
 import type {
   IBatchSummary,
   IMessageTargetPreview,
@@ -77,6 +78,8 @@ export const messageApi = {
   async dispatchBatch(input: {
     whatsappAccountId: string
     templateId?: string
+    templateIds?: string[]
+    templateRotation?: TemplateRotation
     productIds: string[]
     groupIds?: string[]
     toAllActiveGroups?: boolean
@@ -107,6 +110,8 @@ export const messageApi = {
   async previewBatch(input: {
     whatsappAccountId: string
     templateId?: string
+    templateIds?: string[]
+    templateRotation?: TemplateRotation
     productIds: string[]
     groupIds?: string[]
     toAllActiveGroups?: boolean

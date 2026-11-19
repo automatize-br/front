@@ -1,9 +1,11 @@
 import { AtSign } from 'lucide-react'
 import Select from '../../../components/ui/Select.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
+import TemplateRotationField from '../../templates/components/TemplateRotationField.tsx'
 import type { IMessageTemplate } from '../../../types/message.ts'
 import type { IGroupView, IWhatsappAccountView } from '../../../types/whatsapp.ts'
 import type { Marketplace } from '../../../types/marketplace.ts'
+import type { TemplateRotation } from '../../../types/autoOffer.ts'
 import { automationSummary } from '../helpers.ts'
 import GroupPicker from './GroupPicker.tsx'
 
@@ -16,8 +18,10 @@ interface StepDestinationsProps {
   accountId: string
   onAccountId: (value: string) => void
   templates: IMessageTemplate[]
-  templateId: string
-  onTemplateId: (value: string) => void
+  templateIds: string[]
+  onTemplateIds: (ids: string[]) => void
+  templateRotation: TemplateRotation
+  onTemplateRotation: (rotation: TemplateRotation) => void
   groups: IGroupView[]
   groupIds: string[]
   onGroupIds: (ids: string[]) => void
@@ -36,8 +40,10 @@ export default function StepDestinations({
   accountId,
   onAccountId,
   templates,
-  templateId,
-  onTemplateId,
+  templateIds,
+  onTemplateIds,
+  templateRotation,
+  onTemplateRotation,
   groups,
   groupIds,
   onGroupIds,
@@ -82,18 +88,17 @@ export default function StepDestinations({
                 }))
           }
         />
-        <Select
-          label="Template da mensagem (opcional)"
-          value={templateId}
-          onChange={onTemplateId}
-          options={[
-            { value: '', label: 'Padrão da Vupia' },
-            ...templates
-              .filter((template) => template.active)
-              .map((template) => ({ value: template.templateId, label: template.name })),
-          ]}
-        />
       </div>
+
+      <TemplateRotationField
+        templates={templates}
+        selected={templateIds}
+        onSelectedChange={onTemplateIds}
+        rotation={templateRotation}
+        onRotationChange={onTemplateRotation}
+        label="Templates da mensagem (opcional)"
+        placeholder="Padrão da Vupia"
+      />
 
       <div>
         <div className="flex items-center justify-between gap-2">

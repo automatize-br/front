@@ -168,7 +168,7 @@ export default function TutorialsPage() {
   return (
     <div>
       <header>
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl">Tutoriais</h1>
+        <h1 className="text-2xl font-bold text-ink sm:text-3xl">Aulas</h1>
         <p className="mt-1.5 max-w-2xl text-sm text-muted">Aprenda a usar a Vupia passo a passo.</p>
       </header>
 
