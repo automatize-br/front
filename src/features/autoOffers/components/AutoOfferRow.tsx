@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import Badge from '../../../components/ui/Badge.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
-import { AlertTriangle, Eraser, Trash2 } from 'lucide-react'
+import { AlertTriangle, Eraser, FileText, Trash2 } from 'lucide-react'
+import AutoOfferTemplatesModal from './AutoOfferTemplatesModal.tsx'
 import type { IAutoOfferListItem } from '../../../types/autoOffer.ts'
 import { OFFER_CRITERIA_LABELS } from '../../../types/autoOffer.ts'
 import { categoryLabel, lastExecutionBadge, lastExecutionMessage, shortDateTime } from '../helpers.ts'
@@ -42,6 +44,8 @@ export default function AutoOfferRow({
   const hasRequest = Boolean(autoOffer.runNowRequestedAt)
   const preparing = hasRequest
   const categories = [...(autoOffer.categories.canonical ?? []), ...(autoOffer.categories.curated ?? [])]
+  const templateCount = (autoOffer.templateIds ?? []).length
+  const [templatesOpen, setTemplatesOpen] = useState(false)
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 p-4">
@@ -65,6 +69,12 @@ export default function AutoOfferRow({
             {autoOffer.offersPerCategory} por categoria · {autoOffer.groupIds.length} grupo(s)
             {' · '}
             Prioriza: {OFFER_CRITERIA_LABELS[autoOffer.criterion] ?? autoOffer.criterion}
+            {templateCount >= 2 ? (
+              <>
+                {' · '}
+                {templateCount} templates ({autoOffer.templateRotation === 'random' ? 'aleatório' : 'em sequência'})
+              </>
+            ) : null}
           </p>
           <p className="mt-0.5 text-[11px] text-muted">
             Próxima: {shortDateTime(autoOffer.nextRunAt)}
@@ -91,6 +101,16 @@ export default function AutoOfferRow({
         <Badge variant={autoOffer.enabled ? 'success' : 'neutral'}>{autoOffer.enabled ? 'Ativa' : 'Inativa'}</Badge>
         <button
           type="button"
+          title="Templates"
+          aria-label={`Templates de ${autoOffer.name}`}
+          data-testid={`templates:${autoOffer.autoOfferId}`}
+          className="rounded-lg p-2 text-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
+          onClick={() => setTemplatesOpen(true)}
+        >
+          <FileText className="size-4" aria-hidden />
+        </button>
+        <button
+          type="button"
           title="Limpar ofertas salvas"
           aria-label={`Limpar ofertas salvas de ${autoOffer.name}`}
           disabled={clearPending}
@@ -112,6 +132,9 @@ export default function AutoOfferRow({
           <Trash2 className="size-4" aria-hidden />
         </button>
       </div>
+      {templatesOpen ? (
+        <AutoOfferTemplatesModal autoOffer={autoOffer} open onClose={() => setTemplatesOpen(false)} />
+      ) : null}
     </div>
   )
 }

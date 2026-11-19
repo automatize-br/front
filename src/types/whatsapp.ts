@@ -78,4 +78,5 @@ export interface IGroupFilters {
   whatsappAccountId?: string
   sendOffers?: boolean
   status?: GroupStatus
+  monitoring?: 'active' | 'inactive'
 }

@@ -52,6 +52,7 @@ export default function MonitoringGroupsPage() {
   const [searchInput, setSearchInput] = useState('')
   const search = useDebounced(searchInput)
   const [accountId, setAccountId] = useState('')
+  const [monitoring, setMonitoring] = useState<'' | 'active' | 'inactive'>('')
   const [page, setPage] = useState(1)
   const [configGroup, setConfigGroup] = useState<IGroupView | null>(null)
   const [howItWorksOpen, setHowItWorksOpen] = useState(false)
@@ -60,13 +61,14 @@ export default function MonitoringGroupsPage() {
   const { data: stats } = useQuery({ queryKey: ['group-stats'], queryFn: groupApi.stats })
   const { data: accounts } = useQuery({ queryKey: ['whatsapp-accounts'], queryFn: whatsappApi.listAccounts })
   const { data, isLoading } = useQuery({
-    queryKey: ['groups', 'monitoring', { search, accountId, page }],
+    queryKey: ['groups', 'monitoring', { search, accountId, monitoring, page }],
     queryFn: () =>
       groupApi.list({
         page,
         limit,
         ...(search ? { search } : {}),
         ...(accountId ? { whatsappAccountId: accountId } : {}),
+        ...(monitoring ? { monitoring } : {}),
       }),
   })
 
@@ -163,7 +165,7 @@ export default function MonitoringGroupsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-ink">Monitoramento de grupos</h1>
+          <h1 className="text-2xl font-bold text-ink">Copiador de Ofertas</h1>
           <p className="mt-1 text-sm text-muted">
             Capture ofertas dos grupos e prepare tudo com seu link de afiliado.
           </p>
@@ -272,6 +274,20 @@ export default function MonitoringGroupsPage() {
                   value: account.whatsappAccountId,
                   label: account.displayName || account.instanceName,
                 })),
+              ]}
+            />
+            <Select
+              value={monitoring}
+              onChange={(value) => {
+                setPage(1)
+                setMonitoring(value as '' | 'active' | 'inactive')
+              }}
+              className="w-full sm:w-48"
+              aria-label="Filtrar por captura"
+              options={[
+                { value: '', label: 'Todas as capturas' },
+                { value: 'active', label: 'Captura ativa' },
+                { value: 'inactive', label: 'Captura desativada' },
               ]}
             />
           </div>

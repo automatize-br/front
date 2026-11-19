@@ -23,6 +23,8 @@ import {
 } from '../components/MemberCharts.tsx'
 
 const PERIOD_OPTIONS: SelectOption[] = [
+  { value: 'today', label: 'Hoje' },
+  { value: 'yesterday', label: 'Ontem' },
   { value: '7d', label: 'Últimos 7 dias' },
   { value: '30d', label: 'Últimos 30 dias' },
   { value: '90d', label: 'Últimos 90 dias' },

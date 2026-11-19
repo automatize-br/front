@@ -21,6 +21,9 @@ export const AUTO_OFFER_WEEKDAY_LABELS: Record<AutoOfferWeekday, string> = {
 
 export type AutoOfferExecutionStatus = 'RUNNING' | 'COMPLETED' | 'PARTIAL' | 'FAILED' | 'SKIPPED'
 
+export const TEMPLATE_ROTATIONS = ['sequence', 'random'] as const
+export type TemplateRotation = (typeof TEMPLATE_ROTATIONS)[number]
+
 export interface IAutoOfferCategories {
   canonical?: string[]
   curated?: string[]
@@ -51,6 +54,8 @@ export interface IAutoOffer {
   groupIds: string[]
   mentionAll: boolean
   templateId: string | null
+  templateIds: string[]
+  templateRotation: TemplateRotation
   timezone: string
   schedule: IAutoOfferSchedule
   runningSince: string | null
@@ -119,6 +124,8 @@ export interface IAutoOfferCreate {
   groupIds?: string[]
   mentionAll?: boolean
   templateId?: string | null
+  templateIds?: string[]
+  templateRotation?: TemplateRotation
   timezone?: string
   schedule: IAutoOfferSchedule
   enabled?: boolean

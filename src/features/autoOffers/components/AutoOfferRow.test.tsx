@@ -23,6 +23,8 @@ function rowFixture(overrides: Partial<IAutoOfferListItem> = {}): IAutoOfferList
     groupIds: ['g1', 'g2'],
     mentionAll: false,
     templateId: null,
+    templateIds: [],
+    templateRotation: 'sequence',
     timezone: 'America/Sao_Paulo',
     schedule: {
       startDate: null,

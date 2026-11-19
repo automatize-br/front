@@ -36,6 +36,20 @@ const account: IWhatsappAccountView = {
   lastSyncAt: null,
 }
 
+const inactiveGroup: IGroupView = {
+  groupId: 'group-2',
+  name: 'Grupo Beta',
+  externalGroupId: 'external-2',
+  participantCount: 80,
+  status: 'ACTIVE',
+  sendOffers: true,
+  segmentId: null,
+  whatsappAccountId: 'account-1',
+  accountName: 'Conta 1',
+  monitoringEnabled: false,
+  monitoringConfig: null,
+}
+
 const group: IGroupView = {
   groupId: 'group-1',
   name: 'Grupo Alpha',
@@ -101,12 +115,20 @@ describe('MonitoringGroupsPage', () => {
       monitoredActive: 1,
       monitoredLimit: 5,
     })
-    vi.mocked(groupApi.list).mockResolvedValue({
-      items: [group],
-      total: 1,
-      page: 1,
-      limit: 10,
-      totalPages: 1,
+    vi.mocked(groupApi.list).mockImplementation(async (filters) => {
+      const items =
+        filters?.monitoring === 'active'
+          ? [group]
+          : filters?.monitoring === 'inactive'
+            ? [inactiveGroup]
+            : [group, inactiveGroup]
+      return {
+        items,
+        total: items.length,
+        page: filters?.page ?? 1,
+        limit: filters?.limit ?? 10,
+        totalPages: 1,
+      }
     })
     vi.mocked(groupApi.listCaptures).mockResolvedValue({
       items: [],
@@ -136,6 +158,28 @@ describe('MonitoringGroupsPage', () => {
     const groupSelect = container.querySelector<HTMLButtonElement>('button[aria-label="Grupo"]')
     expect(groupSelect?.textContent).toContain('Grupo Alpha')
     expect(groupApi.listCaptures).toHaveBeenCalledWith(expect.objectContaining({ groupId: 'group-1' }))
+    await unmount()
+  })
+
+  it('filtrar por captura ativa lista só os grupos com captura ligada', async () => {
+    const { container, unmount } = await renderPage()
+    await flush()
+
+    expect(container.textContent).toContain('Grupo Beta')
+
+    const trigger = container.querySelector<HTMLButtonElement>('button[aria-label="Filtrar por captura"]')
+    if (!trigger) throw new Error('Filtro por captura não encontrado')
+    await click(trigger)
+
+    const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((item) =>
+      item.textContent?.includes('Captura ativa'),
+    )
+    if (!option) throw new Error('Opção Captura ativa não encontrada')
+    await click(option)
+
+    expect(groupApi.list).toHaveBeenCalledWith(expect.objectContaining({ monitoring: 'active' }))
+    expect(container.textContent).toContain('Grupo Alpha')
+    expect(container.textContent).not.toContain('Grupo Beta')
     await unmount()
   })
 })
