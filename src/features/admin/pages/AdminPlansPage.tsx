@@ -55,7 +55,7 @@ const LIMIT_FIELDS: { key: Exclude<keyof IPlanLimits, 'marketplaces' | 'pollsEna
   { key: 'telegramConnections', label: 'Conexões Telegram' },
   { key: 'automations', label: 'Automações' },
   { key: 'sendingGroups', label: 'Grupos de envio' },
-  { key: 'monitoringGroups', label: 'Grupos monitorados' },
+  { key: 'monitoringGroups', label: 'Grupos monitorados (0 = sem limite)' },
   { key: 'aiMessagesPerDay', label: 'Mensagens aprimoradas/dia' },
   { key: 'dailyPerGroup', label: 'Envios por grupo/dia (anti-spam)' },
   { key: 'messagesPerHour', label: 'Envios por hora (anti-spam)' },
