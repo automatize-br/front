@@ -17,6 +17,7 @@ import CapturedOffersPanel from '../components/CapturedOffersPanel.tsx'
 import MonitoringConfigSheet from '../components/MonitoringConfigSheet.tsx'
 import { toApiError } from '../../../services/apiClient.ts'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
+import { formatPlanLimit, isUnlimitedLimit } from '../../../utils/planLimit.ts'
 import type { IGroupView } from '../../../types/whatsapp.ts'
 
 const RELATIVE_TIME = new Intl.RelativeTimeFormat('pt-BR', { numeric: 'always' })
@@ -77,8 +78,10 @@ export default function MonitoringGroupsPage() {
     : accounts?.length === 1
       ? accounts?.[0]
       : undefined
+  // Limite "sem teto" (9999) não mostra barra de progresso nem porcentagem.
+  const monitoredUnlimited = isUnlimitedLimit(stats?.monitoredLimit)
   const monitoredPercentage =
-    stats && stats.monitoredLimit > 0
+    stats && !monitoredUnlimited && stats.monitoredLimit > 0
       ? Math.min(100, Math.round((stats.monitoredActive / stats.monitoredLimit) * 100))
       : 0
   const activeTab = searchParams.get('aba') === 'capturas' ? 'captures' : 'groups'
@@ -225,14 +228,20 @@ export default function MonitoringGroupsPage() {
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium text-muted">Vagas de monitoramento</p>
                 <p className="text-2xl font-bold text-ink">
-                  {stats ? `${stats.monitoredActive} de ${stats.monitoredLimit}` : '…'}
+                  {stats
+                    ? monitoredUnlimited
+                      ? `${stats.monitoredActive} monitorado(s) · sem limite`
+                      : `${stats.monitoredActive} de ${formatPlanLimit(stats.monitoredLimit)}`
+                    : '…'}
                 </p>
-                <div className="mt-1 flex items-center gap-2">
-                  <div className="h-1.5 min-w-0 flex-1 rounded-full bg-hover">
-                    <div className="h-1.5 rounded-full bg-primary" style={{ width: `${monitoredPercentage}%` }} />
+                {!monitoredUnlimited && (
+                  <div className="mt-1 flex items-center gap-2">
+                    <div className="h-1.5 min-w-0 flex-1 rounded-full bg-hover">
+                      <div className="h-1.5 rounded-full bg-primary" style={{ width: `${monitoredPercentage}%` }} />
+                    </div>
+                    <span className="text-xs text-muted">{monitoredPercentage}%</span>
                   </div>
-                  <span className="text-xs text-muted">{monitoredPercentage}%</span>
-                </div>
+                )}
               </div>
             </Card>
           </div>

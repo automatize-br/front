@@ -10,6 +10,7 @@ import Toggle from '../../../components/ui/Toggle.tsx'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import type { IGroupView } from '../../../types/whatsapp.ts'
+import { isUnlimitedLimit } from '../../../utils/planLimit.ts'
 
 // ============================================================================
 // GroupsManager — tabela compartilhada por Grupos de Envio e Grupos de
@@ -128,7 +129,7 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
           </span>
           <div>
             <p className="text-xl font-bold text-ink">
-              {activeCount} / {activeLimit}
+              {activeCount} / {isUnlimitedLimit(activeLimit) ? '∞' : activeLimit}
             </p>
             <p className="text-xs text-muted">
               {isSending ? 'Grupos Ativos / Limite' : 'Grupos Monitorados / Limite'}
