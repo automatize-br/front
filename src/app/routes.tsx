@@ -58,6 +58,7 @@ const AdminScrapeProxyUsagePage = lazy(() => import('../features/admin/pages/Adm
 const AdminPlaceholderPage = lazy(() => import('../features/admin/pages/AdminPlaceholderPage.tsx'))
 const AdminCheckoutLinksPage = lazy(() => import('../features/admin/pages/AdminCheckoutLinksPage.tsx'))
 const AdminPlanCheckoutsPage = lazy(() => import('../features/admin/pages/AdminPlanCheckoutsPage.tsx'))
+const AdminCaktoEventsPage = lazy(() => import('../features/admin/pages/AdminCaktoEventsPage.tsx'))
 const AdminLogsPage = lazy(() => import('../features/admin/pages/AdminLogsPage.tsx'))
 const AdminSendEmailPage = lazy(() => import('../features/admin/pages/AdminSendEmailPage.tsx'))
 const WhatsAppBroadcastPage = lazy(() => import('../features/admin/pages/WhatsAppBroadcastPage.tsx'))
@@ -145,6 +146,7 @@ export default function AppRoutes() {
                 <Route path="uso-proxy" element={<AdminScrapeProxyUsagePage />} />
                 <Route path="checkout-links" element={<AdminCheckoutLinksPage />} />
                 <Route path="plan-checkouts" element={<AdminPlanCheckoutsPage />} />
+                <Route path="cakto-events" element={<AdminCaktoEventsPage />} />
                 <Route path="assinaturas" element={<AdminPlaceholderPage title="Assinaturas" />} />
                 <Route path="auditoria" element={<AdminLogsPage />} />
                 <Route path="emails" element={<AdminSendEmailPage />} />
