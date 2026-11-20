@@ -106,7 +106,7 @@ export default function AdminCaktoEventsPage() {
   })
 
   const removeMany = useMutation({
-    mutationFn: (payload: { ids?: string[]; all?: boolean; status?: string; event?: string; q?: string }) =>
+    mutationFn: (payload: { ids?: string[]; all?: boolean; status?: string; event?: string; q?: string; olderThanDays?: number }) =>
       caktoEventApi.removeMany(payload),
     onSuccess: (deleted) => {
       setSelected(new Set())
@@ -120,6 +120,7 @@ export default function AdminCaktoEventsPage() {
   const items = listQuery.data?.items ?? []
   const total = listQuery.data?.total ?? 0
   const hasMore = listQuery.data?.hasMore ?? false
+  const retentionDays = listQuery.data?.retentionDays ?? 0
   const allVisibleSelected = items.length > 0 && items.every((item) => selected.has(item.caktoEventId))
 
   const toggleAll = () => {
@@ -243,7 +244,26 @@ export default function AdminCaktoEventsPage() {
         <Button variant="outline" onClick={deleteFiltered} disabled={removeMany.isPending}>
           Excluir filtrados
         </Button>
+        {retentionDays > 0 && (
+          <Button
+            variant="outline"
+            disabled={removeMany.isPending}
+            onClick={() => {
+              if (!window.confirm(`Excluir todos os logs com mais de ${retentionDays} dias?`)) return
+              removeMany.mutate({ olderThanDays: retentionDays })
+            }}
+          >
+            Excluir +{retentionDays} dias
+          </Button>
+        )}
       </Card>
+
+      {retentionDays > 0 && (
+        <p className="text-xs text-muted">
+          Expurgo automático ligado: logs com mais de <strong>{retentionDays} dias</strong> são apagados
+          diariamente. Use o botão acima para antecipar.
+        </p>
+      )}
 
       {selected.size > 0 && (
         <Card className="flex flex-wrap items-center justify-between gap-3 border-primary/40 bg-primary/5 p-3">

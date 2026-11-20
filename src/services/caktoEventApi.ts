@@ -51,6 +51,8 @@ export const caktoEventApi = {
     status?: string
     event?: string
     q?: string
+    /** Atalho: apaga logs com mais de N dias (independente da retenção). */
+    olderThanDays?: number
   }): Promise<number> {
     const response = await apiClient.post<ApiSuccess<{ deleted: number }>>(
       '/integrations/cakto/events/delete',

@@ -54,6 +54,8 @@ export interface ICaktoEventListResponse {
   limit: number
   offset: number
   hasMore: boolean
+  /** Retenção automática vigente (0 = expurgo desligado). */
+  retentionDays: number
 }
 
 export const CAKTO_EVENT_LABELS: Record<string, string> = {
