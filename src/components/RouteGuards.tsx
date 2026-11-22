@@ -4,7 +4,7 @@ import { useAuthenticationStore } from '../stores/authenticationStore.ts'
 import { isPlanLess } from '../types/plan.ts'
 
 // Rotas liberadas para quem ainda NÃO tem plano (escolher plano / ver conta)
-const NO_PLAN_ALLOWED_PATHS = ['/subscription', '/account']
+const NO_PLAN_ALLOWED_PATHS = ['/subscription', '/planos', '/account']
 
 // ============================================================================
 // Guardas de rota. Regra: NENHUM conteúdo (nem o layout, nem dados

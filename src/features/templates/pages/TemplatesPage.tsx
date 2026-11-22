@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Copy, Globe, Lock, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { Copy, Pencil, Plus, Trash2 } from 'lucide-react'
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
@@ -9,13 +9,11 @@ import InputField from '../../../components/ui/Input.tsx'
 import Select from '../../../components/ui/Select.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
 import { templateApi } from '../../../services/messageApi.ts'
-import { aiApi } from '../../../services/aiApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { MARKETPLACES, MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 import type { Marketplace } from '../../../types/marketplace.ts'
 import { TEMPLATE_VARIABLES } from '../../../types/message.ts'
 import type { IMessageTemplate } from '../../../types/message.ts'
-import type { ITemplateImproveResult } from '../../../types/ai.ts'
 
 // ============================================================================
 // Templates de Mensagem — referência vídeo f_016: editor à esquerda (nome,
@@ -25,7 +23,7 @@ import type { ITemplateImproveResult } from '../../../types/ai.ts'
 // publica; qualquer um pode duplicar (a cópia nasce privada e sua).
 // ============================================================================
 
-const EMPTY_FORM = { name: '', marketplace: '' as Marketplace | '', content: '', useAi: false, isPublic: false }
+const EMPTY_FORM = { name: '', marketplace: '' as Marketplace | '', content: '', useAi: false }
 
 export default function TemplatesPage() {
   const queryClient = useQueryClient()
@@ -34,7 +32,6 @@ export default function TemplatesPage() {
   const [form, setForm] = useState({ ...EMPTY_FORM })
   const [editingId, setEditingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [suggestion, setSuggestion] = useState<ITemplateImproveResult | null>(null)
 
   const { data: templates, isLoading } = useQuery({
     queryKey: ['templates'],
@@ -48,7 +45,6 @@ export default function TemplatesPage() {
   function resetForm() {
     setForm({ ...EMPTY_FORM })
     setEditingId(null)
-    setSuggestion(null)
   }
 
   const save = useMutation({
@@ -58,7 +54,6 @@ export default function TemplatesPage() {
         content: form.content,
         marketplace: form.marketplace || null,
         useAi: form.useAi,
-        isPublic: form.isPublic,
       }
       return editingId ? templateApi.update(editingId, payload) : templateApi.create(payload)
     },
@@ -66,16 +61,6 @@ export default function TemplatesPage() {
       invalidate()
       resetForm()
       toast.success(editingId ? 'Template atualizado!' : 'Template criado!')
-    },
-    onError: (error) => toast.error(toApiError(error).message),
-  })
-
-  // Publicar/ocultar um template PRÓPRIO para a comunidade
-  const setVisibility = useMutation({
-    mutationFn: ({ id, isPublic }: { id: string; isPublic: boolean }) => templateApi.setVisibility(id, isPublic),
-    onSuccess: (template) => {
-      invalidate()
-      toast.success(template.isPublic ? 'Template liberado para a comunidade!' : 'Template agora é privado.')
     },
     onError: (error) => toast.error(toApiError(error).message),
   })
@@ -105,20 +90,6 @@ export default function TemplatesPage() {
     onError: (error) => toast.error(toApiError(error).message),
   })
 
-  const improve = useMutation({
-    mutationFn: () => {
-      if (!editingId) throw new Error('Salve o template antes de pedir uma sugestão')
-      // Envia o texto ATUAL do editor (pode ter edições não salvas) — a
-      // sugestão parte do que o usuário está vendo, não do salvo antigo
-      return aiApi.improveTemplate(editingId, form.content)
-    },
-    onSuccess: (result) => {
-      setSuggestion(result)
-      toast.success('Sugestão pronta — revise e aplique.')
-    },
-    onError: (error) => toast.error(toApiError(error).message),
-  })
-
   // Insere o token da variável na posição do cursor
   function insertVariable(token: string) {
     const textarea = contentRef.current
@@ -138,13 +109,11 @@ export default function TemplatesPage() {
 
   function startEdit(template: IMessageTemplate) {
     setEditingId(template.templateId)
-    setSuggestion(null)
     setForm({
       name: template.name,
       marketplace: template.marketplace ?? '',
       content: template.content,
       useAi: template.useAi,
-      isPublic: template.isPublic,
     })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -212,30 +181,14 @@ export default function TemplatesPage() {
               </div>
             </div>
 
-            <div className="flex items-end justify-between gap-2">
-              <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="template-content">
-                Conteúdo do Template
-              </label>
-              <Button
-                variant="outline"
-                loading={improve.isPending}
-                disabled={!editingId || improve.isPending}
-                title={
-                  editingId
-                    ? 'Pedir uma sugestão de melhoria para o conteúdo salvo'
-                    : 'Salve o template antes de pedir uma sugestão'
-                }
-                onClick={() => improve.mutate()}
-              >
-                <Sparkles className="mr-1.5 size-4" aria-hidden />
-                Sugerir melhoria
-              </Button>
-            </div>
+            <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="template-content">
+              Conteúdo do Template
+            </label>
             <textarea
                 id="template-content"
                 ref={contentRef}
                 rows={9}
-                placeholder="Escreva seu template aqui... ex.: 🔥 {{product.name}}\nDe {{product.originalPrice}} Por {{product.currentPrice}}"
+                placeholder={'Escreva seu template aqui... ex.: 🔥 {{product.name}}\nDe {{product.originalPrice}} Por {{product.currentPrice}}'}
                 className="w-full rounded-lg border border-line-strong bg-surface p-3 font-mono text-xs text-ink placeholder:text-muted/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
                 value={form.content}
                 onChange={(event) => setForm((current) => ({ ...current, content: event.target.value }))}
@@ -245,61 +198,14 @@ export default function TemplatesPage() {
               preenche na hora do envio (ex.: <code className="rounded bg-canvas px-1">{'{{custom.precoDe}}'}</code>).
             </p>
 
-            {suggestion && (
-              <div className="rounded-lg border border-primary/40 bg-info/10 p-3">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-ink">Sugestão de texto</p>
-                  <div className="flex gap-2">
-                    <Button
-                      size="md"
-                      onClick={() => {
-                        setForm((current) => ({ ...current, content: suggestion.improved }))
-                        setSuggestion(null)
-                        toast.success('Sugestão aplicada — revise e salve.')
-                      }}
-                    >
-                      Aplicar
-                    </Button>
-                    <Button variant="ghost" onClick={() => setSuggestion(null)}>
-                      Descartar
-                    </Button>
-                  </div>
-                </div>
-                <textarea
-                  readOnly
-                  rows={6}
-                  value={suggestion.improved}
-                  className="w-full rounded-lg border border-line-strong bg-surface p-3 font-mono text-xs text-ink"
-                />
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <label className="flex items-center gap-2 text-sm font-medium text-ink">
-                <Toggle
-                  checked={form.useAi}
-                  onChange={(checked) => setForm((current) => ({ ...current, useAi: checked }))}
-                  label="Aprimorar a mensagem automaticamente"
-                />
-                Aprimorar automaticamente
-              </label>
-              <label className="flex items-center gap-2 text-sm font-medium text-ink">
-                <Toggle
-                  checked={form.isPublic}
-                  onChange={(checked) => setForm((current) => ({ ...current, isPublic: checked }))}
-                  label="Liberar para a comunidade"
-                />
-                <span className="flex items-center gap-1">
-                  {form.isPublic ? <Globe className="size-3.5 text-success" aria-hidden /> : <Lock className="size-3.5 text-muted" aria-hidden />}
-                  Tornar público
-                </span>
-              </label>
-            </div>
-
-            <p className="text-xs text-muted">
-              Templates públicos ficam visíveis para todos os usuários (que podem duplicar), mas só você edita, exclui
-              ou deixa privado de novo.
-            </p>
+            <label className="flex items-center gap-2 text-sm font-medium text-ink">
+              <Toggle
+                checked={form.useAi}
+                onChange={(checked) => setForm((current) => ({ ...current, useAi: checked }))}
+                label="Aprimorar a mensagem automaticamente"
+              />
+              Aprimorar automaticamente
+            </label>
 
             <div className="flex items-center justify-end gap-2">
               {editingId && (
@@ -362,16 +268,6 @@ export default function TemplatesPage() {
                           label={`Ativar ${template.name}`}
                           onChange={(active) => toggleActive.mutate({ id: template.templateId, active })}
                         />
-                        <button
-                          type="button"
-                          className={`flex size-8 items-center justify-center rounded-lg hover:bg-hover ${template.isPublic ? 'text-success' : 'text-muted'}`}
-                          aria-label={template.isPublic ? 'Tornar privado' : 'Liberar para a comunidade'}
-                          title={template.isPublic ? 'Tornar privado' : 'Liberar para a comunidade'}
-                          disabled={setVisibility.isPending}
-                          onClick={() => setVisibility.mutate({ id: template.templateId, isPublic: !template.isPublic })}
-                        >
-                          {template.isPublic ? <Globe className="size-4" aria-hidden /> : <Lock className="size-4" aria-hidden />}
-                        </button>
                         <button
                           type="button"
                           className="flex size-8 items-center justify-center rounded-lg text-primary hover:bg-info"

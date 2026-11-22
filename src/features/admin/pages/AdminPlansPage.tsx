@@ -49,7 +49,7 @@ import type { IPlan, IPlanCreatePayload, IPlanLimits, IPlanUpdatePayload } from 
 import type { UserLevel } from '../../../types/user.ts'
 
 // Recursos (limites) que o PLANO concede ao usuário.
-const LIMIT_FIELDS: { key: Exclude<keyof IPlanLimits, 'marketplaces' | 'pollsEnabled' | 'memberAnalyticsEnabled' | 'metricsEnabled'>; label: string }[] = [
+const LIMIT_FIELDS: { key: Exclude<keyof IPlanLimits, 'marketplaces' | 'pollsEnabled' | 'memberAnalyticsEnabled' | 'metricsEnabled' | 'copyOfferEnabled'>; label: string }[] = [
   { key: 'segments', label: 'Segmentos' },
   { key: 'whatsappConnections', label: 'Conexões WhatsApp' },
   { key: 'telegramConnections', label: 'Conexões Telegram' },
@@ -73,15 +73,15 @@ interface EditForm {
   interval: 'month' | 'year'
   checkoutUrl: string
   highlight: boolean
-  limits: Record<Exclude<keyof IPlanLimits, 'marketplaces' | 'pollsEnabled' | 'memberAnalyticsEnabled' | 'metricsEnabled'>, string>
+  limits: Record<Exclude<keyof IPlanLimits, 'marketplaces' | 'pollsEnabled' | 'memberAnalyticsEnabled' | 'metricsEnabled' | 'copyOfferEnabled'>, string>
   /** Plataformas incluídas (vazio = todas as ativas do catálogo). */
   marketplaces: string[]
   /** Recursos inclusos (Enquetes, Análise de membros, Métricas); padrão true. */
-  gates: { polls: boolean; memberAnalytics: boolean; metrics: boolean }
+  gates: { polls: boolean; memberAnalytics: boolean; metrics: boolean; copyOffer: boolean }
   featuresText: string
 }
 
-const EMPTY_LIMITS: Record<Exclude<keyof IPlanLimits, 'marketplaces' | 'pollsEnabled' | 'memberAnalyticsEnabled' | 'metricsEnabled'>, string> = {
+const EMPTY_LIMITS: Record<Exclude<keyof IPlanLimits, 'marketplaces' | 'pollsEnabled' | 'memberAnalyticsEnabled' | 'metricsEnabled' | 'copyOfferEnabled'>, string> = {
   segments: '0',
   whatsappConnections: '0',
   telegramConnections: '0',
@@ -107,7 +107,7 @@ const EMPTY_FORM: EditForm = {
   highlight: false,
   limits: { ...EMPTY_LIMITS },
   marketplaces: [],
-  gates: { polls: true, memberAnalytics: true, metrics: true },
+  gates: { polls: true, memberAnalytics: true, metrics: true, copyOffer: true },
   featuresText: '',
 }
 
@@ -306,6 +306,7 @@ export default function AdminPlansPage() {
         polls: plan.limits.pollsEnabled !== false,
         memberAnalytics: plan.limits.memberAnalyticsEnabled !== false,
         metrics: plan.limits.metricsEnabled !== false,
+        copyOffer: plan.limits.copyOfferEnabled !== false,
       },
       featuresText: plan.features.join('\n'),
     })
@@ -327,6 +328,7 @@ export default function AdminPlansPage() {
       pollsEnabled: form.gates.polls,
       memberAnalyticsEnabled: form.gates.memberAnalytics,
       metricsEnabled: form.gates.metrics,
+      copyOfferEnabled: form.gates.copyOffer,
     } as unknown as IPlanLimits
     const features = form.featuresText
       .split('\n')
@@ -682,6 +684,7 @@ export default function AdminPlansPage() {
                 ['polls', 'Enquetes'],
                 ['memberAnalytics', 'Análise de membros'],
                 ['metrics', 'Métricas Shopee'],
+                ['copyOffer', 'Copiador de Ofertas'],
               ] as const).map(([key, label]) => (
                 <label
                   key={key}

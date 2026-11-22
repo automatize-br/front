@@ -7,7 +7,7 @@ import PollResults from './PollResults.tsx'
 import type { IPollResults, IPollSummary } from '../../../types/poll.ts'
 
 vi.mock('../../../services/pollApi.ts', () => ({
-  pollApi: { list: vi.fn(), results: vi.fn() },
+  pollApi: { list: vi.fn(), results: vi.fn(), remove: vi.fn() },
 }))
 
 const sentSummary: IPollSummary = {
@@ -148,6 +148,8 @@ describe('polls — PollResults', () => {
   beforeEach(() => {
     vi.mocked(pollApi.list).mockReset()
     vi.mocked(pollApi.results).mockReset()
+    vi.mocked(pollApi.remove).mockReset()
+    vi.mocked(pollApi.remove).mockResolvedValue({ deleted: true, cancelled: false })
 
     vi.mocked(pollApi.list).mockResolvedValue([sentSummary, scheduledSummary])
     vi.mocked(pollApi.results).mockImplementation(async (messageId) =>
@@ -230,5 +232,36 @@ describe('polls — PollResults', () => {
     await click(create)
     expect(onCreate).toHaveBeenCalledTimes(1)
     await unmount()
+  })
+
+  // Pedido do dono (22/11/2026): poder EXCLUIR a enquete da lista.
+  function deleteButton(container: HTMLElement, question: string): HTMLButtonElement {
+    const button = container.querySelector<HTMLButtonElement>(`button[aria-label="Excluir enquete ${question}"]`)
+    if (!button) throw new Error(`Botão de excluir não encontrado: ${question}`)
+    return button
+  }
+
+  it('exclui a enquete escolhida depois da confirmação', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const { container, unmount } = await renderResults()
+    await flush()
+
+    await click(deleteButton(container, 'Qual oferta?'))
+
+    expect(pollApi.remove).toHaveBeenCalledWith('poll-1')
+    await unmount()
+    confirmSpy.mockRestore()
+  })
+
+  it('não exclui quando o usuário cancela a confirmação', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const { container, unmount } = await renderResults()
+    await flush()
+
+    await click(deleteButton(container, 'Qual oferta?'))
+
+    expect(pollApi.remove).not.toHaveBeenCalled()
+    await unmount()
+    confirmSpy.mockRestore()
   })
 })
