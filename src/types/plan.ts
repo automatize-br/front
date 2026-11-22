@@ -24,6 +24,8 @@ export interface IPlanLimits {
   pollsEnabled?: boolean
   memberAnalyticsEnabled?: boolean
   metricsEnabled?: boolean
+  /** Copiador de Ofertas (grupos monitorados). */
+  copyOfferEnabled?: boolean
 }
 
 export type PlanInterval = 'month' | 'year'

@@ -20,6 +20,7 @@ const PlatformsPage = lazy(() => import('../features/settings/pages/PlatformsPag
 const AutomaticDispatchPage = lazy(() => import('../features/settings/pages/AutomaticDispatchPage.tsx'))
 const AutomationGroupPage = lazy(() => import('../features/settings/pages/AutomationGroupPage.tsx'))
 const SubscriptionPage = lazy(() => import('../features/subscription/pages/SubscriptionPage.tsx'))
+const UpgradePage = lazy(() => import('../features/subscription/pages/UpgradePage.tsx'))
 const StorePage = lazy(() => import('../features/store/pages/StorePage.tsx'))
 const TutorialsPage = lazy(() => import('../features/tutorials/pages/TutorialsPage.tsx'))
 const ShowcasesPage = lazy(() => import('../features/showcases/pages/ShowcasesPage.tsx'))
@@ -105,6 +106,8 @@ export default function AppRoutes() {
             <Route path="/settings/automatic-dispatch" element={<AutomaticDispatchPage />} />
             <Route path="/settings/automation-group" element={<AutomationGroupPage />} />
             <Route path="/subscription" element={<SubscriptionPage />} />
+            {/* Destino de todo CTA de recurso bloqueado (antes caía em 404) */}
+            <Route path="/planos" element={<UpgradePage />} />
             <Route path="/store" element={<StorePage />} />
             <Route path="/tutoriais" element={<TutorialsPage />} />
             <Route path="/showcases" element={<ShowcasesPage />} />
@@ -126,7 +129,18 @@ export default function AppRoutes() {
             <Route path="/segments" element={<SegmentsPage />} />
             <Route path="/whatsapp" element={<WhatsAppPage />} />
             <Route path="/sending-groups" element={<SendingGroupsPage />} />
-            <Route path="/monitoring-groups" element={<MonitoringGroupsPage />} />
+            <Route
+              path="/monitoring-groups"
+              element={
+                <PlanFeatureGate
+                  feature="copyOffer"
+                  title="Copiador de Ofertas"
+                  description="O Copiador de Ofertas está disponível a partir do plano Prime. Faça upgrade para capturar ofertas dos seus grupos e reenviá-las automaticamente."
+                >
+                  <MonitoringGroupsPage />
+                </PlanFeatureGate>
+              }
+            />
             <Route path="/messages" element={<MessagesPage />} />
             <Route path="/polls" element={<PlanFeatureGate feature="polls" title="Enquetes"><PollsPage /></PlanFeatureGate>} />
             <Route path="/schedules" element={<SchedulesPage />} />

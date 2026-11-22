@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { ListChecks } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { ListChecks, Trash2 } from 'lucide-react'
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
@@ -8,6 +9,7 @@ import EmptyState from '../../../components/ui/EmptyState.tsx'
 import Select from '../../../components/ui/Select.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
 import { pollApi } from '../../../services/pollApi.ts'
+import { toApiError } from '../../../services/apiClient.ts'
 import type { IPollResults } from '../../../types/poll.ts'
 
 type BadgeVariant = 'success' | 'danger' | 'warning' | 'info' | 'neutral'
@@ -149,6 +151,24 @@ interface PollResultsProps {
 
 export default function PollResults({ selectedId, onSelect, onCreate }: PollResultsProps) {
   const detailRef = useRef<HTMLDivElement>(null)
+  const queryClient = useQueryClient()
+
+  // Pedido do dono (22/11/2026): poder EXCLUIR a enquete (não só criar/ver).
+  const remove = useMutation({
+    mutationFn: (messageId: string) => pollApi.remove(messageId),
+    onSuccess: (result, messageId) => {
+      void queryClient.invalidateQueries({ queryKey: ['polls'] })
+      if (messageId === selectedId) onSelect('')
+      toast.success(result.cancelled ? 'Enquete agendada cancelada e excluída.' : 'Enquete excluída.')
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
+  function confirmDelete(messageId: string, question: string): void {
+    const label = question.trim().length > 60 ? `${question.trim().slice(0, 60)}…` : question.trim()
+    if (!window.confirm(`Excluir a enquete "${label}"? Os votos registrados serão apagados.`)) return
+    remove.mutate(messageId)
+  }
 
   const {
     data: polls,
@@ -235,11 +255,11 @@ export default function PollResults({ selectedId, onSelect, onCreate }: PollResu
             const badge = statusBadge(poll.status)
             const isSelected = poll.messageId === effectiveId
             return (
-              <li key={poll.messageId}>
+              <li key={poll.messageId} className="flex items-stretch gap-1">
                 <button
                   type="button"
                   onClick={() => selectPoll(poll.messageId)}
-                  className={`min-h-11 w-full rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                  className={`min-h-11 min-w-0 flex-1 rounded-lg border px-3 py-2.5 text-left transition-colors ${
                     isSelected ? 'border-primary bg-primary/5' : 'border-line hover:bg-hover'
                   }`}
                 >
@@ -252,6 +272,16 @@ export default function PollResults({ selectedId, onSelect, onCreate }: PollResu
                     <span>{groupsLabel(poll.groupsCount)}</span>
                     <Badge variant={badge.variant}>{badge.label}</Badge>
                   </div>
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Excluir enquete ${poll.question}`}
+                  title="Excluir enquete"
+                  disabled={remove.isPending}
+                  onClick={() => confirmDelete(poll.messageId, poll.question)}
+                  className="flex w-10 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-danger/10 hover:text-danger disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Trash2 className="size-4" aria-hidden />
                 </button>
               </li>
             )

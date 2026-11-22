@@ -52,7 +52,13 @@ interface NavItem {
   /** Link externo → abre em nova aba (<a target="_blank">) em vez de NavLink. */
   externalUrl?: string
   /** Recurso do plano: quando o plano diz `false`, vira item bloqueado (CTA planos). */
-  feature?: 'polls' | 'memberAnalytics' | 'metrics'
+  feature?: 'polls' | 'memberAnalytics' | 'metrics' | 'copyOffer'
+  /**
+   * Recurso INDISPONÍVEL no plano some do menu (em vez de aparecer com cadeado).
+   * Usado no Copiador de Ofertas: o Plus (R$ 14,90) não tem o recurso e o
+   * cliente pediu para OCULTAR (não anunciar como bloqueado).
+   */
+  hideWhenLocked?: boolean
 }
 
 const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
@@ -80,7 +86,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
       // { label: 'Explorar ofertas', icon: Package, to: '/products' },
       { label: 'Minhas ofertas', icon: BookmarkCheck, to: '/offers' },
       { label: 'Ofertas automáticas', icon: Sparkles, to: '/offers/automatic', beta: true },
-      { label: 'Copiador de Ofertas', icon: Radio, to: '/monitoring-groups' },
+      { label: 'Copiador de Ofertas', icon: Radio, to: '/monitoring-groups', feature: 'copyOffer', hideWhenLocked: true },
       { label: 'Cupons', icon: TicketPercent, to: '/coupons' },
     ],
   },
@@ -142,6 +148,8 @@ function NavList({ variant, onNavigate }: { variant: 'rail' | 'drawer'; onNaviga
           <ul className="space-y-0.5">
             {section.items.map((item) => {
               const Icon = item.icon
+              // Recurso fora do plano que não deve nem aparecer no menu.
+              if (item.hideWhenLocked && item.feature && planLimits?.features?.[item.feature] === false) return null
               const rowBase = `flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm ${isRail ? 'justify-center lg:justify-start' : ''}`
               const label = <span className={`flex-1 truncate ${isRail ? 'hidden lg:block' : ''}`}>{item.label}</span>
 

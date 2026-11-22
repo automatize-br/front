@@ -189,8 +189,11 @@ export default function AutoOffersPage() {
         mentionAll,
         ...(templateIds.length ? { templateIds, templateRotation } : {}),
         schedule: {
-          startDate: startDate ? new Date(`${startDate}T00:00:00Z`).toISOString() : null,
-          endDate: endDate ? new Date(`${endDate}T00:00:00Z`).toISOString() : null,
+          // Data pura (YYYY-MM-DD): o servidor ancora na meia-noite do FUSO do
+          // usuário. Mandar `toISOString()` de 00:00Z caía em 21h do dia
+          // anterior em Brasília (bug 22/11 × 23/11).
+          startDate: startDate || null,
+          endDate: endDate || null,
           daysOfWeek: days,
           windowStart,
           windowEnd,

@@ -8,6 +8,14 @@ export const pollApi = {
     return response.data.data
   },
 
+  /** Exclui a enquete (cancela antes se estiver agendada). */
+  async remove(messageId: string): Promise<{ deleted: boolean; cancelled: boolean }> {
+    const response = await apiClient.delete<ApiSuccess<{ deleted: boolean; cancelled: boolean }>>(
+      `/polls/${encodeURIComponent(messageId)}`,
+    )
+    return response.data.data
+  },
+
   async results(messageId: string): Promise<IPollResults> {
     const response = await apiClient.get<ApiSuccess<IPollResults>>(`/polls/${encodeURIComponent(messageId)}`)
     return response.data.data
