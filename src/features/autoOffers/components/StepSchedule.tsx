@@ -178,6 +178,12 @@ export default function StepSchedule({
         <p className="mt-2 text-xs text-muted">
           Intervalo mínimo de {gap} min por grupo (piso do seu plano). Distribuímos as ofertas ao longo da janela.
         </p>
+        {maxInterval > minInterval ? (
+          <p className="mt-1 text-xs text-muted">
+            Na prática os envios variam entre <strong>{minInterval}</strong> e <strong>{maxInterval}</strong> min. Para
+            enviar sempre a cada {minInterval} min, defina o intervalo máximo igual ao mínimo.
+          </p>
+        ) : null}
         {lockedOptions.length > 0 ? (
           <p className="mt-1 text-xs text-muted">
             Bloqueado no seu plano:{' '}
