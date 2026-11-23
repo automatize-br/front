@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react'
@@ -91,18 +91,15 @@ export default function AutoOffersPage() {
   // Piso de frequência do PLANO (Plus 30 · Prime 15 · Ultra 10). O servidor é
   // a autoridade; aqui só ajustamos o formulário para o usuário não errar.
   const planMinGap = Math.max(10, Math.round(planLimits?.limits?.minSendGapMinutes ?? 10))
+  // Frequência EFETIVA = escolha do usuário, nunca abaixo do piso do plano.
+  const effectiveMinInterval = Math.max(minInterval, planMinGap)
+  const effectiveMaxInterval = Math.max(maxInterval, effectiveMinInterval)
   // Plataformas incluídas no PLANO (vazio/ausente = todas as ativas).
   const allowedMarketplaces = useMemo(() => {
     const all = capabilities?.marketplaces ?? []
     const list = planLimits?.marketplaces
     return Array.isArray(list) && list.length > 0 ? all.filter((marketplace) => list.includes(marketplace)) : all
   }, [capabilities, planLimits])
-
-  // Plano com piso maior (ex.: Plus 30): sobe o intervalo já escolhido.
-  useEffect(() => {
-    setMinInterval((current) => (current < planMinGap ? planMinGap : current))
-    setMaxInterval((current) => (current < planMinGap ? planMinGap : current))
-  }, [planMinGap])
 
   const connected = (accounts ?? []).filter((account) => account.status === 'CONNECTED')
   const effectiveAccount = accountId || connected[0]?.whatsappAccountId || ''
@@ -158,7 +155,13 @@ export default function AutoOffersPage() {
       ),
     [categoryIds, capabilities, tree],
   )
-  const scheduleText = scheduleSummary({ days, windowStart, windowEnd, minInterval, maxInterval })
+  const scheduleText = scheduleSummary({
+    days,
+    windowStart,
+    windowEnd,
+    minInterval: effectiveMinInterval,
+    maxInterval: effectiveMaxInterval,
+  })
   const activeCount = list?.activeCount ?? 0
   const maxActive = list?.maxActive ?? 2
   // Teto de CATEGORIAS por automação (vem de capabilities; fallback 30).
@@ -206,8 +209,8 @@ export default function AutoOffersPage() {
           daysOfWeek: days,
           windowStart,
           windowEnd,
-          minIntervalMinutes: minInterval,
-          maxIntervalMinutes: maxInterval,
+          minIntervalMinutes: effectiveMinInterval,
+          maxIntervalMinutes: effectiveMaxInterval,
           dailyPerGroup: dailyPerGroup ? Number(dailyPerGroup) : null,
         },
       }),
@@ -261,8 +264,8 @@ export default function AutoOffersPage() {
     categoriesCount: categoryIds.length,
     windowStart,
     windowEnd,
-    minInterval,
-    maxInterval,
+    minInterval: effectiveMinInterval,
+    maxInterval: effectiveMaxInterval,
     repeatDays,
     dailyPerGroup,
     startDate,
@@ -297,8 +300,8 @@ export default function AutoOffersPage() {
           ? scheduleStepError({
               windowStart,
               windowEnd,
-              minInterval,
-              maxInterval,
+              minInterval: effectiveMinInterval,
+              maxInterval: effectiveMaxInterval,
               repeatDays,
               dailyPerGroup,
               startDate,
@@ -384,9 +387,9 @@ export default function AutoOffersPage() {
                 onWindowStart={setWindowStart}
                 windowEnd={windowEnd}
                 onWindowEnd={setWindowEnd}
-                minInterval={minInterval}
+                minInterval={effectiveMinInterval}
                 onMinInterval={setMinInterval}
-                maxInterval={maxInterval}
+                maxInterval={effectiveMaxInterval}
                 onMaxInterval={setMaxInterval}
                 repeatDays={repeatDays}
                 onRepeatDays={setRepeatDays}
