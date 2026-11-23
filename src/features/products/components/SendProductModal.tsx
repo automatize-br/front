@@ -8,12 +8,13 @@ import DateTimeField from '../../../components/ui/DateTimeField.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
 import Select from '../../../components/ui/Select.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
+import SendFormatField from '../../messages/components/SendFormatField.tsx'
 import CouponPicker, { useResolvedCoupon } from '../../coupons/components/CouponPicker.tsx'
 import { messageApi, templateApi } from '../../../services/messageApi.ts'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import type { IProduct } from '../../../types/product.ts'
-import type { IMessageTargetPreview } from '../../../types/message.ts'
+import type { IMessageTargetPreview, SendFormat } from '../../../types/message.ts'
 
 // ============================================================================
 // SendProductModal — envio/agendamento de uma oferta. Permite escolher o
@@ -36,6 +37,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
   const [ignoreGuards, setIgnoreGuards] = useState(false)
   const [mentionAll, setMentionAll] = useState(false)
   const [couponId, setCouponId] = useState<string | null | undefined>(undefined)
+  const [sendFormat, setSendFormat] = useState<SendFormat>('image')
   const [eligibility, setEligibility] = useState<IMessageTargetPreview | null>(null)
   const [minDateTime] = useState(() =>
     new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16),
@@ -132,6 +134,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
         productId: product.productId,
         ...target,
         ...resolvedCoupon,
+        sendFormat,
       }),
     onSuccess: (message) => {
       invalidate()
@@ -149,6 +152,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
         productId: product.productId,
         ...target,
         ...resolvedCoupon,
+        sendFormat,
         scheduledAt: new Date(scheduleAt).toISOString(),
       }),
     onSuccess: () => {
@@ -217,6 +221,8 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
             value={couponId}
             onChange={setCouponId}
           />
+
+          <SendFormatField value={sendFormat} onChange={setSendFormat} />
 
           {/* Destinatários: todos os ativos OU grupos específicos */}
           <div className="rounded-lg border border-line p-4">
