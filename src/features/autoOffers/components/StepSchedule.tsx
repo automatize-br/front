@@ -1,9 +1,10 @@
-import { CalendarDays, Clock } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { CalendarDays, Clock, Lock } from 'lucide-react'
 import InputField from '../../../components/ui/Input.tsx'
 import Select from '../../../components/ui/Select.tsx'
 import { AUTO_OFFER_WEEKDAYS } from '../../../types/autoOffer.ts'
 import type { AutoOfferWeekday } from '../../../types/autoOffer.ts'
-import { labelForWeekday, scheduleSummary } from '../helpers.ts'
+import { buildIntervalOptions, labelForWeekday, scheduleSummary } from '../helpers.ts'
 import CheckIndicator from './CheckIndicator.tsx'
 
 // ============================================================================
@@ -18,12 +19,6 @@ const REPEAT_OPTIONS = [
   { value: '15', label: '15 dias' },
   { value: '30', label: '30 dias' },
 ]
-
-const INTERVAL_PRESETS = [10, 15, 20, 30, 45, 60, 90, 120, 180, 240]
-
-function uniqueIntervals(values: number[]): number[] {
-  return [...new Set(values.filter((value) => Number.isFinite(value) && value > 0))].sort((a, b) => a - b)
-}
 
 interface StepScheduleProps {
   windowStart: string
@@ -73,6 +68,9 @@ export default function StepSchedule({
   minGapMinutes = 10,
 }: StepScheduleProps) {
   const gap = Math.max(1, Math.round(minGapMinutes))
+  // Intervalos abaixo do piso do plano aparecem BLOQUEADOS (não somem).
+  const intervalOptions = buildIntervalOptions(gap, [minInterval])
+  const lockedOptions = intervalOptions.filter((option) => option.locked)
   const allDays = days.length === AUTO_OFFER_WEEKDAYS.length
   const repeatValue = REPEAT_OPTIONS.some((option) => option.value === String(repeatDays)) ? String(repeatDays) : '7'
 
@@ -153,17 +151,21 @@ export default function StepSchedule({
               onMinInterval(next)
               if (maxInterval < next) onMaxInterval(next)
             }}
-            options={uniqueIntervals([...INTERVAL_PRESETS, minInterval])
-              .filter((value) => value >= gap)
-              .map((value) => ({ value: String(value), label: `${value} min` }))}
+            options={intervalOptions.map((option) => ({
+              value: String(option.value),
+              label: option.label,
+              disabled: option.locked,
+              ...(option.hint ? { hint: option.hint } : {}),
+              ...(option.locked ? { icon: <Lock className="size-3.5" aria-hidden /> } : {}),
+            }))}
           />
           <Select
             label="Intervalo máximo (min)"
             value={String(maxInterval)}
             onChange={(value) => onMaxInterval(Number(value))}
-            options={uniqueIntervals([...INTERVAL_PRESETS, maxInterval])
-              .filter((value) => value >= minInterval)
-              .map((value) => ({ value: String(value), label: `${value} min` }))}
+            options={intervalOptions
+              .filter((option) => !option.locked && option.value >= minInterval)
+              .map((option) => ({ value: String(option.value), label: option.label }))}
           />
           <InputField
             label="Ofertas por dia por grupo (opcional)"
@@ -175,8 +177,16 @@ export default function StepSchedule({
         </div>
         <p className="mt-2 text-xs text-muted">
           Intervalo mínimo de {gap} min por grupo (piso do seu plano). Distribuímos as ofertas ao longo da janela.
-          {gap > 10 ? ' Para enviar a cada 15 ou 10 minutos, faça upgrade do plano.' : null}
         </p>
+        {lockedOptions.length > 0 ? (
+          <p className="mt-1 text-xs text-muted">
+            Bloqueado no seu plano:{' '}
+            {lockedOptions.map((option) => `${option.label}${option.hint ? ` (${option.hint})` : ''}`).join(' · ')}.{' '}
+            <Link to="/planos" className="font-semibold text-primary hover:underline">
+              Fazer upgrade
+            </Link>
+          </p>
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-3 rounded-xl border border-line bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between">

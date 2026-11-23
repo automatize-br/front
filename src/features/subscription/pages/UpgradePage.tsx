@@ -29,6 +29,7 @@ function intervalLabel(plan: IPlan): string {
 
 function PlanCard({ plan, current }: { plan: IPlan; current: boolean }) {
   const checkoutUrl = safeExternalUrl(plan.checkoutUrl)
+  const gapMinutes = plan.limits.minSendGapMinutes ?? 0
   const features = plan.features.filter((feature) => feature.trim().length > 0)
 
   return (
@@ -57,6 +58,13 @@ function PlanCard({ plan, current }: { plan: IPlan; current: boolean }) {
       </p>
 
       {plan.description ? <p className="mt-2 text-xs text-muted">{plan.description}</p> : null}
+
+      {/* Diferencial que mais converte (23/11/2026): frequência do disparo. */}
+      {gapMinutes > 0 ? (
+        <p className="mt-3 rounded-lg bg-info px-3 py-2 text-xs font-semibold text-primary">
+          Disparo automático a cada {gapMinutes} min por grupo
+        </p>
+      ) : null}
 
       {features.length > 0 ? (
         <ul className="mt-4 flex-1 space-y-2">
