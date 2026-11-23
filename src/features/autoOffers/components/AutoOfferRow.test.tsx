@@ -25,6 +25,7 @@ function rowFixture(overrides: Partial<IAutoOfferListItem> = {}): IAutoOfferList
     templateId: null,
     templateIds: [],
     templateRotation: 'sequence',
+    sendFormat: 'image',
     timezone: 'America/Sao_Paulo',
     schedule: {
       startDate: null,
@@ -158,6 +159,19 @@ describe('autoOffers — AutoOfferRow', () => {
     expect(toggle.getAttribute('title')).toContain('não é limite de envios por grupo')
     const badge = [...container.querySelectorAll('span')].some((el) => el.textContent === 'Inativa')
     expect(badge).toBe(true)
+    await unmount()
+  })
+
+  it('a lista mostra quando a automação usa prévia do link', async () => {
+    const { container, unmount } = await renderView(
+      <AutoOfferList>
+        <AutoOfferRow {...PROPS} autoOffer={rowFixture({ sendFormat: 'link_preview' })} />
+      </AutoOfferList>,
+    )
+
+    expect(container.textContent).toContain('prévia do link')
+    const messageButton = container.querySelector<HTMLButtonElement>('button[aria-label="Mensagem de Achadinhos diários"]')
+    expect(messageButton?.title).toBe('Mensagem')
     await unmount()
   })
 

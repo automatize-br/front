@@ -75,6 +75,12 @@ export default function AutoOfferRow({
                 {templateCount} templates ({autoOffer.templateRotation === 'random' ? 'aleatório' : 'em sequência'})
               </>
             ) : null}
+            {autoOffer.sendFormat === 'link_preview' ? (
+              <>
+                {' · '}
+                prévia do link
+              </>
+            ) : null}
           </p>
           <p className="mt-0.5 text-[11px] text-muted">
             Próxima: {shortDateTime(autoOffer.nextRunAt)}
@@ -101,8 +107,8 @@ export default function AutoOfferRow({
         <Badge variant={autoOffer.enabled ? 'success' : 'neutral'}>{autoOffer.enabled ? 'Ativa' : 'Inativa'}</Badge>
         <button
           type="button"
-          title="Templates"
-          aria-label={`Templates de ${autoOffer.name}`}
+          title="Mensagem"
+          aria-label={`Mensagem de ${autoOffer.name}`}
           data-testid={`templates:${autoOffer.autoOfferId}`}
           className="rounded-lg p-2 text-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
           onClick={() => setTemplatesOpen(true)}

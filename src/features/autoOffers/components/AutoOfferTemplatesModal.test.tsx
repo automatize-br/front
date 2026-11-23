@@ -49,6 +49,7 @@ const AUTO_OFFER: IAutoOffer = {
   templateId: 't1',
   templateIds: ['t1'],
   templateRotation: 'sequence',
+  sendFormat: 'image',
   timezone: 'America/Sao_Paulo',
   schedule: {
     startDate: null,
@@ -127,8 +128,45 @@ describe('AutoOfferTemplatesModal', () => {
     expect(autoOfferApi.update).toHaveBeenCalledWith('ao-1', {
       templateIds: ['t1', 't2'],
       templateRotation: 'random',
+      sendFormat: 'image',
     })
-    expect(document.body.textContent).toContain('Templates atualizados.')
+    expect(document.body.textContent).toContain('Mensagem atualizada.')
+    await unmount()
+  })
+
+  it('salvar a mensagem envia o formato escolhido', async () => {
+    const onClose = vi.fn()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+    const { container, unmount } = await renderView(
+      <QueryClientProvider client={client}>
+        <AutoOfferTemplatesModal autoOffer={AUTO_OFFER} open onClose={onClose} />
+        <Toaster />
+      </QueryClientProvider>,
+    )
+    await flush()
+
+    expect(container.textContent).toContain('Mensagem')
+    expect(container.textContent).toContain('Formato da oferta')
+
+    const preview = [...container.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((button) =>
+      button.textContent?.includes('Prévia do link'),
+    )
+    if (!preview) throw new Error('Opção Prévia do link não encontrada')
+    await click(preview)
+
+    const save = [...container.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
+      button.textContent?.includes('Salvar'),
+    )
+    if (!save) throw new Error('Botão Salvar não encontrado')
+    await click(save)
+    await flush()
+
+    expect(autoOfferApi.update).toHaveBeenCalledWith('ao-1', {
+      templateIds: ['t1'],
+      templateRotation: 'sequence',
+      sendFormat: 'link_preview',
+    })
+    expect(document.body.textContent).toContain('Mensagem atualizada.')
     await unmount()
   })
 })

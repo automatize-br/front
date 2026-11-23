@@ -15,6 +15,8 @@ const PROPS = {
   onTemplateIds: () => undefined,
   templateRotation: 'sequence' as const,
   onTemplateRotation: () => undefined,
+  sendFormat: 'image' as const,
+  onSendFormat: () => undefined,
   groups: [],
   groupIds: [],
   onGroupIds: () => undefined,
@@ -47,6 +49,24 @@ describe('autoOffers — StepDestinations', () => {
     const toggle = container.querySelector('[role="switch"]') as HTMLButtonElement
     await click(toggle)
     expect(onMentionAll).toHaveBeenCalledWith(true)
+    await unmount()
+  })
+
+  it('mostra Foto + texto por padrão e avisa a troca para prévia do link', async () => {
+    const onSendFormat = vi.fn()
+    const { container, unmount } = await renderView(
+      <StepDestinations {...PROPS} mentionAll={false} onMentionAll={() => undefined} onSendFormat={onSendFormat} />,
+    )
+
+    const radios = [...container.querySelectorAll<HTMLButtonElement>('[role="radio"]')]
+    const image = radios.find((button) => button.textContent?.includes('Foto + texto'))
+    const preview = radios.find((button) => button.textContent?.includes('Prévia do link'))
+    expect(image?.getAttribute('aria-checked')).toBe('true')
+    expect(preview?.getAttribute('aria-checked')).toBe('false')
+
+    if (!preview) throw new Error('Opção Prévia do link não encontrada')
+    await click(preview)
+    expect(onSendFormat).toHaveBeenCalledWith('link_preview')
     await unmount()
   })
 })

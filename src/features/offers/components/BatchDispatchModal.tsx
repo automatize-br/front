@@ -9,10 +9,12 @@ import Modal from '../../../components/ui/Modal.tsx'
 import Select from '../../../components/ui/Select.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
 import TemplateRotationField from '../../templates/components/TemplateRotationField.tsx'
+import SendFormatField from '../../messages/components/SendFormatField.tsx'
 import { messageApi, templateApi } from '../../../services/messageApi.ts'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import type { TemplateRotation } from '../../../types/autoOffer.ts'
+import type { SendFormat } from '../../../types/message.ts'
 
 type TargetMode = 'all' | 'selected'
 type WhenMode = 'now' | 'scheduled' | 'random'
@@ -109,6 +111,7 @@ export default function BatchDispatchModal({
   const [accountId, setAccountId] = useState('')
   const [templateIds, setTemplateIds] = useState<string[]>([])
   const [templateRotation, setTemplateRotation] = useState<TemplateRotation>('sequence')
+  const [sendFormat, setSendFormat] = useState<SendFormat>('image')
   const [mode, setMode] = useState<TargetMode>('all')
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([])
   const [mentionAll, setMentionAll] = useState(false)
@@ -193,6 +196,7 @@ export default function BatchDispatchModal({
     queryFn: () =>
       messageApi.previewBatch({
         whatsappAccountId: effectiveAccount,
+        sendFormat,
         ...templatePayload,
         productIds,
         ...(mode === 'all' ? { toAllActiveGroups: true } : { groupIds: selectedGroupIds }),
@@ -210,6 +214,7 @@ export default function BatchDispatchModal({
     mutationFn: () =>
       messageApi.dispatchBatch({
         whatsappAccountId: effectiveAccount,
+        sendFormat,
         ...templatePayload,
         productIds,
         ...(mode === 'all' ? { toAllActiveGroups: true } : { groupIds: selectedGroupIds }),
@@ -306,6 +311,8 @@ export default function BatchDispatchModal({
             label="Modelos da mensagem"
             placeholder="Escolha ao menos um modelo"
           />
+
+          <SendFormatField value={sendFormat} onChange={setSendFormat} />
 
           <div>
             <h3 className="text-sm font-semibold text-ink">Grupos de destino</h3>

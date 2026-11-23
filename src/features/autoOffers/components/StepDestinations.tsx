@@ -2,7 +2,8 @@ import { AtSign } from 'lucide-react'
 import Select from '../../../components/ui/Select.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
 import TemplateRotationField from '../../templates/components/TemplateRotationField.tsx'
-import type { IMessageTemplate } from '../../../types/message.ts'
+import SendFormatField from '../../messages/components/SendFormatField.tsx'
+import type { IMessageTemplate, SendFormat } from '../../../types/message.ts'
 import type { IGroupView, IWhatsappAccountView } from '../../../types/whatsapp.ts'
 import type { Marketplace } from '../../../types/marketplace.ts'
 import type { TemplateRotation } from '../../../types/autoOffer.ts'
@@ -22,6 +23,8 @@ interface StepDestinationsProps {
   onTemplateIds: (ids: string[]) => void
   templateRotation: TemplateRotation
   onTemplateRotation: (rotation: TemplateRotation) => void
+  sendFormat: SendFormat
+  onSendFormat: (value: SendFormat) => void
   groups: IGroupView[]
   groupIds: string[]
   onGroupIds: (ids: string[]) => void
@@ -44,6 +47,8 @@ export default function StepDestinations({
   onTemplateIds,
   templateRotation,
   onTemplateRotation,
+  sendFormat,
+  onSendFormat,
   groups,
   groupIds,
   onGroupIds,
@@ -99,6 +104,8 @@ export default function StepDestinations({
         label="Templates da mensagem (opcional)"
         placeholder="Padrão da Vupia"
       />
+
+      <SendFormatField value={sendFormat} onChange={onSendFormat} />
 
       <div>
         <div className="flex items-center justify-between gap-2">

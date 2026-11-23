@@ -18,6 +18,7 @@ import SendLimitBanner from '../../plans/components/SendLimitBanner.tsx'
 import type { Marketplace } from '../../../types/marketplace.ts'
 import { AUTO_OFFER_WEEKDAYS } from '../../../types/autoOffer.ts'
 import type { AutoOfferWeekday, IAutoOffer, OfferCriterion, TemplateRotation } from '../../../types/autoOffer.ts'
+import type { SendFormat } from '../../../types/message.ts'
 import {
   applyCategoryChange,
   composeFormValidationError,
@@ -60,6 +61,7 @@ export default function AutoOffersPage() {
   const [mentionAll, setMentionAll] = useState(false)
   const [templateIds, setTemplateIds] = useState<string[]>([])
   const [templateRotation, setTemplateRotation] = useState<TemplateRotation>('sequence')
+  const [sendFormat, setSendFormat] = useState<SendFormat>('image')
   const [windowStart, setWindowStart] = useState('08:00')
   const [windowEnd, setWindowEnd] = useState('22:00')
   const [minInterval, setMinInterval] = useState(30)
@@ -199,6 +201,7 @@ export default function AutoOffersPage() {
         whatsappAccountId: effectiveAccount,
         groupIds,
         mentionAll,
+        sendFormat,
         ...(templateIds.length ? { templateIds, templateRotation } : {}),
         schedule: {
           // Data pura (YYYY-MM-DD): o servidor ancora na meia-noite do FUSO do
@@ -224,6 +227,7 @@ export default function AutoOffersPage() {
       setMentionAll(false)
       setTemplateIds([])
       setTemplateRotation('sequence')
+      setSendFormat('image')
       setStartDate('')
       setEndDate('')
       setStep(1)
@@ -416,6 +420,8 @@ export default function AutoOffersPage() {
                 onTemplateIds={setTemplateIds}
                 templateRotation={templateRotation}
                 onTemplateRotation={setTemplateRotation}
+                sendFormat={sendFormat}
+                onSendFormat={setSendFormat}
                 groups={accountGroups}
                 groupIds={groupIds}
                 onGroupIds={setGroupIds}
