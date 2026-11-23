@@ -44,6 +44,8 @@ export interface IAutoOfferFormShape {
   selectedGroups: number
   sendingLimit: number | null
   daysCount?: number
+  /** Piso de frequência do plano (Plus 30 · Prime 15 · Ultra 10). */
+  minGapMinutes?: number
 }
 
 /** Categorias do catálogo + curadas, sem duplicar, na ordem recebida. */
@@ -126,6 +128,7 @@ export function scheduleStepError({
   startDate,
   endDate,
   daysCount,
+  minGapMinutes = 10,
 }: {
   windowStart: string
   windowEnd: string
@@ -136,11 +139,16 @@ export function scheduleStepError({
   startDate: string
   endDate: string
   daysCount?: number
+  /** Piso de frequência do plano (ex.: Plus 30, Prime 15, Ultra 10). */
+  minGapMinutes?: number
 }): string | null {
+  const gap = Math.max(10, Math.round(minGapMinutes))
   if (windowStart.length < 4 || windowEnd.length < 4) return 'Informe os horários da janela (HH:MM).'
   if (windowStart >= windowEnd) return 'O horário de início deve ser antes do fim.'
-  if (minInterval < 10 || maxInterval < 10 || minInterval > 1440 || maxInterval > 1440) {
-    return 'Intervalo mínimo de 10 minutos (por grupo).'
+  if (minInterval < gap || maxInterval < gap || minInterval > 1440 || maxInterval > 1440) {
+    return gap > 10
+      ? `Seu plano permite disparos a cada ${gap} minutos, no mínimo. Faça upgrade para reduzir.`
+      : `Intervalo mínimo de ${gap} minutos (por grupo).`
   }
   if (minInterval > maxInterval) return 'O intervalo mínimo não pode ser maior que o máximo.'
   if (repeatDays < 0 || repeatDays > 30) return 'Evitar repetidos: entre 0 e 30 dias.'

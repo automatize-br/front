@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react'
@@ -88,12 +88,21 @@ export default function AutoOffersPage() {
   const { data: accounts } = useQuery({ queryKey: ['whatsapp-accounts'], queryFn: whatsappApi.listAccounts })
   const { data: templates } = useQuery({ queryKey: ['templates'], queryFn: templateApi.getAll })
   const { data: planLimits } = useQuery({ queryKey: ['plan-limits'], queryFn: planApi.getLimits })
+  // Piso de frequência do PLANO (Plus 30 · Prime 15 · Ultra 10). O servidor é
+  // a autoridade; aqui só ajustamos o formulário para o usuário não errar.
+  const planMinGap = Math.max(10, Math.round(planLimits?.limits?.minSendGapMinutes ?? 10))
   // Plataformas incluídas no PLANO (vazio/ausente = todas as ativas).
   const allowedMarketplaces = useMemo(() => {
     const all = capabilities?.marketplaces ?? []
     const list = planLimits?.marketplaces
     return Array.isArray(list) && list.length > 0 ? all.filter((marketplace) => list.includes(marketplace)) : all
   }, [capabilities, planLimits])
+
+  // Plano com piso maior (ex.: Plus 30): sobe o intervalo já escolhido.
+  useEffect(() => {
+    setMinInterval((current) => (current < planMinGap ? planMinGap : current))
+    setMaxInterval((current) => (current < planMinGap ? planMinGap : current))
+  }, [planMinGap])
 
   const connected = (accounts ?? []).filter((account) => account.status === 'CONNECTED')
   const effectiveAccount = accountId || connected[0]?.whatsappAccountId || ''
@@ -261,6 +270,7 @@ export default function AutoOffersPage() {
     selectedGroups: groupIds.length,
     sendingLimit,
     daysCount: days.length,
+    minGapMinutes: planMinGap,
   })
 
   const missing =
@@ -294,6 +304,7 @@ export default function AutoOffersPage() {
               startDate,
               endDate,
               daysCount: days.length,
+              minGapMinutes: planMinGap,
             })
           : null
     if (error) {
@@ -387,6 +398,7 @@ export default function AutoOffersPage() {
                 onEndDate={setEndDate}
                 days={days}
                 onDaysChange={setDays}
+                minGapMinutes={planMinGap}
               />
             ) : (
               <StepDestinations

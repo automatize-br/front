@@ -44,6 +44,11 @@ interface StepScheduleProps {
   onEndDate: (value: string) => void
   days: AutoOfferWeekday[]
   onDaysChange: (days: AutoOfferWeekday[]) => void
+  /**
+   * Piso de frequência do PLANO (minutos). Ex.: Plus 30, Prime 15, Ultra 10.
+   * O servidor recusa intervalo menor — aqui só mostramos/limitamos na tela.
+   */
+  minGapMinutes?: number
 }
 
 export default function StepSchedule({
@@ -65,7 +70,9 @@ export default function StepSchedule({
   onEndDate,
   days,
   onDaysChange,
+  minGapMinutes = 10,
 }: StepScheduleProps) {
+  const gap = Math.max(1, Math.round(minGapMinutes))
   const allDays = days.length === AUTO_OFFER_WEEKDAYS.length
   const repeatValue = REPEAT_OPTIONS.some((option) => option.value === String(repeatDays)) ? String(repeatDays) : '7'
 
@@ -146,10 +153,9 @@ export default function StepSchedule({
               onMinInterval(next)
               if (maxInterval < next) onMaxInterval(next)
             }}
-            options={uniqueIntervals([...INTERVAL_PRESETS, minInterval]).map((value) => ({
-              value: String(value),
-              label: `${value} min`,
-            }))}
+            options={uniqueIntervals([...INTERVAL_PRESETS, minInterval])
+              .filter((value) => value >= gap)
+              .map((value) => ({ value: String(value), label: `${value} min` }))}
           />
           <Select
             label="Intervalo máximo (min)"
@@ -168,7 +174,8 @@ export default function StepSchedule({
           />
         </div>
         <p className="mt-2 text-xs text-muted">
-          Intervalo mínimo de 10 minutos por grupo (piso do plano). Distribuímos as ofertas ao longo da janela.
+          Intervalo mínimo de {gap} min por grupo (piso do seu plano). Distribuímos as ofertas ao longo da janela.
+          {gap > 10 ? ' Para enviar a cada 15 ou 10 minutos, faça upgrade do plano.' : null}
         </p>
       </div>
 
