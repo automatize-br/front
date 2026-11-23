@@ -44,6 +44,8 @@ export interface IAutoOfferFormShape {
   selectedGroups: number
   sendingLimit: number | null
   daysCount?: number
+  /** Piso de frequência do plano (Plus 30 · Prime 15 · Ultra 10). */
+  minGapMinutes?: number
 }
 
 /** Categorias do catálogo + curadas, sem duplicar, na ordem recebida. */
@@ -126,6 +128,7 @@ export function scheduleStepError({
   startDate,
   endDate,
   daysCount,
+  minGapMinutes = 10,
 }: {
   windowStart: string
   windowEnd: string
@@ -136,11 +139,16 @@ export function scheduleStepError({
   startDate: string
   endDate: string
   daysCount?: number
+  /** Piso de frequência do plano (ex.: Plus 30, Prime 15, Ultra 10). */
+  minGapMinutes?: number
 }): string | null {
+  const gap = Math.max(10, Math.round(minGapMinutes))
   if (windowStart.length < 4 || windowEnd.length < 4) return 'Informe os horários da janela (HH:MM).'
   if (windowStart >= windowEnd) return 'O horário de início deve ser antes do fim.'
-  if (minInterval < 10 || maxInterval < 10 || minInterval > 1440 || maxInterval > 1440) {
-    return 'Intervalo mínimo de 10 minutos (por grupo).'
+  if (minInterval < gap || maxInterval < gap || minInterval > 1440 || maxInterval > 1440) {
+    return gap > 10
+      ? `Seu plano permite disparos a cada ${gap} minutos, no mínimo. Faça upgrade para reduzir.`
+      : `Intervalo mínimo de ${gap} minutos (por grupo).`
   }
   if (minInterval > maxInterval) return 'O intervalo mínimo não pode ser maior que o máximo.'
   if (repeatDays < 0 || repeatDays > 30) return 'Evitar repetidos: entre 0 e 30 dias.'
@@ -170,6 +178,46 @@ export function destinationsStepError({
 /** Validação de FORMULÁRIO (client) — mesma ordem/mensagens da página. */
 export function composeFormValidationError(form: IAutoOfferFormShape): string | null {
   return offersStepError(form) ?? scheduleStepError(form) ?? destinationsStepError(form)
+}
+
+// ---------------------------------------------------------------------------
+// Frequência por PLANO (23/11/2026): o intervalo abaixo do piso do plano NÃO é
+// escondido — aparece bloqueado com o plano que libera (Plus 30 · Prime 15 ·
+// Ultra 10), para o usuário ver o que ganha no upgrade.
+// ---------------------------------------------------------------------------
+
+export const INTERVAL_PRESETS = [10, 15, 20, 30, 45, 60, 90, 120, 180, 240]
+
+/** Intervalo → plano que o libera (piso do plano). */
+export const PLAN_FOR_INTERVAL: Record<number, string> = {
+  10: 'Ultra',
+  15: 'Prime',
+  30: 'Plus',
+}
+
+export interface IIntervalOption {
+  value: number
+  label: string
+  locked: boolean
+  /** Plano que libera este intervalo (quando bloqueado). */
+  hint?: string
+}
+
+export function buildIntervalOptions(minGapMinutes: number, extra: number[] = []): IIntervalOption[] {
+  const gap = Math.max(1, Math.round(minGapMinutes))
+  return [...new Set([...INTERVAL_PRESETS, ...extra])]
+    .filter((value) => Number.isFinite(value) && value > 0)
+    .sort((a, b) => a - b)
+    .map((value) =>
+      value >= gap
+        ? { value, label: `${value} min`, locked: false }
+        : {
+            value,
+            label: `${value} min`,
+            locked: true,
+            ...(PLAN_FOR_INTERVAL[value] ? { hint: `Plano ${PLAN_FOR_INTERVAL[value]}` } : { hint: 'Plano superior' }),
+          },
+    )
 }
 
 /** Junta rótulos em português: "A", "A e B", "A, B e C". */

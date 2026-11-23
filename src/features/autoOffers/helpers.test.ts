@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  buildIntervalOptions,
   categoryLabel,
   labelForMarketplace,
   shortDateTime,
@@ -308,5 +309,30 @@ describe('autoOffers/helpers — motivo da última execução', () => {
 
   it('execução sem erro não mostra nada', () => {
     expect(lastExecutionMessage(last('COMPLETED', null))).toBeNull()
+  })
+
+  // Frequência por plano (23/11/2026): abaixo do piso aparece BLOQUEADO, não some.
+  it('buildIntervalOptions marca 10 e 15 como bloqueados no Plus (30 min)', () => {
+    const options = buildIntervalOptions(30)
+    const byValue = new Map(options.map((option) => [option.value, option]))
+    expect(byValue.get(10)?.locked).toBe(true)
+    expect(byValue.get(10)?.hint).toBe('Plano Ultra')
+    expect(byValue.get(15)?.locked).toBe(true)
+    expect(byValue.get(15)?.hint).toBe('Plano Prime')
+    expect(byValue.get(20)?.locked).toBe(true)
+    expect(byValue.get(20)?.hint).toBe('Plano superior')
+    expect(byValue.get(30)?.locked).toBe(false)
+    expect(byValue.get(60)?.locked).toBe(false)
+  })
+
+  it('buildIntervalOptions no Prime (15) deixa 15 livre e só 10 bloqueado', () => {
+    const options = buildIntervalOptions(15)
+    const byValue = new Map(options.map((option) => [option.value, option]))
+    expect(byValue.get(10)?.locked).toBe(true)
+    expect(byValue.get(15)?.locked).toBe(false)
+  })
+
+  it('buildIntervalOptions no Ultra (10) não bloqueia nada', () => {
+    expect(buildIntervalOptions(10).some((option) => option.locked)).toBe(false)
   })
 })

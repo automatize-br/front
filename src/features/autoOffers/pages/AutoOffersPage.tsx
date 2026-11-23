@@ -88,6 +88,12 @@ export default function AutoOffersPage() {
   const { data: accounts } = useQuery({ queryKey: ['whatsapp-accounts'], queryFn: whatsappApi.listAccounts })
   const { data: templates } = useQuery({ queryKey: ['templates'], queryFn: templateApi.getAll })
   const { data: planLimits } = useQuery({ queryKey: ['plan-limits'], queryFn: planApi.getLimits })
+  // Piso de frequência do PLANO (Plus 30 · Prime 15 · Ultra 10). O servidor é
+  // a autoridade; aqui só ajustamos o formulário para o usuário não errar.
+  const planMinGap = Math.max(10, Math.round(planLimits?.limits?.minSendGapMinutes ?? 10))
+  // Frequência EFETIVA = escolha do usuário, nunca abaixo do piso do plano.
+  const effectiveMinInterval = Math.max(minInterval, planMinGap)
+  const effectiveMaxInterval = Math.max(maxInterval, effectiveMinInterval)
   // Plataformas incluídas no PLANO (vazio/ausente = todas as ativas).
   const allowedMarketplaces = useMemo(() => {
     const all = capabilities?.marketplaces ?? []
@@ -149,7 +155,13 @@ export default function AutoOffersPage() {
       ),
     [categoryIds, capabilities, tree],
   )
-  const scheduleText = scheduleSummary({ days, windowStart, windowEnd, minInterval, maxInterval })
+  const scheduleText = scheduleSummary({
+    days,
+    windowStart,
+    windowEnd,
+    minInterval: effectiveMinInterval,
+    maxInterval: effectiveMaxInterval,
+  })
   const activeCount = list?.activeCount ?? 0
   const maxActive = list?.maxActive ?? 2
   // Teto de CATEGORIAS por automação (vem de capabilities; fallback 30).
@@ -197,8 +209,8 @@ export default function AutoOffersPage() {
           daysOfWeek: days,
           windowStart,
           windowEnd,
-          minIntervalMinutes: minInterval,
-          maxIntervalMinutes: maxInterval,
+          minIntervalMinutes: effectiveMinInterval,
+          maxIntervalMinutes: effectiveMaxInterval,
           dailyPerGroup: dailyPerGroup ? Number(dailyPerGroup) : null,
         },
       }),
@@ -252,8 +264,8 @@ export default function AutoOffersPage() {
     categoriesCount: categoryIds.length,
     windowStart,
     windowEnd,
-    minInterval,
-    maxInterval,
+    minInterval: effectiveMinInterval,
+    maxInterval: effectiveMaxInterval,
     repeatDays,
     dailyPerGroup,
     startDate,
@@ -261,6 +273,7 @@ export default function AutoOffersPage() {
     selectedGroups: groupIds.length,
     sendingLimit,
     daysCount: days.length,
+    minGapMinutes: planMinGap,
   })
 
   const missing =
@@ -287,13 +300,14 @@ export default function AutoOffersPage() {
           ? scheduleStepError({
               windowStart,
               windowEnd,
-              minInterval,
-              maxInterval,
+              minInterval: effectiveMinInterval,
+              maxInterval: effectiveMaxInterval,
               repeatDays,
               dailyPerGroup,
               startDate,
               endDate,
               daysCount: days.length,
+              minGapMinutes: planMinGap,
             })
           : null
     if (error) {
@@ -373,9 +387,9 @@ export default function AutoOffersPage() {
                 onWindowStart={setWindowStart}
                 windowEnd={windowEnd}
                 onWindowEnd={setWindowEnd}
-                minInterval={minInterval}
+                minInterval={effectiveMinInterval}
                 onMinInterval={setMinInterval}
-                maxInterval={maxInterval}
+                maxInterval={effectiveMaxInterval}
                 onMaxInterval={setMaxInterval}
                 repeatDays={repeatDays}
                 onRepeatDays={setRepeatDays}
@@ -387,6 +401,7 @@ export default function AutoOffersPage() {
                 onEndDate={setEndDate}
                 days={days}
                 onDaysChange={setDays}
+                minGapMinutes={planMinGap}
               />
             ) : (
               <StepDestinations
