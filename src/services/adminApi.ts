@@ -57,6 +57,12 @@ export interface IAdminSendList {
 export interface IAdminSendHistoryItem {
   id: string
   at: string
+  /** Hora em que o anúncio estava programado (null = manual/imediato). */
+  scheduledAt: string | null
+  /** Hora em que saiu de fato (null = ainda não enviado). */
+  sentAt: string | null
+  /** Minutos de atraso (PENDING/PROCESSING com a hora já vencida). */
+  lateMinutes: number | null
   source: 'manual' | 'scheduled' | 'bulk' | 'automation' | 'autoOffer' | 'unknown'
   status: string
   groupId: string

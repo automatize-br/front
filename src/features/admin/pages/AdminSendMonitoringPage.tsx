@@ -271,9 +271,11 @@ export default function AdminSendMonitoringPage() {
                 <table className="w-full min-w-[640px] text-xs">
                   <thead>
                     <tr className="border-b border-line text-left uppercase tracking-wide text-muted">
-                      <th className="py-1 pr-3">Hora</th>
+                      <th className="py-1 pr-3">Agendado</th>
+                      <th className="py-1 pr-3">Enviado</th>
                       <th className="py-1 pr-3">Origem</th>
                       <th className="py-1 pr-3">Status</th>
+                      <th className="py-1 pr-3">Atraso</th>
                       <th className="py-1 pr-3">Grupo</th>
                       <th className="py-1 pr-3">Produto</th>
                       <th className="py-1">Erro</th>
@@ -282,9 +284,28 @@ export default function AdminSendMonitoringPage() {
                   <tbody>
                     {history.data?.items.map((item) => (
                       <tr key={item.id} className="border-b border-line/60 last:border-b-0">
-                        <td className="py-1 pr-3">{new Date(item.at).toLocaleTimeString('pt-BR')}</td>
+                        <td className="py-1 pr-3">
+                          {item.scheduledAt ? new Date(item.scheduledAt).toLocaleTimeString('pt-BR') : '—'}
+                        </td>
+                        <td className="py-1 pr-3">
+                          {item.sentAt ? new Date(item.sentAt).toLocaleTimeString('pt-BR') : '—'}
+                        </td>
                         <td className="py-1 pr-3">{SOURCE_LABELS[item.source] ?? item.source}</td>
                         <td className="py-1 pr-3">{item.status}</td>
+                        <td className="py-1 pr-3">
+                          {item.lateMinutes !== null ? (
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                item.lateMinutes >= 10 ? 'bg-danger/10 text-danger' : 'bg-warning/10 text-warning'
+                              }`}
+                              title={`Agendado para ${item.scheduledAt ? new Date(item.scheduledAt).toLocaleString('pt-BR') : '—'} e ainda não enviado`}
+                            >
+                              +{item.lateMinutes} min
+                            </span>
+                          ) : (
+                            <span className="text-muted">—</span>
+                          )}
+                        </td>
                         <td className="py-1 pr-3">
                           <span className="text-ink">{item.groupName ?? item.groupId}</span>
                           <span className="block text-[10px] text-muted">{item.groupId}</span>
