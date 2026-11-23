@@ -1,4 +1,5 @@
 import type { CategoryTreeNode, Marketplace } from './marketplace.ts'
+import type { SendFormat } from './message.ts'
 
 // ============================================================================
 // Ofertas Automáticas (Beta) — espelha API/src/types/autoOffer.ts (visão pública).
@@ -56,6 +57,7 @@ export interface IAutoOffer {
   templateId: string | null
   templateIds: string[]
   templateRotation: TemplateRotation
+  sendFormat: SendFormat
   timezone: string
   schedule: IAutoOfferSchedule
   runningSince: string | null
@@ -126,6 +128,7 @@ export interface IAutoOfferCreate {
   templateId?: string | null
   templateIds?: string[]
   templateRotation?: TemplateRotation
+  sendFormat?: SendFormat
   timezone?: string
   schedule: IAutoOfferSchedule
   enabled?: boolean

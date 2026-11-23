@@ -44,6 +44,9 @@ export interface ITemplateCreate {
 
 export type MessageStatus = 'DRAFT' | 'SCHEDULED' | 'PROCESSING' | 'SENT' | 'FAILED' | 'CANCELLED'
 
+export const SEND_FORMATS = ['image', 'link_preview'] as const
+export type SendFormat = (typeof SEND_FORMATS)[number]
+
 export interface IExecutionSummary {
   total: number
   sent: number
@@ -122,6 +125,8 @@ export interface ISendMessageInput {
   customValues?: Record<string, string>
   // Enquete do WhatsApp (sem template/produto/content/cupom/imagem)
   poll?: IPollInput
+  // Formato de entrega: foto como arquivo ou cartão de prévia do link.
+  sendFormat?: SendFormat
   // "Envio pontual": fura as guardas anti-spam (throttle/hora + cota diária)
   ignoreGuards?: boolean
 }

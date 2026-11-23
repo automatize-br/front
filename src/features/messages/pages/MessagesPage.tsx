@@ -14,6 +14,7 @@ import Modal from '../../../components/ui/Modal.tsx'
 import Select from '../../../components/ui/Select.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
+import SendFormatField from '../components/SendFormatField.tsx'
 import CouponPicker, { useResolvedCoupon } from '../../coupons/components/CouponPicker.tsx'
 import { formatCouponBenefit } from '../../coupons/couponFormat.ts'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
@@ -24,6 +25,7 @@ import { planApi } from '../../../services/planApi.ts'
 import PlanLimitInline from '../../plans/components/PlanLimitInline.tsx'
 import { toApiError } from '../../../services/apiClient.ts'
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
+import type { SendFormat } from '../../../types/message.ts'
 
 // ============================================================================
 // Enviar Mensagens — composer (spec §11): conta → grupos → template+produto
@@ -112,6 +114,7 @@ export default function MessagesPage() {
   const [scheduleAt, setScheduleAt] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [mentionAll, setMentionAll] = useState(false)
+  const [sendFormat, setSendFormat] = useState<SendFormat>('image')
 
   // Consome o texto de divulgação uma única vez e limpa o state da rota.
   useEffect(() => {
@@ -224,6 +227,7 @@ export default function MessagesPage() {
         templateId,
         productId,
         ...resolvedCoupon,
+        sendFormat,
         ...(customFields.length > 0 ? { customValues: scopedCustomValues } : {}),
       }
     }
@@ -266,6 +270,7 @@ export default function MessagesPage() {
     setSelectedGroups([])
     setCustomValues({})
     setMentionAll(false)
+    setSendFormat('image')
     setCouponId(undefined)
     setCouponOnlyId('')
   }
@@ -511,16 +516,21 @@ export default function MessagesPage() {
                 </div>
               </div>
               {productId ? (
-                <div className="mt-4">
-                  <CouponPicker
-                    productId={productId}
-                    value={couponId}
-                    onChange={(value) => {
-                      setCouponId(value)
-                      setPreview(null)
-                    }}
-                  />
-                </div>
+                <>
+                  <div className="mt-4">
+                    <CouponPicker
+                      productId={productId}
+                      value={couponId}
+                      onChange={(value) => {
+                        setCouponId(value)
+                        setPreview(null)
+                      }}
+                    />
+                  </div>
+                  <div className="mt-4">
+                    <SendFormatField value={sendFormat} onChange={setSendFormat} />
+                  </div>
+                </>
               ) : null}
               </>
             ) : mode === 'free' ? (

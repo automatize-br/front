@@ -147,4 +147,36 @@ describe('BatchDispatchModal', () => {
     )
     await unmount()
   })
+
+  it('disparo com prévia do link envia o formato escolhido', async () => {
+    const onClose = vi.fn()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+    const { container, unmount } = await renderView(
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <BatchDispatchModal productIds={['p1']} onClose={onClose} />
+          <Toaster />
+        </QueryClientProvider>
+      </MemoryRouter>,
+    )
+    await flush()
+
+    const preview = [...container.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((button) =>
+      button.textContent?.includes('Prévia do link'),
+    )
+    if (!preview) throw new Error('Opção Prévia do link não encontrada')
+    await click(preview)
+
+    const send = [...container.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
+      button.textContent?.includes('Enviar agora'),
+    )
+    if (!send) throw new Error('Botão Enviar agora não encontrado')
+    await click(send)
+    await flush()
+
+    expect(messageApi.dispatchBatch).toHaveBeenCalledWith(
+      expect.objectContaining({ sendFormat: 'link_preview' }),
+    )
+    await unmount()
+  })
 })
