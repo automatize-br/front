@@ -11,6 +11,7 @@ import type {
   IScheduleMessageInput,
   ITemplateCreate,
   MessageStatus,
+  SendFormat,
 } from '../types/message.ts'
 
 export const templateApi = {
@@ -80,6 +81,7 @@ export const messageApi = {
     templateId?: string
     templateIds?: string[]
     templateRotation?: TemplateRotation
+    sendFormat?: SendFormat
     productIds: string[]
     groupIds?: string[]
     toAllActiveGroups?: boolean
@@ -112,6 +114,7 @@ export const messageApi = {
     templateId?: string
     templateIds?: string[]
     templateRotation?: TemplateRotation
+    sendFormat?: SendFormat
     productIds: string[]
     groupIds?: string[]
     toAllActiveGroups?: boolean
