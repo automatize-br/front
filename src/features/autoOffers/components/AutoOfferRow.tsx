@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import Badge from '../../../components/ui/Badge.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
@@ -88,12 +89,21 @@ export default function AutoOfferRow({
           {lastMessage ? (
             <p
               data-testid="execution-message"
-              className={`mt-1 flex items-start gap-1 text-[11px] font-medium ${
+              className={`mt-1 flex flex-wrap items-start gap-1 text-[11px] font-medium ${
                 lastMessage.tone === 'danger' ? 'text-danger' : 'text-warning'
               }`}
             >
               <AlertTriangle className="mt-px size-3 shrink-0" aria-hidden />
               <span className="min-w-0">{lastMessage.text}</span>
+              {lastMessage.action ? (
+                <Link
+                  to={lastMessage.action.to}
+                  data-testid="execution-action"
+                  className="ml-1 shrink-0 underline underline-offset-2 hover:opacity-80"
+                >
+                  {lastMessage.action.label}
+                </Link>
+              ) : null}
             </p>
           ) : null}
         </div>
