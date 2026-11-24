@@ -301,13 +301,44 @@ export function lastExecutionBadge(
  * plano, timeout. `NO_ELIGIBLE_PRODUCTS` é o caso normal (nada no momento) e
  * não vira aviso, senão a linha fica poluída a cada ciclo.
  */
+export interface LastExecutionAction {
+  label: string
+  to: string
+}
+
+/**
+ * Ação que RESOLVE o motivo exibido. Sem isso o cliente lia
+ * "Conecte a Shopee com App ID e a Senha da API" e não sabia onde clicar
+ * (caso real 24/11/2026: credencial salva pela metade, automação parada).
+ */
+export function lastExecutionAction(code: string | null | undefined): LastExecutionAction | null {
+  switch (code) {
+    case 'SEARCH_CREDENTIALS_MISSING':
+    case 'ATTRIBUTION_MISSING':
+      return { label: 'Reconectar plataforma', to: '/settings/platforms' }
+    case 'MARKETPLACE_NOT_IN_PLAN':
+    case 'FEATURE_NOT_IN_PLAN':
+    case 'CONFIG_EXCEEDS_PLAN':
+    case 'PAYMENT_REQUIRED':
+      return { label: 'Ver planos', to: '/planos' }
+    case 'GROUP_NOT_AVAILABLE':
+      return { label: 'Ver grupos', to: '/sending-groups' }
+    default:
+      return null
+  }
+}
+
 export function lastExecutionMessage(
   last: NonNullable<IAutoOfferListItem['lastExecution']>,
-): { tone: 'warning' | 'danger'; text: string } | null {
+): { tone: 'warning' | 'danger'; text: string; action: LastExecutionAction | null } | null {
   const error = last.error
   if (!error) return null
   if (error.code === 'NO_ELIGIBLE_PRODUCTS') return null
-  return { tone: last.status === 'FAILED' ? 'danger' : 'warning', text: error.message }
+  return {
+    tone: last.status === 'FAILED' ? 'danger' : 'warning',
+    text: error.message,
+    action: lastExecutionAction(error.code),
+  }
 }
 
 /**

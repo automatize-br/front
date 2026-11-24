@@ -1,4 +1,6 @@
+import type { JSX } from 'react'
 import { describe, it, expect, vi } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
 import { renderView, queryByTestId } from '../../../test/render.tsx'
 import AutoOfferRow, { AutoOfferList } from '../components/AutoOfferRow.tsx'
 import type { IAutoOfferListItem } from '../../../types/autoOffer.ts'
@@ -61,9 +63,14 @@ const PROPS = {
   onDelete: () => undefined,
 }
 
+// A linha pode renderizar um `Link` (ação do motivo) → contexto de rota.
+function renderRow(ui: JSX.Element) {
+  return renderView(<MemoryRouter>{ui}</MemoryRouter>)
+}
+
 describe('autoOffers — AutoOfferRow', () => {
   it('mostra resumo (categorias, grupos) e badges de estado/última execução', async () => {
-    const { container, unmount } = await renderView(
+    const { container, unmount } = await renderRow(
       <AutoOfferList>
         <AutoOfferRow
           {...PROPS}
@@ -80,7 +87,7 @@ describe('autoOffers — AutoOfferRow', () => {
   })
 
   it('mostra o MOTIVO da última execução (Shopee sem App ID + Senha)', async () => {
-    const { container, unmount } = await renderView(
+    const { container, unmount } = await renderRow(
       <AutoOfferList>
         <AutoOfferRow
           {...PROPS}
@@ -105,8 +112,33 @@ describe('autoOffers — AutoOfferRow', () => {
     await unmount()
   })
 
+  it('motivo acionável: mostra o link que RESOLVE (credencial → Plataformas)', async () => {
+    const { container, unmount } = await renderRow(
+      <AutoOfferList>
+        <AutoOfferRow
+          {...PROPS}
+          autoOffer={rowFixture({
+            lastExecution: {
+              status: 'SKIPPED',
+              scheduledCount: 0,
+              startedAt: '',
+              error: {
+                code: 'SEARCH_CREDENTIALS_MISSING',
+                message: 'Conecte a Shopee com App ID e a Senha da API (Plataformas).',
+              },
+            },
+          })}
+        />
+      </AutoOfferList>,
+    )
+    const action = queryByTestId(container, 'execution-action')
+    expect(action?.textContent).toBe('Reconectar plataforma')
+    expect(action?.getAttribute('href')).toBe('/settings/platforms')
+    await unmount()
+  })
+
   it('sem ofertas no momento não polui a linha com aviso', async () => {
-    const { container, unmount } = await renderView(
+    const { container, unmount } = await renderRow(
       <AutoOfferList>
         <AutoOfferRow
           {...PROPS}
@@ -127,7 +159,7 @@ describe('autoOffers — AutoOfferRow', () => {
 
   it('ação: toggle chega ao pai', async () => {
     const onToggle = vi.fn()
-    const { container, unmount } = await renderView(
+    const { container, unmount } = await renderRow(
       <AutoOfferRow {...PROPS} autoOffer={rowFixture()} onToggle={onToggle} />,
     )
     const toggle = container.querySelector('[role="switch"]') as HTMLButtonElement
@@ -139,7 +171,7 @@ describe('autoOffers — AutoOfferRow', () => {
   })
 
   it('pedido manual recente: badge "Preparando disparo…"', async () => {
-    const { container, unmount } = await renderView(
+    const { container, unmount } = await renderRow(
       <AutoOfferRow
         {...PROPS}
         autoOffer={rowFixture({ runNowRequestedAt: new Date().toISOString(), runNowRequestId: 'r1' })}
@@ -150,7 +182,7 @@ describe('autoOffers — AutoOfferRow', () => {
   })
 
   it('desativada + teto atingido: toggle desabilitado; badge Inativa', async () => {
-    const { container, unmount } = await renderView(
+    const { container, unmount } = await renderRow(
       <AutoOfferRow {...PROPS} activeCount={2} maxActive={2} autoOffer={rowFixture({ enabled: false })} />,
     )
     expect((queryByTestId(container, 'delete:ao-1') as HTMLButtonElement).disabled).toBe(false)
@@ -176,7 +208,7 @@ describe('autoOffers — AutoOfferRow', () => {
   })
 
   it('não mostra "teto de ativas atingido" na linha mesmo com o limite cheio', async () => {
-    const { container, unmount } = await renderView(
+    const { container, unmount } = await renderRow(
       <AutoOfferRow {...PROPS} activeCount={2} maxActive={2} autoOffer={rowFixture({ enabled: true })} />,
     )
     expect(container.textContent).not.toContain('teto de ativas atingido')

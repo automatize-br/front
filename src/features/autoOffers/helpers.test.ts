@@ -296,11 +296,29 @@ describe('autoOffers/helpers — motivo da última execução', () => {
     expect(result).toEqual({
       tone: 'warning',
       text: 'Conecte a Shopee com App ID e a Senha da API (Plataformas).',
+      action: { label: 'Reconectar plataforma', to: '/settings/platforms' },
     })
   })
 
   it('falha vira tom de erro', () => {
     expect(lastExecutionMessage(last('FAILED', 'PROVIDER_UNAVAILABLE', 'fonte fora do ar'))?.tone).toBe('danger')
+  })
+
+  it('cada motivo leva a uma AÇÃO que resolve (credencial, plano, grupos)', () => {
+    const missing = lastExecutionMessage(last('SKIPPED', 'SEARCH_CREDENTIALS_MISSING'))
+    expect(missing?.action).toEqual({ label: 'Reconectar plataforma', to: '/settings/platforms' })
+
+    const attribution = lastExecutionMessage(last('CANCELLED', 'ATTRIBUTION_MISSING'))
+    expect(attribution?.action).toEqual({ label: 'Reconectar plataforma', to: '/settings/platforms' })
+
+    const plan = lastExecutionMessage(last('SKIPPED', 'CONFIG_EXCEEDS_PLAN'))
+    expect(plan?.action).toEqual({ label: 'Ver planos', to: '/planos' })
+
+    const groups = lastExecutionMessage(last('FAILED', 'GROUP_NOT_AVAILABLE'))
+    expect(groups?.action).toEqual({ label: 'Ver grupos', to: '/sending-groups' })
+
+    // Erro transitório do provedor não pede ação do cliente.
+    expect(lastExecutionMessage(last('SKIPPED', 'SEARCH_PROVIDER_ERROR'))?.action).toBeNull()
   })
 
   it('sem ofertas no momento (NO_ELIGIBLE_PRODUCTS) não vira aviso', () => {
