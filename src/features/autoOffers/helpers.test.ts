@@ -281,6 +281,37 @@ describe('autoOffers/helpers — teto de categorias (maxCategories)', () => {
   })
 })
 
+describe('autoOffers/helpers — teto diário do plano', () => {
+  const base = {
+    windowStart: '08:00',
+    windowEnd: '22:00',
+    minInterval: 10,
+    maxInterval: 60,
+    repeatDays: 7,
+    startDate: '',
+    endDate: '',
+    daysCount: 7,
+    minGapMinutes: 10,
+  }
+
+  it('aceita até o teto do plano e recusa acima com mensagem de upgrade', () => {
+    // Plus = 15 por dia por grupo; a cliente configurou 42 e a automação parava
+    // no 15º envio com "Cota/gap/janela esgotados" (25/11/2026).
+    expect(scheduleStepError({ ...base, dailyPerGroup: '15', planDailyPerGroup: 15 })).toBeNull()
+    expect(scheduleStepError({ ...base, dailyPerGroup: '14', planDailyPerGroup: 15 })).toBeNull()
+    expect(scheduleStepError({ ...base, dailyPerGroup: '42', planDailyPerGroup: 15 })).toBe(
+      'Seu plano permite até 15 ofertas por dia por grupo. Ajuste o limite ou faça upgrade.',
+    )
+  })
+
+  it('sem teto do plano (0) mantém só a faixa 1..1000', () => {
+    expect(scheduleStepError({ ...base, dailyPerGroup: '500', planDailyPerGroup: 0 })).toBeNull()
+    expect(scheduleStepError({ ...base, dailyPerGroup: '2000', planDailyPerGroup: 0 })).toBe(
+      'Ofertas/dia por grupo: entre 1 e 1000.',
+    )
+  })
+})
+
 describe('autoOffers/helpers — motivo da última execução', () => {
   const last = (status: 'SKIPPED' | 'FAILED' | 'COMPLETED', code: string | null, message = 'erro') => ({
     status,
