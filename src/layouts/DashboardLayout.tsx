@@ -8,7 +8,7 @@ import {
   CalendarClock,
   Download,
   FileText,
-  Gift,
+  Gem,
   Globe,
   GraduationCap,
   LayoutDashboard,
@@ -40,6 +40,7 @@ import NotificationBell from '../components/NotificationBell.tsx'
 import VerifyEmailBanner from '../features/authentication/components/VerifyEmailBanner.tsx'
 import { useTheme } from '../hooks/useTheme.ts'
 import { planApi } from '../services/planApi.ts'
+import UpgradeModal from '../features/subscription/components/UpgradeModal.tsx'
 
 interface NavItem {
   label: string
@@ -67,6 +68,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     items: [
       { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
       { label: 'Aulas', icon: GraduationCap, to: '/tutoriais' },
+      { label: 'Planos', icon: Gem, to: '/planos' },
       // { label: 'Loja', icon: ShoppingBag, to: '/store' },
     ],
   },
@@ -121,7 +123,7 @@ const SUPPORT_WHATSAPP_URL = 'https://api.whatsapp.com/send/?phone=5571984631170
 const SUPPORT_SECTION: { label: string; items: NavItem[] } = {
   label: 'Suporte',
   items: [
-    { label: 'Indique e Ganhe', icon: Gift, to: '/referral' },
+    // { label: 'Indique e Ganhe', icon: Gift, to: '/referral' },
     { label: 'Falar no WhatsApp', icon: MessageCircle, to: SUPPORT_WHATSAPP_URL, externalUrl: SUPPORT_WHATSAPP_URL },
   ],
 }
@@ -131,7 +133,15 @@ const ADMIN_SECTION: { label: string; items: NavItem[] } = {
   items: [{ label: 'Painel Admin', icon: ShieldCheck, to: '/admin' }],
 }
 
-function NavList({ variant, onNavigate }: { variant: 'rail' | 'drawer'; onNavigate?: () => void }) {
+function NavList({
+  variant,
+  onNavigate,
+  onLockedClick,
+}: {
+  variant: 'rail' | 'drawer'
+  onNavigate?: () => void
+  onLockedClick: (item: NavItem) => void
+}) {
   const isRail = variant === 'rail'
   const user = useAuthenticationStore((state) => state.user)
   // Recursos do plano (ausente = incluído). Só bloqueia quando o plano diz false.
@@ -156,16 +166,19 @@ function NavList({ variant, onNavigate }: { variant: 'rail' | 'drawer'; onNaviga
               if (isLocked(item)) {
                 return (
                   <li key={item.label}>
-                    <NavLink
-                      to="/planos"
-                      onClick={onNavigate}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onNavigate?.()
+                        onLockedClick(item)
+                      }}
                       title={`${item.label} — disponível em planos superiores`}
-                      className={`${rowBase} text-white/40 transition-colors hover:bg-white/10 hover:text-white/70`}
+                      className={`${rowBase} w-full text-left text-white/40 transition-colors hover:bg-white/10 hover:text-white/70`}
                     >
                       <Icon className="size-4 shrink-0" aria-hidden />
                       {label}
                       <Lock className="size-3.5 shrink-0" aria-hidden />
-                    </NavLink>
+                    </button>
                   </li>
                 )
               }
@@ -238,6 +251,7 @@ export default function DashboardLayout() {
   const user = useAuthenticationStore((state) => state.user)
   const { theme, toggle } = useTheme()
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [upgradeItem, setUpgradeItem] = useState<NavItem | null>(null)
 
   useEffect(() => {
     if (!drawerOpen) return
@@ -256,7 +270,7 @@ export default function DashboardLayout() {
           <Logo variant="white" showWordmark={false} className="lg:hidden" />
           <Logo variant="white" className="hidden lg:flex" />
         </div>
-        <NavList variant="rail" />
+        <NavList variant="rail" onLockedClick={setUpgradeItem} />
       </aside>
 
       {drawerOpen && (
@@ -274,7 +288,7 @@ export default function DashboardLayout() {
                 <X className="size-5 text-white/70" aria-hidden />
               </button>
             </div>
-            <NavList variant="drawer" onNavigate={() => setDrawerOpen(false)} />
+            <NavList variant="drawer" onNavigate={() => setDrawerOpen(false)} onLockedClick={setUpgradeItem} />
           </div>
         </div>
       )}
@@ -333,6 +347,13 @@ export default function DashboardLayout() {
           </div>
         </main>
       </div>
+
+      <UpgradeModal
+        open={upgradeItem !== null}
+        onClose={() => setUpgradeItem(null)}
+        featureLabel={upgradeItem?.label ?? ''}
+        feature={upgradeItem?.feature ?? 'polls'}
+      />
     </div>
   )
 }

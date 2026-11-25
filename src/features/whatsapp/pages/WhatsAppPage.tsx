@@ -130,8 +130,7 @@ function AccountCard({ account }: { account: IWhatsappAccountView }) {
               {account.displayName || account.instanceName}
             </h2>
             <p className="text-xs text-muted">
-              {account.phoneNumber ?? `instância: ${account.instanceName}`} · provider{' '}
-              <span className="font-semibold">{account.provider}</span>
+              {account.phoneNumber ?? `instância: ${account.instanceName}`}
             </p>
           </div>
         </div>

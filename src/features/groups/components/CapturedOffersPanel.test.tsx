@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { renderView } from '../../../test/render.tsx'
+import { renderView, click } from '../../../test/render.tsx'
 import { groupApi } from '../../../services/whatsappApi.ts'
 import CapturedOffersPanel from './CapturedOffersPanel.tsx'
 import type { IMonitorCapturePage, IMonitorCaptureView } from '../../../types/monitorCapture.ts'
@@ -111,6 +111,33 @@ describe('CapturedOffersPanel', () => {
     const text = container.textContent ?? ''
     expect(text).toContain('Nenhuma oferta capturada no período')
     expect(text).toContain('Quando alguém postar um link de produto nos grupos monitorados, ele aparece aqui.')
+    await unmount()
+  })
+
+  it('escolher Hoje busca só as capturas de hoje', async () => {
+    vi.mocked(groupApi.listCaptures).mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      limit: 20,
+      summary: { captured: 0, sent: 0, waiting: 0, refused: 0 },
+    })
+    const { container, unmount } = await renderPanel()
+    await flush()
+
+    const trigger = container.querySelector<HTMLButtonElement>('button[aria-label="Período"]')
+    if (!trigger) throw new Error('Filtro de período não encontrado')
+    await click(trigger)
+
+    const option = [...container.querySelectorAll<HTMLElement>('[role="option"]')].find((item) =>
+      item.textContent?.includes('Hoje'),
+    )
+    if (!option) throw new Error('Opção Hoje não encontrada')
+    await click(option)
+    await flush()
+
+    expect(groupApi.listCaptures).toHaveBeenLastCalledWith(expect.objectContaining({ period: 'today' }))
+    expect(vi.mocked(groupApi.listCaptures).mock.calls.at(-1)?.[0]).not.toHaveProperty('days')
     await unmount()
   })
 })
