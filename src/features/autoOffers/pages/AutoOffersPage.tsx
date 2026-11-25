@@ -93,6 +93,8 @@ export default function AutoOffersPage() {
   // Piso de frequência do PLANO (Plus 30 · Prime 15 · Ultra 10). O servidor é
   // a autoridade; aqui só ajustamos o formulário para o usuário não errar.
   const planMinGap = Math.max(10, Math.round(planLimits?.limits?.minSendGapMinutes ?? 10))
+  // Teto diário por grupo do PLANO (Plus 15 · Prime 25 · Ultra 35). 0 = sem teto.
+  const planDailyPerGroup = Math.max(0, Math.round(planLimits?.limits?.dailyPerGroup ?? 0))
   // Frequência EFETIVA = escolha do usuário, nunca abaixo do piso do plano.
   const effectiveMinInterval = Math.max(minInterval, planMinGap)
   const effectiveMaxInterval = Math.max(maxInterval, effectiveMinInterval)
@@ -278,6 +280,7 @@ export default function AutoOffersPage() {
     sendingLimit,
     daysCount: days.length,
     minGapMinutes: planMinGap,
+    planDailyPerGroup,
   })
 
   const missing =
@@ -406,6 +409,7 @@ export default function AutoOffersPage() {
                 days={days}
                 onDaysChange={setDays}
                 minGapMinutes={planMinGap}
+                planDailyPerGroup={planDailyPerGroup}
               />
             ) : (
               <StepDestinations

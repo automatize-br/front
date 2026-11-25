@@ -46,6 +46,8 @@ export interface IAutoOfferFormShape {
   daysCount?: number
   /** Piso de frequência do plano (Plus 30 · Prime 15 · Ultra 10). */
   minGapMinutes?: number
+  /** Teto diário de ofertas por grupo do plano (Plus 15 · Prime 25 · Ultra 35). */
+  planDailyPerGroup?: number
 }
 
 /** Categorias do catálogo + curadas, sem duplicar, na ordem recebida. */
@@ -129,6 +131,7 @@ export function scheduleStepError({
   endDate,
   daysCount,
   minGapMinutes = 10,
+  planDailyPerGroup = 0,
 }: {
   windowStart: string
   windowEnd: string
@@ -141,6 +144,8 @@ export function scheduleStepError({
   daysCount?: number
   /** Piso de frequência do plano (ex.: Plus 30, Prime 15, Ultra 10). */
   minGapMinutes?: number
+  /** Teto diário por grupo do plano (0 = não configurado). */
+  planDailyPerGroup?: number
 }): string | null {
   const gap = Math.max(10, Math.round(minGapMinutes))
   if (windowStart.length < 4 || windowEnd.length < 4) return 'Informe os horários da janela (HH:MM).'
@@ -154,6 +159,11 @@ export function scheduleStepError({
   if (repeatDays < 0 || repeatDays > 30) return 'Evitar repetidos: entre 0 e 30 dias.'
   if (dailyPerGroup !== '' && (Number(dailyPerGroup) < 1 || Number(dailyPerGroup) > 1000)) {
     return 'Ofertas/dia por grupo: entre 1 e 1000.'
+  }
+  // Teto do PLANO: antes o formulário aceitava 42 e a automação parava no 15º
+  // envio com "Cota/gap/janela esgotados" (caso 25/11/2026).
+  if (planDailyPerGroup > 0 && dailyPerGroup !== '' && Number(dailyPerGroup) > planDailyPerGroup) {
+    return `Seu plano permite até ${planDailyPerGroup} ofertas por dia por grupo. Ajuste o limite ou faça upgrade.`
   }
   if (startDate && endDate && startDate > endDate) {
     return 'A data de término deve ser depois do início.'
@@ -320,10 +330,14 @@ export function lastExecutionAction(code: string | null | undefined): LastExecut
     case 'SEARCH_CREDENTIALS_REJECTED':
     case 'ATTRIBUTION_MISSING':
       return { label: 'Reconectar plataforma', to: '/settings/platforms' }
+    // Erros de plano/limite (inclui cota diária de ofertas) → upgrade.
     case 'MARKETPLACE_NOT_IN_PLAN':
     case 'FEATURE_NOT_IN_PLAN':
     case 'CONFIG_EXCEEDS_PLAN':
     case 'PAYMENT_REQUIRED':
+    case 'DAILY_OFFER_LIMIT_REACHED':
+    case 'HOURLY_LIMIT_REACHED':
+    case 'LIMIT_REACHED':
       return { label: 'Ver planos', to: '/planos' }
     case 'GROUP_NOT_AVAILABLE':
       return { label: 'Ver grupos', to: '/sending-groups' }

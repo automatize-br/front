@@ -44,6 +44,8 @@ interface StepScheduleProps {
    * O servidor recusa intervalo menor — aqui só mostramos/limitamos na tela.
    */
   minGapMinutes?: number
+  /** Teto diário por grupo do plano (0 = sem teto). */
+  planDailyPerGroup?: number
 }
 
 export default function StepSchedule({
@@ -66,6 +68,7 @@ export default function StepSchedule({
   days,
   onDaysChange,
   minGapMinutes = 10,
+  planDailyPerGroup = 0,
 }: StepScheduleProps) {
   const gap = Math.max(1, Math.round(minGapMinutes))
   // Intervalos abaixo do piso do plano aparecem BLOQUEADOS (não somem).
@@ -170,7 +173,13 @@ export default function StepSchedule({
           <InputField
             label="Ofertas por dia por grupo (opcional)"
             type="number"
-            hint="O limite diário considera cada grupo separadamente."
+            min={1}
+            {...(planDailyPerGroup > 0 ? { max: planDailyPerGroup } : {})}
+            hint={
+              planDailyPerGroup > 0
+                ? `O limite diário considera cada grupo separadamente. Seu plano permite até ${planDailyPerGroup} por dia por grupo.`
+                : 'O limite diário considera cada grupo separadamente.'
+            }
             value={dailyPerGroup}
             onChange={(event) => onDailyPerGroup(event.target.value)}
           />
