@@ -113,6 +113,10 @@ export interface IAutoOfferCapabilities {
 /** Item da listagem — com o resumo da ÚLTIMA execução (visibilidade na UI). */
 export interface IAutoOfferListItem extends IAutoOffer {
   lastExecution: Pick<IAutoOfferExecution, 'status' | 'scheduledCount' | 'startedAt' | 'error'> | null
+  /** Fila REAL: quantas mensagens ainda vão sair (SCHEDULED). */
+  pendingCount: number
+  /** Horário do próximo envio da fila (null = nada pendente). */
+  nextSendAt: string | null
 }
 
 export interface IAutoOfferCreate {

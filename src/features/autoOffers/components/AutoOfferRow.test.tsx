@@ -41,6 +41,8 @@ function rowFixture(overrides: Partial<IAutoOfferListItem> = {}): IAutoOfferList
     },
     runningSince: null,
     nextRunAt: null,
+    pendingCount: 0,
+    nextSendAt: null,
     lastRunAt: null,
     runNowRequestedAt: null,
     runNowRequestId: null,
@@ -109,6 +111,28 @@ describe('autoOffers — AutoOfferRow', () => {
     expect(queryByTestId(container, 'execution-message')?.textContent).toContain(
       'Conecte a Shopee com App ID e a Senha da API',
     )
+    await unmount()
+  })
+
+  it('separa a FILA real (próximo envio) da próxima BUSCA', async () => {
+    const { container, unmount } = await renderRow(
+      <AutoOfferList>
+        <AutoOfferRow
+          {...PROPS}
+          autoOffer={rowFixture({
+            nextRunAt: '2026-11-25T22:15:00.000Z',
+            pendingCount: 8,
+            nextSendAt: '2026-11-25T12:30:00.000Z',
+          })}
+        />
+      </AutoOfferList>,
+    )
+    const line = queryByTestId(container, 'schedule-line')
+    // "8 agendadas" sozinho + "Próxima: 19:15" fazia o cliente achar que a
+    // automação tinha mudado o horário dele (caso de 25/11/2026).
+    expect(line?.textContent).toContain('Fila: 8 mensagens pendentes')
+    expect(line?.textContent).toContain('próximo envio')
+    expect(line?.textContent).toContain('Próxima busca:')
     await unmount()
   })
 
