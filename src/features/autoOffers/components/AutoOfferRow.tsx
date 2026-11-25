@@ -83,8 +83,17 @@ export default function AutoOfferRow({
               </>
             ) : null}
           </p>
-          <p className="mt-0.5 text-[11px] text-muted">
-            Próxima: {shortDateTime(autoOffer.nextRunAt)}
+          <p className="mt-0.5 text-[11px] text-muted" data-testid="schedule-line">
+            {autoOffer.pendingCount > 0 ? (
+              <>
+                Fila: {autoOffer.pendingCount} {autoOffer.pendingCount === 1 ? 'mensagem pendente' : 'mensagens pendentes'}
+                {autoOffer.nextSendAt ? ` · próximo envio ${shortDateTime(autoOffer.nextSendAt)}` : ''}
+                {' · '}
+              </>
+            ) : null}
+            {/* "Próxima" é o próximo CICLO DE BUSCA — antes o cliente lia isso
+                como "a automação mudou meu horário" (caso de 25/11/2026). */}
+            Próxima busca: {shortDateTime(autoOffer.nextRunAt)}
           </p>
           {lastMessage ? (
             <p

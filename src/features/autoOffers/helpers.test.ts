@@ -308,7 +308,7 @@ describe('autoOffers/helpers — motivo da última execução', () => {
     const missing = lastExecutionMessage(last('SKIPPED', 'SEARCH_CREDENTIALS_MISSING'))
     expect(missing?.action).toEqual({ label: 'Reconectar plataforma', to: '/settings/platforms' })
 
-    const attribution = lastExecutionMessage(last('CANCELLED', 'ATTRIBUTION_MISSING'))
+    const attribution = lastExecutionMessage(last('SKIPPED', 'ATTRIBUTION_MISSING'))
     expect(attribution?.action).toEqual({ label: 'Reconectar plataforma', to: '/settings/platforms' })
 
     const plan = lastExecutionMessage(last('SKIPPED', 'CONFIG_EXCEEDS_PLAN'))
