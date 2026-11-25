@@ -139,6 +139,12 @@ export interface IMarketplaceAccountView {
   status: MarketplaceAccountStatus
   lastTestAt: string | null
   credentials: Record<string, unknown>
+  /**
+   * Credencial atende o mínimo para BUSCAR na API oficial? `null` = plataforma
+   * sem busca por API. Shopee conectada só com o App ID (sem a Senha da API)
+   * vinha como "Conectada" e a automação não buscava (caso 25/11/2026).
+   */
+  searchReady?: boolean | null
 }
 
 // Verificação REAL da API oficial (wizard "Conectar via API").

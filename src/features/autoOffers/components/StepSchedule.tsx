@@ -177,8 +177,8 @@ export default function StepSchedule({
             {...(planDailyPerGroup > 0 ? { max: planDailyPerGroup } : {})}
             hint={
               planDailyPerGroup > 0
-                ? `O limite diário considera cada grupo separadamente. Seu plano permite até ${planDailyPerGroup} por dia por grupo.`
-                : 'O limite diário considera cada grupo separadamente.'
+                ? `Por grupo e por dia, somando TODAS as suas automações. Seu plano permite até ${planDailyPerGroup} por dia por grupo.`
+                : 'Por grupo e por dia, somando todas as suas automações.'
             }
             value={dailyPerGroup}
             onChange={(event) => onDailyPerGroup(event.target.value)}

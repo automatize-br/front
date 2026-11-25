@@ -601,10 +601,15 @@ function PlatformCard({
   }
 
   const soon = !account && (loadingCapabilities || !capability || capability.browse === 'soon')
+  // "Conectada" escondia credencial incompleta: na Shopee (busca só por API) o
+  // App ID sem a Senha da API deixava o card verde e a automação sem ofertas.
+  const credentialIncomplete = Boolean(account && account.searchReady === false && capability?.search === 'api')
   const status = !account
     ? { label: soon ? 'Em breve' : 'Não conectada', variant: 'neutral' as const }
-    : account.status === 'CONNECTED'
-      ? { label: 'Conectada', variant: 'success' as const }
+    : credentialIncomplete
+      ? { label: 'Credencial incompleta', variant: 'warning' as const }
+      : account.status === 'CONNECTED'
+        ? { label: 'Conectada', variant: 'success' as const }
       : account.status === 'ERROR'
         ? { label: 'Erro na conexão', variant: 'warning' as const }
         : account.status === 'EXPIRED'
