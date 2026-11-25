@@ -532,6 +532,14 @@ function PlatformCard({
     },
     onSuccess: () => {
       invalidate()
+      // Shopee (busca SÓ pela API): salvar não basta — "Conectada" com credencial
+      // incompleta/recusada deixava a automação sem ofertas. Aqui a verificação é
+      // AUTOMÁTICA depois de salvar; se falhar, o modal fica aberto com o motivo.
+      if (capability?.search === 'api') {
+        setApiCheck(null)
+        verifyApi.mutate()
+        return
+      }
       setOpen(false)
       toast.success(`${config.name} salva com sucesso!`)
     },
@@ -560,7 +568,10 @@ function PlatformCard({
       if (result.ok) {
         const avg = result.avgCommissionRate === null ? 'comissão não informada' : `comissão média ${result.avgCommissionRate}%`
         toast.success(`API ativa — ${result.offers} oferta(s), ${avg}.`)
+        // Verificação automática pós-salvar: fecha o modal quando a API responde.
+        setOpen(false)
       } else {
+        // NÃO fecha: o cliente precisa ver o motivo (credencial recusada/incompleta).
         toast.error(result.error?.message ?? 'A API não respondeu como esperado.')
       }
     },
