@@ -313,7 +313,11 @@ export interface LastExecutionAction {
  */
 export function lastExecutionAction(code: string | null | undefined): LastExecutionAction | null {
   switch (code) {
+    // SEARCH_CREDENTIALS_REJECTED = credencial recusada pelo provedor
+    // (ex.: Shopee 10035, App ID sem acesso à API oficial) — também se resolve
+    // em Plataformas.
     case 'SEARCH_CREDENTIALS_MISSING':
+    case 'SEARCH_CREDENTIALS_REJECTED':
     case 'ATTRIBUTION_MISSING':
       return { label: 'Reconectar plataforma', to: '/settings/platforms' }
     case 'MARKETPLACE_NOT_IN_PLAN':
