@@ -311,6 +311,10 @@ describe('autoOffers/helpers — motivo da última execução', () => {
     const attribution = lastExecutionMessage(last('SKIPPED', 'ATTRIBUTION_MISSING'))
     expect(attribution?.action).toEqual({ label: 'Reconectar plataforma', to: '/settings/platforms' })
 
+    // Credencial recusada (Shopee 10035: App ID sem acesso à API oficial).
+    const rejected = lastExecutionMessage(last('SKIPPED', 'SEARCH_CREDENTIALS_REJECTED'))
+    expect(rejected?.action).toEqual({ label: 'Reconectar plataforma', to: '/settings/platforms' })
+
     const plan = lastExecutionMessage(last('SKIPPED', 'CONFIG_EXCEEDS_PLAN'))
     expect(plan?.action).toEqual({ label: 'Ver planos', to: '/planos' })
 
