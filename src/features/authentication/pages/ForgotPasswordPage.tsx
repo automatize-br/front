@@ -53,7 +53,8 @@ export default function ForgotPasswordPage() {
         <p className="mt-2 text-sm text-muted">
           Se <span className="font-semibold text-ink">{email}</span> estiver
           cadastrado, enviamos um código de verificação de 6 caracteres. Ele
-          expira em 30 minutos.
+          expira em 30 minutos. Se não chegar, confira Spam/Promoções — e use
+          sempre o código do <strong>último</strong> e-mail.
         </p>
         <Link
           to={`/reset-password?email=${encodeURIComponent(email)}`}

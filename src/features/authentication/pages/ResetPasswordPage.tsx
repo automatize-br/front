@@ -124,7 +124,8 @@ export default function ResetPasswordPage() {
           error={fieldErrors.token}
           hint={
             <span>
-              5 tentativas incorretas invalidam o código.{' '}
+              Use o código do <strong>último e-mail</strong> (vale 30 min). Cada novo
+              pedido invalida o anterior. 5 tentativas erradas invalidam o código.{' '}
               <button
                 type="button"
                 onClick={() => void handleResendCode()}

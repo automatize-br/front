@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { ArrowLeft, KeyRound, LockKeyhole, Mail, Phone, Save, Trash2, User } from 'lucide-react'
+import { ArrowLeft, LockKeyhole, Mail, Phone, Save, Trash2, User } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import PlanSummaryCard from '../components/PlanSummaryCard.tsx'
@@ -57,12 +57,12 @@ function ProfileForms({ me }: { me: IUser }) {
   const navigate = useNavigate()
   const setUser = useAuthenticationStore((state) => state.setUser)
   const logout = useAuthenticationStore((state) => state.logout)
+  const login = useAuthenticationStore((state) => state.login)
 
   // --- Dados de acesso ---
   const [phone, setPhone] = useState(me.phone ?? '')
 
   // --- Segurança ---
-  const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -83,12 +83,21 @@ function ProfileForms({ me }: { me: IUser }) {
   })
 
   const savePassword = useMutation({
-    mutationFn: () => userApi.updatePassword(currentPassword, newPassword),
-    onSuccess: () => {
-      setCurrentPassword('')
+    // Autenticado: não pedimos a senha atual (decisão de produto 26/11/2026).
+    mutationFn: () => userApi.updatePassword(newPassword),
+    onSuccess: async () => {
+      const password = newPassword
       setNewPassword('')
       setConfirmPassword('')
-      toast.success('Senha alterada! Todas as outras sessões foram encerradas.')
+      toast.success('Senha alterada!')
+      // O backend revoga TODAS as sessões; entra de novo com a senha nova para
+      // não derrubar o usuário na próxima renovação do token.
+      try {
+        await login(me.email, password)
+      } catch {
+        await logout()
+        navigate('/login', { replace: true })
+      }
     },
     onError: (error) => toast.error(toApiError(error).message),
   })
@@ -107,6 +116,10 @@ function ProfileForms({ me }: { me: IUser }) {
 
   function handleSubmitPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (newPassword.length < 6) {
+      toast.error('A nova senha deve ter pelo menos 6 caracteres.')
+      return
+    }
     if (newPassword !== confirmPassword) {
       toast.error('As senhas não coincidem')
       return
@@ -172,15 +185,10 @@ function ProfileForms({ me }: { me: IUser }) {
           </div>
 
           <form onSubmit={handleSubmitPassword} className="space-y-4">
-            <InputField
-              label="Senha Atual"
-              showPasswordToggle
-              autoComplete="current-password"
-              icon={<KeyRound className="size-4" aria-hidden />}
-              value={currentPassword}
-              onChange={(event) => setCurrentPassword(event.target.value)}
-              required
-            />
+            <p className="text-xs text-muted">
+              Você já está conectado — informe apenas a nova senha. As outras
+              sessões serão encerradas.
+            </p>
             <InputField
               label="Nova Senha"
               showPasswordToggle
