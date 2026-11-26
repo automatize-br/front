@@ -34,6 +34,7 @@ export function toApiError(error: unknown): NormalizedApiError {
       : data?.message || axiosError?.message || 'Unexpected error',
     status: axiosError?.response?.status ?? 0,
     code: data?.code ?? axiosError?.code ?? 'UNKNOWN',
+    ...(data?.errors !== undefined ? { errors: data.errors } : {}),
     ...(data?.emailSent !== undefined ? { emailSent: data.emailSent } : {}),
   }
 }
