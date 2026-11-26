@@ -24,9 +24,11 @@ export const userApi = {
     return response.data.data
   },
 
-  async updatePassword(currentPassword: string, newPassword: string): Promise<{ message: string }> {
+  // Usuário AUTENTICADO: a sessão é a prova de identidade; não pedimos a senha
+  // antiga (decisão de produto 26/11/2026). O backend revoga as sessões e o
+  // front entra de novo com a senha recém-definida.
+  async updatePassword(newPassword: string): Promise<{ message: string }> {
     const response = await apiClient.put<ApiSuccess<{ message: string }>>('/user/me/password', {
-      currentPassword,
       newPassword,
     })
     return response.data.data

@@ -16,7 +16,6 @@ export default function ForcePasswordChangePage() {
   const login = useAuthenticationStore((s) => s.login)
   const clearSession = useAuthenticationStore((s) => s.clearSession)
 
-  const [currentPassword, setCurrentPassword] = useState('12345678')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -31,13 +30,10 @@ export default function ForcePasswordChangePage() {
       toast.error('A confirmação não confere com a nova senha.')
       return
     }
-    if (!currentPassword) {
-      toast.error('Informe a senha atual.')
-      return
-    }
     setLoading(true)
     try {
-      await userApi.updatePassword(currentPassword, newPassword)
+      // Autenticado: não pedimos a senha provisória/atual (decisão de produto).
+      await userApi.updatePassword(newPassword)
       toast.success('Senha alterada com sucesso. Entrando...')
       try {
         const email = user?.email ?? ''
@@ -66,18 +62,11 @@ export default function ForcePasswordChangePage() {
           </div>
           <h1 className="text-xl font-bold text-foreground">Troque sua senha</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Por segurança, você precisa trocar a senha provisória no primeiro acesso.
+            Por segurança, defina uma nova senha para continuar. Você não precisa
+            informar a senha provisória.
           </p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <InputField
-            label="Senha atual"
-            type="password"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            placeholder="12345678"
-            required
-          />
           <InputField
             label="Nova senha"
             type="password"
