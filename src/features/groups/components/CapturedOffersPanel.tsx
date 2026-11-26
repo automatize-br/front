@@ -13,7 +13,7 @@ import { formatBRL } from '../../../utils/format.ts'
 import { safeImageUrl } from '../../../utils/urlSafety.ts'
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 import { describeCaptureOutcome, formatCaptureMoment } from '../helpers/captureOutcome.ts'
-import type { IMonitorCaptureView } from '../../../types/monitorCapture.ts'
+import type { IMonitorCaptureView, MonitorCapturePeriod } from '../../../types/monitorCapture.ts'
 import type { IGroupView } from '../../../types/whatsapp.ts'
 
 const PAGE_SIZE = 20
@@ -26,6 +26,8 @@ const BUCKET_OPTIONS = [
 ]
 
 const PERIOD_OPTIONS = [
+  { value: 'today', label: 'Hoje' },
+  { value: 'yesterday', label: 'Ontem' },
   { value: '7', label: 'Últimos 7 dias' },
   { value: '30', label: 'Últimos 30 dias' },
 ]
@@ -122,15 +124,17 @@ function CaptureRow({ view }: { view: IMonitorCaptureView }) {
 
 export default function CapturedOffersPanel({ groups, groupId, onGroupChange }: CapturedOffersPanelProps) {
   const [bucket, setBucket] = useState<'all' | 'sent' | 'waiting' | 'refused'>('all')
-  const [days, setDays] = useState<7 | 30>(7)
+  const [period, setPeriod] = useState<MonitorCapturePeriod>('7')
 
   const { data, isLoading, isError, refetch, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
-    queryKey: ['monitor-captures', groupId, bucket, days],
+    queryKey: ['monitor-captures', groupId, bucket, period],
     queryFn: ({ pageParam }) =>
       groupApi.listCaptures({
         ...(groupId ? { groupId } : {}),
         ...(bucket === 'all' ? {} : { bucket }),
-        days,
+        ...(period === 'today' || period === 'yesterday'
+          ? { period }
+          : { days: period === '30' ? 30 : 7 }),
         page: pageParam,
         limit: PAGE_SIZE,
       }),
@@ -162,8 +166,8 @@ export default function CapturedOffersPanel({ groups, groupId, onGroupChange }: 
       />
       <Select
         aria-label="Período"
-        value={String(days)}
-        onChange={(value) => setDays(value === '30' ? 30 : 7)}
+        value={period}
+        onChange={(value) => setPeriod(value as MonitorCapturePeriod)}
         options={PERIOD_OPTIONS}
       />
     </div>

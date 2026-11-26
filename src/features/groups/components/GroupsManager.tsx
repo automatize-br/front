@@ -9,7 +9,7 @@ import Select from '../../../components/ui/Select.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
-import type { IGroupView } from '../../../types/whatsapp.ts'
+import type { IGroupView, IWhatsappAccountView } from '../../../types/whatsapp.ts'
 import { isUnlimitedLimit } from '../../../utils/planLimit.ts'
 
 // ============================================================================
@@ -20,6 +20,13 @@ import { isUnlimitedLimit } from '../../../utils/planLimit.ts'
 
 interface GroupsManagerProps {
   mode: 'sending' | 'monitoring'
+}
+
+function groupRowState(group: IGroupView, isSending: boolean, accounts: IWhatsappAccountView[] | undefined) {
+  return {
+    checked: isSending ? group.sendOffers : group.monitoringEnabled,
+    account: accounts?.find((a) => a.whatsappAccountId === group.whatsappAccountId),
+  }
 }
 
 export default function GroupsManager({ mode }: GroupsManagerProps) {
@@ -213,57 +220,94 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
             </p>
           </div>
         ) : (
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-line bg-canvas/60 text-xs uppercase tracking-wide text-muted">
-                <th className="px-4 py-3 font-semibold">Nome do Grupo</th>
-                <th className="px-4 py-3 font-semibold">Conta WhatsApp</th>
-                {isSending && <th className="px-4 py-3 font-semibold">Participantes</th>}
-                <th className="px-4 py-3 text-right font-semibold">
-                  {isSending ? 'Enviar Ofertas' : 'Monitorar'}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
+          <>
+            <table className="hidden w-full text-left text-sm md:table">
+              <thead>
+                <tr className="border-b border-line bg-canvas/60 text-xs uppercase tracking-wide text-muted">
+                  <th className="px-4 py-3 font-semibold">Nome do Grupo</th>
+                  <th className="px-4 py-3 font-semibold">Conta WhatsApp</th>
+                  {isSending && <th className="px-4 py-3 font-semibold">Participantes</th>}
+                  <th className="px-4 py-3 text-right font-semibold">
+                    {isSending ? 'Enviar Ofertas' : 'Monitorar'}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {groups.map((group: IGroupView) => {
+                  const { checked, account } = groupRowState(group, isSending, accounts)
+                  return (
+                    <tr key={group.groupId} className="border-b border-line/60 last:border-0 hover:bg-hover/40">
+                      <td className="max-w-64 px-4 py-3">
+                        <p className="truncate font-medium text-ink" title={group.name}>
+                          {group.name}
+                        </p>
+                        {group.status === 'INACTIVE' && (
+                          <span className="text-[11px] font-semibold text-warning">inativo</span>
+                        )}
+                        {!account && (
+                          <span className="text-[11px] font-semibold text-danger">conta removida</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-muted">{group.accountName}</td>
+                      {isSending && <td className="px-4 py-3 text-muted">{group.participantCount}</td>}
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end">
+                          <Toggle
+                            checked={checked}
+                            disabled={toggle.isPending}
+                            label={`${isSending ? 'Enviar ofertas' : 'Monitorar'} em ${group.name}`}
+                            onChange={(value) => toggle.mutate({ groupId: group.groupId, value })}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+            <ul className="divide-y divide-line/60 md:hidden">
               {groups.map((group: IGroupView) => {
-                const checked = isSending ? group.sendOffers : group.monitoringEnabled
-                const account = accounts?.find((a) => a.whatsappAccountId === group.whatsappAccountId)
+                const { checked, account } = groupRowState(group, isSending, accounts)
                 return (
-                  <tr key={group.groupId} className="border-b border-line/60 last:border-0 hover:bg-hover/40">
-                    <td className="max-w-64 px-4 py-3">
+                  <li key={group.groupId} className="flex items-center gap-3 px-4 py-3">
+                    <div className="min-w-0 flex-1">
                       <p className="truncate font-medium text-ink" title={group.name}>
                         {group.name}
                       </p>
-                      {group.status === 'INACTIVE' && (
-                        <span className="text-[11px] font-semibold text-warning">inativo</span>
+                      <p className="text-xs text-muted">
+                        {group.accountName}
+                        {isSending && ` · ${group.participantCount} participantes`}
+                      </p>
+                      {(group.status === 'INACTIVE' || !account) && (
+                        <div className="flex flex-wrap gap-x-2">
+                          {group.status === 'INACTIVE' && (
+                            <span className="text-[11px] font-semibold text-warning">inativo</span>
+                          )}
+                          {!account && (
+                            <span className="text-[11px] font-semibold text-danger">conta removida</span>
+                          )}
+                        </div>
                       )}
-                      {!account && (
-                        <span className="text-[11px] font-semibold text-danger">conta removida</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-muted">{group.accountName}</td>
-                    {isSending && <td className="px-4 py-3 text-muted">{group.participantCount}</td>}
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end">
-                        <Toggle
-                          checked={checked}
-                          disabled={toggle.isPending}
-                          label={`${isSending ? 'Enviar ofertas' : 'Monitorar'} em ${group.name}`}
-                          onChange={(value) => toggle.mutate({ groupId: group.groupId, value })}
-                        />
-                      </div>
-                    </td>
-                  </tr>
+                    </div>
+                    <div className="flex min-h-11 min-w-11 shrink-0 items-center justify-end">
+                      <Toggle
+                        checked={checked}
+                        disabled={toggle.isPending}
+                        label={`${isSending ? 'Enviar ofertas' : 'Monitorar'} em ${group.name}`}
+                        onChange={(value) => toggle.mutate({ groupId: group.groupId, value })}
+                      />
+                    </div>
+                  </li>
                 )
               })}
-            </tbody>
-          </table>
+            </ul>
+          </>
         )}
       </Card>
 
       {/* Rodapé/paginação */}
       {data && (
-        <div className="flex items-center justify-between text-sm text-muted">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
           <span>
             {data.total} resultado(s) · Página {data.page} de {Math.max(data.totalPages, 1)}
           </span>
