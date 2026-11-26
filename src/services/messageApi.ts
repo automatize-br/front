@@ -103,7 +103,7 @@ export const messageApi = {
   }> {
     const response = await apiClient.post<
       ApiSuccess<{ batchId: string; mode: string; messages: IMessageView[]; failed: Array<{ productId: string; message: string }> }>
-    >('/messages/batch', input)
+    >('/messages/batch', input, { timeout: 180_000 })
     return response.data.data
   },
 
@@ -141,7 +141,7 @@ export const messageApi = {
         windowStart: number | null
         times: Array<{ productId: string; scheduledAt: string }>
       }>
-    >('/messages/batch/preview', input)
+    >('/messages/batch/preview', input, { timeout: 90_000 })
     return response.data.data
   },
 

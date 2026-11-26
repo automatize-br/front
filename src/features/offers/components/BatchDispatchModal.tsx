@@ -250,7 +250,29 @@ export default function BatchDispatchModal({
       else toast.success(`${okCount} ${unit} ${label}!`)
       onClose()
     },
-    onError: (error) => toast.error(toApiError(error).message),
+    onError: (error) => {
+      const apiError = toApiError(error)
+      // TIMEOUT/REDE em lote: o servidor pode ter concluído o agendamento
+      // (com 20 ofertas × N grupos a resposta passa dos 30s). Não mostramos
+      // "erro": atualizamos a lista e pedimos para conferir em Próximos envios.
+      const uncertain =
+        apiError.code === 'ECONNABORTED' ||
+        apiError.status === 0 ||
+        apiError.status === 408 ||
+        apiError.status === 502 ||
+        apiError.status === 504 ||
+        /timeout|timed out/i.test(apiError.message)
+      if (uncertain) {
+        void queryClient.invalidateQueries({ queryKey: ['schedules'] })
+        void queryClient.invalidateQueries({ queryKey: ['messages'] })
+        toast.info('As ofertas podem ter sido agendadas. Confira em “Próximos envios” em instantes.', {
+          duration: 8_000,
+        })
+        onClose()
+        return
+      }
+      toast.error(apiError.message)
+    },
   })
 
   function toggleGroup(groupId: string) {
