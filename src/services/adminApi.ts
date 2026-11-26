@@ -14,6 +14,7 @@ import type {
   IAdminScrapeRouteUpdate,
   IAdminSubscriptionInfo,
   IAdminUserCreate,
+  IAdminUserDiagnostics,
   IAdminUserList,
   IAdminUserListParams,
   IAuditLogList,
@@ -304,6 +305,14 @@ export const adminApi = {
 
   async getSubscription(email: string): Promise<IAdminSubscriptionInfo> {
     const response = await apiClient.get<ApiSuccess<IAdminSubscriptionInfo>>(`/admin/users/${byEmail(email)}/subscription`)
+    return response.data.data
+  },
+
+  /** Diagnóstico de disparo (cota, conexão, última execução, log de bloqueios). */
+  async getDiagnostics(email: string): Promise<IAdminUserDiagnostics> {
+    const response = await apiClient.get<ApiSuccess<IAdminUserDiagnostics>>(
+      `/admin/users/${byEmail(email)}/diagnostics`,
+    )
     return response.data.data
   },
 

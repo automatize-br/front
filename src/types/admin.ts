@@ -351,3 +351,79 @@ export interface IPriceMonitorOverview {
   runs: IPriceMonitorRun[]
   items: IPriceMonitorAnomaly[]
 }
+
+// --- Diagnóstico de disparo por usuário (admin, somente leitura) -------------
+export type DiagnosticSeverity = 'ok' | 'info' | 'warn' | 'error'
+
+export interface IAdminUserDiagnostics {
+  generatedAt: string
+  user: {
+    userId: string
+    name: string
+    lastName: string
+    email: string
+    level: string
+    status: string
+    paymentStatus: string | null
+    createdAt: string
+    mustChangePassword: boolean
+  }
+  subscription: { provider: string; status: string; planType: string; currentPeriodEnd: string | null } | null
+  limits: { dailyPerGroup: number; perHour: number; minGapMinutes: number; dailyUserTotal: number; groupsPerSend: number }
+  canDispatch: boolean
+  verdict: { code: string; severity: DiagnosticSeverity; title: string; message: string; nextAt: string | null }
+  accounts: Array<{ whatsappAccountId: string; name: string; provider: string; status: string }>
+  automations: Array<{
+    autoOfferId: string
+    name: string
+    enabled: boolean
+    window: string
+    interval: string
+    dailyPerGroup: number | null
+    nextRunAt: string | null
+    lastRunAt: string | null
+    lastExecution: { at: string; status: string; scheduledCount: number; code: string | null; message: string | null } | null
+  }>
+  quota: {
+    day: string
+    userTotal: { total: number; sent: number; limit: number }
+    hourly: { used: number; limit: number }
+    groups: Array<{
+      groupId: string
+      name: string
+      status: string
+      offers: number
+      automation: number
+      used: number
+      limit: number
+      remaining: number
+      lastSentAt: string | null
+      nextEligibleAt: string | null
+    }>
+  }
+  last24h: {
+    offers: Record<string, number>
+    scheduledMessages: Record<string, number>
+    sendErrors: Array<{ code: string; message: string; total: number }>
+    lastSentAt: string | null
+  }
+  recentExecutions: Array<{
+    at: string
+    autoOfferId: string
+    status: string
+    scheduledCount: number
+    code: string | null
+    message: string | null
+  }>
+  healthEvents: Array<{
+    at: string
+    code: string
+    message: string | null
+    scope: string
+    autoOfferId: string | null
+    count: number
+    firstAt: string
+  }>
+  password: { mustChangePassword: boolean; hasResetCode: boolean; resetExpiresAt: string | null; resetAttempts: number }
+  recentEmails: Array<{ at: string; action: string; template: string | null; to: string | null; response: string | null }>
+}
