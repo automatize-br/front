@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Copy, Pencil, Plus, Trash2 } from 'lucide-react'
 import Badge from '../../../components/ui/Badge.tsx'
@@ -7,7 +8,9 @@ import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import InputField from '../../../components/ui/Input.tsx'
 import Select from '../../../components/ui/Select.tsx'
+import Tabs from '../../../components/ui/Tabs.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
+import WatermarkPanel from '../../watermark/components/WatermarkPanel.tsx'
 import { templateApi } from '../../../services/messageApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import { MARKETPLACES, MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
@@ -25,7 +28,7 @@ import type { IMessageTemplate } from '../../../types/message.ts'
 
 const EMPTY_FORM = { name: '', marketplace: '' as Marketplace | '', content: '', useAi: false }
 
-export default function TemplatesPage() {
+function MessagesTab() {
   const queryClient = useQueryClient()
   const contentRef = useRef<HTMLTextAreaElement>(null)
 
@@ -120,13 +123,6 @@ export default function TemplatesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-ink">Templates de Mensagem</h1>
-        <p className="mt-1 text-sm text-muted">
-          Monte suas mensagens com variáveis tipadas e condicionais. O conteúdo é validado no servidor antes de salvar.
-        </p>
-      </div>
-
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         {/* Editor */}
         <Card className="min-w-0 p-6">
@@ -319,6 +315,40 @@ export default function TemplatesPage() {
           )}
         </Card>
       </div>
+    </div>
+  )
+}
+
+export default function TemplatesPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [tab, setTab] = useState<'mensagens' | 'marca-dagua'>(() =>
+    searchParams.get('aba') === 'marca-dagua' ? 'marca-dagua' : 'mensagens',
+  )
+
+  function changeTab(next: string) {
+    const value = next === 'marca-dagua' ? 'marca-dagua' : 'mensagens'
+    setTab(value)
+    if (value === 'marca-dagua') setSearchParams({ aba: 'marca-dagua' })
+    else setSearchParams({})
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-ink">Templates</h1>
+        <p className="mt-1 text-sm text-muted">Personalize suas mensagens e a identidade visual das suas ofertas.</p>
+      </div>
+
+      <Tabs
+        tabs={[
+          { id: 'mensagens', label: 'Mensagens' },
+          { id: 'marca-dagua', label: "Marca d'água" },
+        ]}
+        active={tab}
+        onChange={changeTab}
+      />
+
+      {tab === 'marca-dagua' ? <WatermarkPanel /> : <MessagesTab />}
     </div>
   )
 }

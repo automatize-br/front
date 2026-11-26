@@ -57,10 +57,13 @@ export interface IMonitorCapturePage {
   summary: IMonitorCaptureSummary
 }
 
+export type MonitorCapturePeriod = 'today' | 'yesterday' | '7' | '30'
+
 export interface IMonitorCaptureQuery {
   groupId?: string
   bucket?: 'sent' | 'waiting' | 'refused'
-  days: 7 | 30
+  days?: 7 | 30
+  period?: 'today' | 'yesterday'
   page: number
   limit: number
 }
