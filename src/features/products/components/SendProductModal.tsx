@@ -13,6 +13,8 @@ import CouponPicker, { useResolvedCoupon } from '../../coupons/components/Coupon
 import { messageApi, templateApi } from '../../../services/messageApi.ts'
 import { groupApi, whatsappApi } from '../../../services/whatsappApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
+import { parseQuotaErrorDetails } from '../../messages/helpers/quotaError.ts'
+import type { QuotaErrorDetails } from '../../messages/helpers/quotaError.ts'
 import type { IProduct } from '../../../types/product.ts'
 import type { IMessageTargetPreview, SendFormat } from '../../../types/message.ts'
 
@@ -39,6 +41,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
   const [couponId, setCouponId] = useState<string | null | undefined>(undefined)
   const [sendFormat, setSendFormat] = useState<SendFormat>('image')
   const [eligibility, setEligibility] = useState<IMessageTargetPreview | null>(null)
+  const [quotaError, setQuotaError] = useState<QuotaErrorDetails | null>(null)
   const [minDateTime] = useState(() =>
     new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16),
   )
@@ -79,6 +82,14 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
 
   function onMessageError(error: unknown) {
     const apiError = toApiError(error)
+    // Cota do dia: mostra a LISTA de grupos (a API manda nome/total/limite).
+    if (apiError.code === 'PLAN_LIMIT_REACHED') {
+      const details = parseQuotaErrorDetails(apiError.errors)
+      if (details) {
+        setQuotaError(details)
+        return
+      }
+    }
     toast.error(apiError.message)
     if (apiError.code === 'COUPON_NOT_AVAILABLE') {
       void queryClient.invalidateQueries({ queryKey: ['coupons', 'compatible', product.productId] })
@@ -87,6 +98,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
 
   function toggleGroup(groupId: string) {
     setEligibility(null)
+    setQuotaError(null)
     setSelectedGroupIds((current) =>
       current.includes(groupId) ? current.filter((id) => id !== groupId) : [...current, groupId],
     )
@@ -155,6 +167,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
         sendFormat,
         scheduledAt: new Date(scheduleAt).toISOString(),
       }),
+    onMutate: () => setQuotaError(null),
     onSuccess: () => {
       invalidate()
       toast.success('Disparo agendado! Veja em Agendamentos.')
@@ -244,6 +257,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
                   onChange={() => {
                     setMode('all')
                     setEligibility(null)
+                    setQuotaError(null)
                   }}
                 />
                 <span className="min-w-0">
@@ -266,6 +280,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
                   onChange={() => {
                     setMode('selected')
                     setEligibility(null)
+                    setQuotaError(null)
                   }}
                 />
                 <span className="min-w-0">
@@ -373,6 +388,37 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
             </p>
           ) : null}
 
+          {quotaError ? (
+            <div role="alert" aria-live="polite" className="rounded-lg bg-warning/10 px-3 py-2 text-[11px] text-warning">
+              <p className="font-semibold">
+                Limite diário atingido{quotaError.dateLabel ? ` em ${quotaError.dateLabel}` : ''}
+              </p>
+              {quotaError.userTotal ? (
+                <p className="mt-0.5">
+                  Você já tem {quotaError.userTotal.total} de {quotaError.userTotal.limit} envios no dia.
+                </p>
+              ) : null}
+              {quotaError.groups.length > 0 ? (
+                <>
+                  <p className="mt-1">Grupos sem cota:</p>
+                  <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
+                    {quotaError.groups.slice(0, 8).map((group) => (
+                      <li key={group.groupId}>
+                        {group.name} — {group.total} de {group.limit} envios
+                      </li>
+                    ))}
+                  </ul>
+                  {quotaError.groups.length > 8 ? (
+                    <p className="mt-1">…e mais {quotaError.groups.length - 8} grupo(s).</p>
+                  ) : null}
+                </>
+              ) : null}
+              <p className="mt-1">
+                {quotaError.hint ?? 'Escolha outro dia/horário ou reduza a quantidade de grupos.'}
+              </p>
+            </div>
+          ) : null}
+
           <label className="flex items-center gap-2 text-xs text-muted">
             <input
               type="checkbox"
@@ -395,7 +441,10 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
                 <DateTimeField
                   value={scheduleAt}
                   min={minDateTime}
-                  onChange={(event) => setScheduleAt(event.target.value)}
+                  onChange={(event) => {
+                    setScheduleAt(event.target.value)
+                    setQuotaError(null)
+                  }}
                   aria-label="Data e hora do agendamento"
                   hint="Horário de Brasília (GMT-3)"
                 />

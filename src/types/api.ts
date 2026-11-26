@@ -22,5 +22,7 @@ export interface NormalizedApiError {
   message: string
   status: number
   code: string
+  /** Corpo estruturado de `errors` da API (ex.: grupos que estouraram a cota). */
+  errors?: unknown
   emailSent?: boolean
 }
