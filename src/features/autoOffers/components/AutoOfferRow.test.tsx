@@ -24,6 +24,7 @@ function rowFixture(overrides: Partial<IAutoOfferListItem> = {}): IAutoOfferList
     whatsappAccountId: 'acc-1',
     groupIds: ['g1', 'g2'],
     mentionAll: false,
+    postToGroupStatus: false,
     templateId: null,
     templateIds: [],
     templateRotation: 'sequence',

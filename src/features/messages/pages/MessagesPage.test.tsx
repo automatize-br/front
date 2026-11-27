@@ -219,4 +219,38 @@ describe('MessagesPage', () => {
     expect(messageApi.send).toHaveBeenCalledWith(expect.objectContaining({ sendFormat: 'link_preview' }))
     await unmount()
   })
+
+  it('com "Postar também no status do grupo" ligado, o envio pede o status do grupo', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+    const { container, unmount } = await renderView(
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <MessagesPage />
+        </QueryClientProvider>
+      </MemoryRouter>,
+    )
+    await flush()
+
+    await click(selectTrigger(container, 'button[aria-label="Conta WhatsApp"]'))
+    await click(selectOption('Conta 1'))
+
+    const toggle = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Postar também no status do grupo"]',
+    )
+    if (!toggle) throw new Error('Toggle de status não encontrado')
+    await click(toggle)
+
+    await click(selectTrigger(container, '#composer-template'))
+    await click(selectOption('Template 1'))
+    await click(selectTrigger(container, '#composer-product'))
+    await click(selectOption('Produto 1'))
+
+    await click(button(container, 'Enviar Agora'))
+    await click(button(container, 'Confirmar envio'))
+
+    expect(messageApi.send).toHaveBeenCalledWith(
+      expect.objectContaining({ postToGroupStatus: true }),
+    )
+    await unmount()
+  })
 })

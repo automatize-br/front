@@ -24,6 +24,7 @@ import {
   Search,
   Send,
   ShieldCheck,
+  ShoppingBag,
   Sparkles,
   Sun,
   TicketPercent,
@@ -69,7 +70,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
       { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
       { label: 'Aulas', icon: GraduationCap, to: '/tutoriais' },
       { label: 'Planos', icon: Gem, to: '/planos' },
-      // { label: 'Loja', icon: ShoppingBag, to: '/store' },
+      { label: 'Loja', icon: ShoppingBag, to: '/store' },
     ],
   },
   {

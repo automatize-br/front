@@ -26,6 +26,8 @@ const PROPS = {
   categoriesCount: 0,
   scheduleText: 'Todos os dias, das 08:00 às 22:00',
   dailyPerGroup: null,
+  postToGroupStatus: false,
+  onPostToGroupStatus: () => undefined,
 }
 
 describe('autoOffers — StepDestinations', () => {
@@ -49,6 +51,20 @@ describe('autoOffers — StepDestinations', () => {
     const toggle = container.querySelector('[role="switch"]') as HTMLButtonElement
     await click(toggle)
     expect(onMentionAll).toHaveBeenCalledWith(true)
+    await unmount()
+  })
+
+  it('clicar no switch "Postar também no status do grupo" avisa o pai com true', async () => {
+    const onPostToGroupStatus = vi.fn()
+    const { container, unmount } = await renderView(
+      <StepDestinations {...PROPS} mentionAll={false} onMentionAll={() => undefined} onPostToGroupStatus={onPostToGroupStatus} />,
+    )
+    const toggle = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Postar também no status do grupo"]',
+    )
+    if (!toggle) throw new Error('Toggle de status não encontrado')
+    await click(toggle)
+    expect(onPostToGroupStatus).toHaveBeenCalledWith(true)
     await unmount()
   })
 

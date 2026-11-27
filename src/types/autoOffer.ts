@@ -54,6 +54,7 @@ export interface IAutoOffer {
   whatsappAccountId: string
   groupIds: string[]
   mentionAll: boolean
+  postToGroupStatus: boolean
   templateId: string | null
   templateIds: string[]
   templateRotation: TemplateRotation
@@ -129,6 +130,7 @@ export interface IAutoOfferCreate {
   whatsappAccountId: string
   groupIds?: string[]
   mentionAll?: boolean
+  postToGroupStatus?: boolean
   templateId?: string | null
   templateIds?: string[]
   templateRotation?: TemplateRotation

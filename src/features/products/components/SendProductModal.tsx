@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { AtSign, CalendarClock, ListChecks, Search, Send, Users, Zap } from 'lucide-react'
+import { AtSign, CalendarClock, CircleDot, ListChecks, Search, Send, Users, Zap } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
 import DateTimeField from '../../../components/ui/DateTimeField.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
@@ -38,6 +38,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
   const [groupSearch, setGroupSearch] = useState('')
   const [ignoreGuards, setIgnoreGuards] = useState(false)
   const [mentionAll, setMentionAll] = useState(false)
+  const [postToGroupStatus, setPostToGroupStatus] = useState(false)
   const [couponId, setCouponId] = useState<string | null | undefined>(undefined)
   const [sendFormat, setSendFormat] = useState<SendFormat>('image')
   const [eligibility, setEligibility] = useState<IMessageTargetPreview | null>(null)
@@ -109,6 +110,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
     ...(mode === 'all' ? { toAllActiveGroups: true } : { groupIds: selectedGroupIds }),
     ...(ignoreGuards ? { ignoreGuards: true } : {}),
     ...(mentionAll ? { mentionAll: true } : {}),
+    ...(postToGroupStatus ? { postToGroupStatus: true } : {}),
   }
   const noTarget = mode === 'selected' && selectedGroupIds.length === 0
   // só avalia "sem grupos" depois que a lista de grupos carregou (evita flash)
@@ -352,6 +354,23 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
                 <p className="mt-0.5 text-xs text-muted">Marca todos os membros do grupo na mensagem</p>
               </div>
               <Toggle checked={mentionAll} onChange={setMentionAll} label="Mencionar todos os membros" />
+            </div>
+
+            <div className="mt-3 flex min-h-11 items-center justify-between gap-3 border-t border-line pt-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <CircleDot className="size-4 text-primary" aria-hidden />
+                  <span className="text-sm font-medium text-ink">Postar também no status do grupo</span>
+                </div>
+                <p className="mt-0.5 text-xs text-muted">
+                  A oferta também aparece no status, só para os membros de cada grupo (até 10 por grupo por dia).
+                </p>
+              </div>
+              <Toggle
+                checked={postToGroupStatus}
+                onChange={setPostToGroupStatus}
+                label="Postar também no status do grupo"
+              />
             </div>
 
             <div className="mt-3 flex flex-wrap items-center gap-2">

@@ -22,7 +22,7 @@ import type { VideoPlatform } from '../../../types/videoDownload.ts'
 import { PLATFORM_LOGOS } from '../../settings/platformLogos.ts'
 
 const PLATFORMS: VideoPlatform[] = ['instagram', 'tiktok', 'pinterest', 'facebook', 'shopee', 'youtube']
-const COMING_SOON: ReadonlySet<VideoPlatform> = new Set<VideoPlatform>(['shopee', 'youtube'])
+const COMING_SOON: ReadonlySet<VideoPlatform> = new Set<VideoPlatform>(['youtube'])
 
 const STEPS: Array<{ title: string; description: string; icon: LucideIcon }> = [
   {

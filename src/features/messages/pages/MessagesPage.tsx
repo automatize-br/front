@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { safeImageUrl } from '../../../utils/urlSafety.ts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { AtSign, CalendarClock, Eye, Maximize2, Send, TicketPercent, Zap } from 'lucide-react'
+import { AtSign, CalendarClock, CircleDot, Eye, Maximize2, Send, TicketPercent, Zap } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import Badge from '../../../components/ui/Badge.tsx'
@@ -114,6 +114,7 @@ export default function MessagesPage() {
   const [scheduleAt, setScheduleAt] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [mentionAll, setMentionAll] = useState(false)
+  const [postToGroupStatus, setPostToGroupStatus] = useState(false)
   const [sendFormat, setSendFormat] = useState<SendFormat>('image')
 
   // Consome o texto de divulgação uma única vez e limpa o state da rota.
@@ -220,6 +221,7 @@ export default function MessagesPage() {
       whatsappAccountId: accountId,
       ...(onlyActiveGroups ? { toAllActiveGroups: true } : { groupIds: effectiveGroupIds }),
       ...(mentionAll ? { mentionAll: true } : {}),
+      ...(postToGroupStatus ? { postToGroupStatus: true } : {}),
     }
     if (mode === 'template') {
       return {
@@ -270,6 +272,7 @@ export default function MessagesPage() {
     setSelectedGroups([])
     setCustomValues({})
     setMentionAll(false)
+    setPostToGroupStatus(false)
     setSendFormat('image')
     setCouponId(undefined)
     setCouponOnlyId('')
@@ -407,6 +410,23 @@ export default function MessagesPage() {
                   <p className="mt-0.5 text-xs text-muted">Marca todos os membros do grupo na mensagem</p>
                 </div>
                 <Toggle checked={mentionAll} onChange={setMentionAll} label="Mencionar todos os membros" />
+              </div>
+
+              <div className="mt-3 flex min-h-11 items-center justify-between gap-3 border-t border-line pt-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <CircleDot className="size-4 text-primary" aria-hidden />
+                    <span className="text-sm font-medium text-ink">Postar também no status do grupo</span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted">
+                    A oferta também aparece no status, só para os membros de cada grupo (até 10 por grupo por dia).
+                  </p>
+                </div>
+                <Toggle
+                  checked={postToGroupStatus}
+                  onChange={setPostToGroupStatus}
+                  label="Postar também no status do grupo"
+                />
               </div>
             </Card>
           )}

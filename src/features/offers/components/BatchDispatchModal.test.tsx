@@ -179,4 +179,37 @@ describe('BatchDispatchModal', () => {
     )
     await unmount()
   })
+
+  it('com "Postar também no status do grupo" ligado, o envio pede o status do grupo', async () => {
+    const onClose = vi.fn()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+    const { container, unmount } = await renderView(
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <BatchDispatchModal productIds={['p1']} onClose={onClose} />
+          <Toaster />
+        </QueryClientProvider>
+      </MemoryRouter>,
+    )
+    await flush()
+
+    const toggle = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Postar também no status do grupo"]',
+    )
+    if (!toggle) throw new Error('Toggle de status não encontrado')
+    await click(toggle)
+    await flush()
+
+    const send = [...container.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
+      button.textContent?.includes('Enviar agora'),
+    )
+    if (!send) throw new Error('Botão Enviar agora não encontrado')
+    await click(send)
+    await flush()
+
+    expect(messageApi.dispatchBatch).toHaveBeenCalledWith(
+      expect.objectContaining({ postToGroupStatus: true }),
+    )
+    await unmount()
+  })
 })

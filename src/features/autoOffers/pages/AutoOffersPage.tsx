@@ -59,6 +59,7 @@ export default function AutoOffersPage() {
   const [accountId, setAccountId] = useState('')
   const [groupIds, setGroupIds] = useState<string[]>([])
   const [mentionAll, setMentionAll] = useState(false)
+  const [postToGroupStatus, setPostToGroupStatus] = useState(false)
   const [templateIds, setTemplateIds] = useState<string[]>([])
   const [templateRotation, setTemplateRotation] = useState<TemplateRotation>('sequence')
   const [sendFormat, setSendFormat] = useState<SendFormat>('image')
@@ -203,6 +204,7 @@ export default function AutoOffersPage() {
         whatsappAccountId: effectiveAccount,
         groupIds,
         mentionAll,
+        postToGroupStatus,
         sendFormat,
         ...(templateIds.length ? { templateIds, templateRotation } : {}),
         schedule: {
@@ -227,6 +229,7 @@ export default function AutoOffersPage() {
       setMarketplaces([])
       setGroupIds([])
       setMentionAll(false)
+      setPostToGroupStatus(false)
       setTemplateIds([])
       setTemplateRotation('sequence')
       setSendFormat('image')
@@ -431,6 +434,8 @@ export default function AutoOffersPage() {
                 onGroupIds={setGroupIds}
                 mentionAll={mentionAll}
                 onMentionAll={setMentionAll}
+                postToGroupStatus={postToGroupStatus}
+                onPostToGroupStatus={setPostToGroupStatus}
                 sendingLimit={sendingLimit}
                 name={name}
                 marketplaces={marketplaces}
