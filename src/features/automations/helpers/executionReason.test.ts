@@ -13,17 +13,30 @@ const base: IAutomationLastExecution = {
 describe('executionReason', () => {
   it('explica o motivo do pulo em linguagem de usuário', () => {
     const limit = describeLastExecution({ ...base, errorCode: 'LIMIT_REACHED' })
-    expect(limit?.tone).toBe('warning')
-    expect(limit?.title).toBe('Aguardando a vez nos grupos')
+    expect(limit?.tone).toBe('danger')
+    expect(limit?.title).toBe('Plano sem capacidade de envio')
 
     const repeat = describeLastExecution({ ...base, errorCode: 'REPEAT_SKIPPED' })
     expect(repeat?.detail).toMatch(/já foram enviadas recentemente/i)
 
     const plan = describeLastExecution({ ...base, errorCode: 'PLAN_LIMIT_REACHED' })
     expect(plan?.tone).toBe('danger')
+
+    const daily = describeLastExecution({ ...base, errorCode: 'DAILY_OFFER_LIMIT_REACHED' })
+    expect(daily?.title).toBe('Cota diária do plano atingida')
+    expect(daily?.detail).toMatch(/meia-noite/i)
+
+    const hourly = describeLastExecution({ ...base, errorCode: 'HOURLY_LIMIT_REACHED' })
+    expect(hourly?.title).toMatch(/hora/i)
+
+    const windowClosed = describeLastExecution({ ...base, errorCode: 'WINDOW_CLOSED' })
+    expect(windowClosed?.title).toMatch(/janela/i)
   })
 
-  it('cai no texto padrão para código desconhecido', () => {
+  it('código desconhecido usa o motivo legível do backend', () => {
+    const withMessage = describeLastExecution({ ...base, errorCode: 'ALGO_NOVO', errorMessage: 'Cota do grupo acabou' })
+    expect(withMessage?.detail).toBe('Cota do grupo acabou')
+
     const unknown = describeLastExecution({ ...base, errorCode: 'ALGO_NOVO' })
     expect(unknown?.title).toBe('Execução sem envio')
   })

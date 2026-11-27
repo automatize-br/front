@@ -380,6 +380,7 @@ export interface IAdminUserDiagnostics {
     window: string
     interval: string
     dailyPerGroup: number | null
+    groupCount: number
     nextRunAt: string | null
     lastRunAt: string | null
     lastExecution: { at: string; status: string; scheduledCount: number; code: string | null; message: string | null } | null
@@ -426,4 +427,5 @@ export interface IAdminUserDiagnostics {
   }>
   password: { mustChangePassword: boolean; hasResetCode: boolean; resetExpiresAt: string | null; resetAttempts: number }
   recentEmails: Array<{ at: string; action: string; template: string | null; to: string | null; response: string | null }>
+  recentAlerts: Array<{ at: string; action: string; detail: string }>
 }

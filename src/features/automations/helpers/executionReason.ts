@@ -19,10 +19,27 @@ export interface ExecutionDescription {
 
 const REASON_BY_CODE: Record<string, ExecutionDescription> = {
   LIMIT_REACHED: {
-    tone: 'warning',
-    title: 'Aguardando a vez nos grupos',
+    tone: 'danger',
+    title: 'Plano sem capacidade de envio',
     detail:
-      'Todos os grupos já receberam oferta nos últimos minutos (intervalo mínimo entre envios). A automação volta assim que a janela abrir.',
+      'O plano atual não libera envios (cota por grupo ou limite por hora igual a zero). Ajuste o plano para a automação voltar.',
+  },
+  DAILY_OFFER_LIMIT_REACHED: {
+    tone: 'warning',
+    title: 'Cota diária do plano atingida',
+    detail:
+      'Você já enviou todas as ofertas de hoje permitidas por grupo. A automação volta automaticamente após a meia-noite. ' +
+      'Para enviar mais por dia, faça upgrade ou aumente o intervalo entre as ofertas.',
+  },
+  HOURLY_LIMIT_REACHED: {
+    tone: 'warning',
+    title: 'Limite por hora atingido',
+    detail: 'O número já enviou o máximo desta hora. A automação retoma no início da próxima hora.',
+  },
+  WINDOW_CLOSED: {
+    tone: 'warning',
+    title: 'Janela de envio encerrada',
+    detail: 'A janela configurada terminou. A automação volta no próximo horário da janela.',
   },
   REPEAT_SKIPPED: {
     tone: 'warning',
@@ -81,7 +98,14 @@ export function describeLastExecution(
     }
   }
   const code = execution.errorCode ?? ''
-  return REASON_BY_CODE[code] ?? DEFAULT_REASON
+  const byCode = REASON_BY_CODE[code]
+  if (byCode) return byCode
+  // Código novo/desconhecido: o backend já manda um motivo legível — usa ele em
+  // vez do texto genérico (era o que escondia "cota diária atingida" no card).
+  if (execution.errorMessage) {
+    return { tone: 'warning', title: 'Execução sem envio', detail: execution.errorMessage }
+  }
+  return DEFAULT_REASON
 }
 
 /** "há 5 min" / "há 2 h" — usado no card da automação. */
