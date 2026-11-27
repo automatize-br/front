@@ -117,6 +117,8 @@ export interface ISendMessageInput {
   toAllActiveGroups?: boolean
   // Marca todos os membros do grupo na mensagem (Uazapi mentions: "all")
   mentionAll?: boolean
+  // Publica a oferta também como status do grupo (só membros veem).
+  postToGroupStatus?: boolean
   // undefined = cupom automático; null = sem cupom; string = cupom escolhido.
   couponId?: string | null
   // Envio somente do cupom (sem template/produto/conteúdo).

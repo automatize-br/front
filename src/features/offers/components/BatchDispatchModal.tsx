@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { AtSign, CalendarClock, Check, Clock, Info, Send, Shuffle, TicketPercent, Zap } from 'lucide-react'
+import { AtSign, CalendarClock, Check, CircleDot, Clock, Info, Send, Shuffle, TicketPercent, Zap } from 'lucide-react'
 import Button from '../../../components/ui/Button.tsx'
 import DatePicker from '../../../components/ui/DatePicker.tsx'
 import Modal from '../../../components/ui/Modal.tsx'
@@ -115,6 +115,7 @@ export default function BatchDispatchModal({
   const [mode, setMode] = useState<TargetMode>('all')
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([])
   const [mentionAll, setMentionAll] = useState(false)
+  const [postToGroupStatus, setPostToGroupStatus] = useState(false)
   const [includeCoupons, setIncludeCoupons] = useState(true)
   const [when, setWhen] = useState<WhenMode>('now')
   // Sugestão inicial do "Agendar": próxima hora cheia (o envio usa o relógio local, como antes)
@@ -219,6 +220,7 @@ export default function BatchDispatchModal({
         productIds,
         ...(mode === 'all' ? { toAllActiveGroups: true } : { groupIds: selectedGroupIds }),
         ...(mentionAll ? { mentionAll: true } : {}),
+        ...(postToGroupStatus ? { postToGroupStatus: true } : {}),
         ...(includeCoupons ? {} : { withoutCoupons: true }),
         mode: when,
         ...(when === 'scheduled' ? { scheduledAt: new Date(scheduleAt).toISOString() } : {}),
@@ -421,6 +423,23 @@ export default function BatchDispatchModal({
           <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-line px-3 py-2.5">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
+                <CircleDot className="size-4 text-primary" aria-hidden />
+                <span className="text-sm font-medium text-ink">Postar também no status do grupo</span>
+              </div>
+              <p className="mt-0.5 text-xs text-muted">
+                A oferta também aparece no status, só para os membros de cada grupo (até 10 por grupo por dia).
+              </p>
+            </div>
+            <Toggle
+              checked={postToGroupStatus}
+              onChange={setPostToGroupStatus}
+              label="Postar também no status do grupo"
+            />
+          </div>
+
+          <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-line px-3 py-2.5">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
                 <TicketPercent className="size-4 text-primary" aria-hidden />
                 <span className="text-sm font-medium text-ink">Incluir cupons compatíveis</span>
               </div>
@@ -566,6 +585,7 @@ export default function BatchDispatchModal({
               {productIds.length} oferta(s) →{' '}
               {mode === 'all' ? 'todos os grupos ativos' : `${selectedGroupIds.length} grupo(s)`}
               {mentionAll ? ' · mencionando todos' : ''}
+              {postToGroupStatus ? ' · também no status' : ''}
             </p>
             <div className="flex shrink-0 gap-2">
               <Button variant="ghost" className="flex-1 whitespace-nowrap sm:flex-none" onClick={onClose}>

@@ -53,19 +53,26 @@ vi.mock('../components/StepDestinations.tsx', () => ({
   default: ({
     onGroupIds,
     onSendFormat,
+    onPostToGroupStatus,
   }: {
     onGroupIds: (ids: string[]) => void
     onSendFormat: (format: SendFormat) => void
+    onPostToGroupStatus: (value: boolean) => void
   }) => (
-    <button
-      type="button"
-      onClick={() => {
-        onGroupIds(['group-1'])
-        onSendFormat('link_preview')
-      }}
-    >
-      Preparar destinos
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          onGroupIds(['group-1'])
+          onSendFormat('link_preview')
+        }}
+      >
+        Preparar destinos
+      </button>
+      <button type="button" onClick={() => onPostToGroupStatus(true)}>
+        Ativar status
+      </button>
+    </>
   ),
 }))
 
@@ -196,6 +203,30 @@ describe('AutoOffersPage', () => {
     await click(buttonByText(container, 'Criar automação'))
 
     expect(autoOfferApi.create).toHaveBeenCalledWith(expect.objectContaining({ sendFormat: 'link_preview' }))
+    await unmount()
+  })
+
+  it('com "Postar também no status do grupo" ligado, o envio pede o status do grupo', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+    const { container, unmount } = await renderView(
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <AutoOffersPage />
+        </QueryClientProvider>
+      </MemoryRouter>,
+    )
+    await flush()
+
+    await click(buttonByText(container, 'Escolher categoria'))
+    await click(buttonByText(container, 'Continuar'))
+    await click(buttonByText(container, 'Continuar'))
+    await click(buttonByText(container, 'Preparar destinos'))
+    await click(buttonByText(container, 'Ativar status'))
+    await click(buttonByText(container, 'Criar automação'))
+
+    expect(autoOfferApi.create).toHaveBeenCalledWith(
+      expect.objectContaining({ postToGroupStatus: true }),
+    )
     await unmount()
   })
 })
