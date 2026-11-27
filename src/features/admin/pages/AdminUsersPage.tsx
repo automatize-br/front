@@ -15,6 +15,7 @@ import Select from '../../../components/ui/Select.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
 import Table, { tableCellClass, tableHeadClass, tableRowClass } from '../../../components/ui/Table.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
+import UserDiagnosticsPanel from '../components/UserDiagnosticsPanel.tsx'
 import { adminApi } from '../../../services/adminApi.ts'
 import { planApi } from '../../../services/planApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
@@ -825,9 +826,10 @@ export default function AdminUsersPage() {
         )}
       </Modal>
 
-      <Modal open={detailTarget !== null} title="Detalhes do usuário" onClose={() => setDetailTarget(null)}>
+      <Modal open={detailTarget !== null} title="Detalhes do usuário" onClose={() => setDetailTarget(null)} className="max-w-3xl">
         {detailTarget && (
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+          <>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             <dt className="text-muted">Nome</dt>
             <dd className="text-ink">{detailTarget.name} {detailTarget.lastName}</dd>
             <dt className="text-muted">E-mail</dt>
@@ -852,7 +854,9 @@ export default function AdminUsersPage() {
             </dd>
             <dt className="text-muted">Criado em</dt>
             <dd className="text-ink">{new Date(detailTarget.createdAt).toLocaleDateString('pt-BR')}</dd>
-          </dl>
+            </dl>
+            <UserDiagnosticsPanel email={detailTarget.email} />
+          </>
         )}
       </Modal>
 
