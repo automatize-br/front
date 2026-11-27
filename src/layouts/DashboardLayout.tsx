@@ -23,6 +23,7 @@ import {
   Scissors,
   Search,
   Send,
+  Share2,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -40,6 +41,7 @@ import NotificationBell from '../components/NotificationBell.tsx'
 import VerifyEmailBanner from '../features/authentication/components/VerifyEmailBanner.tsx'
 import { useTheme } from '../hooks/useTheme.ts'
 import { planApi } from '../services/planApi.ts'
+import { socialApi } from '../services/socialApi.ts'
 import UpgradeModal from '../features/subscription/components/UpgradeModal.tsx'
 
 interface NavItem {
@@ -50,6 +52,10 @@ interface NavItem {
   comingSoon?: boolean
   /** Selo "Beta" ao lado do rótulo (letras menores/finas). */
   beta?: boolean
+  /** Selo "Add-on" (produto separado, cobrado à parte). */
+  addon?: boolean
+  /** Item do módulo Redes Sociais: só aparece com a flag/entitlement ativos. */
+  social?: boolean
   /** Link externo → abre em nova aba (<a target="_blank">) em vez de NavLink. */
   externalUrl?: string
   /** Recurso do plano: quando o plano diz `false`, vira item bloqueado (CTA planos). */
@@ -120,6 +126,11 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
 
 const SUPPORT_WHATSAPP_URL = 'https://api.whatsapp.com/send/?phone=5571984631170'
 
+const SOCIAL_SECTION: { label: string; items: NavItem[] } = {
+  label: 'Redes Sociais',
+  items: [{ label: 'Redes Sociais', icon: Share2, to: '/social', addon: true, social: true }],
+}
+
 const SUPPORT_SECTION: { label: string; items: NavItem[] } = {
   label: 'Suporte',
   items: [
@@ -146,8 +157,32 @@ function NavList({
   const user = useAuthenticationStore((state) => state.user)
   // Recursos do plano (ausente = incluído). Só bloqueia quando o plano diz false.
   const { data: planLimits } = useQuery({ queryKey: ['plan-limits'], queryFn: planApi.getLimits })
+  // Redes Sociais: item só aparece se a flag global estiver ligada E o usuário
+  // tiver entitlement ativo/trial em pelo menos uma plataforma.
+  const { data: socialStatus } = useQuery({
+    queryKey: ['social-status'],
+    queryFn: socialApi.getStatus,
+    retry: false,
+    staleTime: 60_000,
+  })
+  const socialAvailable = Boolean(
+    socialStatus?.enabled &&
+      socialStatus.platforms.some(
+        (platform) =>
+          platform.enabled &&
+          (platform.entitlementStatus === 'ACTIVE' || platform.entitlementStatus === 'TRIAL'),
+      ),
+  )
+  const agencyAvailable = Boolean(
+    socialStatus?.agency?.enabled &&
+      socialStatus.agency.platforms.some((platform) => platform.enabled),
+  )
+  const showSocialSection = Boolean((socialStatus?.enabled && socialAvailable) || agencyAvailable)
   const isLocked = (item: NavItem) => Boolean(item.feature && planLimits?.features && planLimits.features[item.feature] === false)
-  const sections = user?.level === 'admin' ? [...NAV_SECTIONS, SUPPORT_SECTION, ADMIN_SECTION] : [...NAV_SECTIONS, SUPPORT_SECTION]
+  const sections = [...NAV_SECTIONS]
+  if (showSocialSection) sections.splice(2, 0, SOCIAL_SECTION)
+  sections.push(SUPPORT_SECTION)
+  if (user?.level === 'admin') sections.push(ADMIN_SECTION)
   return (
     <nav className="flex-1 overflow-y-auto px-2 py-3">
       {sections.map((section) => (
@@ -160,6 +195,8 @@ function NavList({
               const Icon = item.icon
               // Recurso fora do plano que não deve nem aparecer no menu.
               if (item.hideWhenLocked && item.feature && planLimits?.features?.[item.feature] === false) return null
+              // Redes Sociais sem flag/entitlement não aparece (defensivo).
+              if (item.social && !showSocialSection) return null
               const rowBase = `flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm ${isRail ? 'justify-center lg:justify-start' : ''}`
               const label = <span className={`flex-1 truncate ${isRail ? 'hidden lg:block' : ''}`}>{item.label}</span>
 
@@ -234,6 +271,11 @@ function NavList({
                     {item.beta && (
                       <span className={`shrink-0 rounded-full bg-white/15 px-1.5 py-0.5 text-[8px] font-normal tracking-wide text-white/70 ${isRail ? 'hidden lg:inline' : ''}`}>
                         Beta
+                      </span>
+                    )}
+                    {item.addon && (
+                      <span className={`shrink-0 rounded-full bg-white/15 px-1.5 py-0.5 text-[8px] font-normal tracking-wide text-white/70 ${isRail ? 'hidden lg:inline' : ''}`}>
+                        Add-on
                       </span>
                     )}
                   </NavLink>

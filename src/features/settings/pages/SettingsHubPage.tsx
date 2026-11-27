@@ -6,6 +6,7 @@ import {
   Layers,
   Settings2,
   FileText,
+  Share2,
   Store,
   Users,
 } from 'lucide-react'
@@ -26,6 +27,7 @@ interface SettingsCard {
   iconClass: string
   available: boolean
   to?: string
+  badge?: string
 }
 
 const SETTINGS_CARDS: SettingsCard[] = [
@@ -67,6 +69,15 @@ const SETTINGS_CARDS: SettingsCard[] = [
     iconClass: 'bg-danger/10 text-danger',
     available: true,
     to: '/settings/platforms',
+  },
+  {
+    title: 'Redes Sociais',
+    description: 'Instagram, TikTok, TikTok Shop e Facebook — produto separado',
+    icon: Share2,
+    iconClass: 'bg-primary/10 text-primary',
+    available: true,
+    to: '/social',
+    badge: 'Add-on',
   },
   {
     title: 'Monitoramento Automático',
@@ -124,6 +135,7 @@ export default function SettingsHubPage() {
                   <Icon className="size-5" aria-hidden />
                 </span>
                 {!card.available && <Badge variant="warning">Em breve</Badge>}
+                {card.available && card.badge && <Badge variant="info">{card.badge}</Badge>}
               </div>
               <h2 className="mt-3 text-sm font-bold text-ink">{card.title}</h2>
               <p className="mt-1 text-xs text-muted">{card.description}</p>
