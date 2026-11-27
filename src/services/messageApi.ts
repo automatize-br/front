@@ -86,6 +86,7 @@ export const messageApi = {
     groupIds?: string[]
     toAllActiveGroups?: boolean
     mentionAll?: boolean
+    postToGroupStatus?: boolean
     withoutCoupons?: boolean
     mode: 'now' | 'scheduled' | 'random'
     scheduledAt?: string
@@ -119,6 +120,7 @@ export const messageApi = {
     groupIds?: string[]
     toAllActiveGroups?: boolean
     mentionAll?: boolean
+    postToGroupStatus?: boolean
     withoutCoupons?: boolean
     mode: 'now' | 'scheduled' | 'random'
     scheduledAt?: string

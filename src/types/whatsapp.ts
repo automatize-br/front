@@ -61,6 +61,8 @@ export interface IGroupView {
   accountName: string
   monitoringEnabled: boolean
   monitoringConfig: IGroupMonitoringConfig | null
+  communityName?: string | null
+  isCommunityAnnouncement?: boolean
 }
 
 export interface IGroupStats {

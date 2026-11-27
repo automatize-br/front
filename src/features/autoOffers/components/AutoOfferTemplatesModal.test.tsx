@@ -46,6 +46,7 @@ const AUTO_OFFER: IAutoOffer = {
   whatsappAccountId: 'acc-1',
   groupIds: ['g1'],
   mentionAll: false,
+  postToGroupStatus: false,
   templateId: 't1',
   templateIds: ['t1'],
   templateRotation: 'sequence',

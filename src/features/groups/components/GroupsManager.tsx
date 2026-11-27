@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { RefreshCw, Search, Users } from 'lucide-react'
+import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import InputField from '../../../components/ui/Input.tsx'
@@ -27,6 +28,32 @@ function groupRowState(group: IGroupView, isSending: boolean, accounts: IWhatsap
     checked: isSending ? group.sendOffers : group.monitoringEnabled,
     account: accounts?.find((a) => a.whatsappAccountId === group.whatsappAccountId),
   }
+}
+
+function hasCommunity(group: IGroupView): boolean {
+  return Boolean(group.isCommunityAnnouncement || group.communityName)
+}
+
+function CommunityTag({ group }: { group: IGroupView }) {
+  if (group.isCommunityAnnouncement) {
+    const label = group.communityName ? `Avisos · ${group.communityName}` : 'Avisos da comunidade'
+    return (
+      <>
+        <Badge variant="info" className="min-w-0 max-w-full" title={label}>
+          <span className="min-w-0 truncate">{label}</span>
+        </Badge>
+        <span className="shrink-0 text-xs text-muted">só admins postam</span>
+      </>
+    )
+  }
+
+  if (!group.communityName) return null
+
+  return (
+    <span className="min-w-0 truncate text-xs text-muted" title={`Comunidade ${group.communityName}`}>
+      Comunidade {group.communityName}
+    </span>
+  )
 }
 
 export default function GroupsManager({ mode }: GroupsManagerProps) {
@@ -241,6 +268,11 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
                         <p className="truncate font-medium text-ink" title={group.name}>
                           {group.name}
                         </p>
+                        {hasCommunity(group) && (
+                          <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
+                            <CommunityTag group={group} />
+                          </div>
+                        )}
                         {group.status === 'INACTIVE' && (
                           <span className="text-[11px] font-semibold text-warning">inativo</span>
                         )}
@@ -274,10 +306,13 @@ export default function GroupsManager({ mode }: GroupsManagerProps) {
                       <p className="truncate font-medium text-ink" title={group.name}>
                         {group.name}
                       </p>
-                      <p className="text-xs text-muted">
-                        {group.accountName}
-                        {isSending && ` · ${group.participantCount} participantes`}
-                      </p>
+                      <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted">
+                        {hasCommunity(group) && <CommunityTag group={group} />}
+                        <span className="min-w-0 truncate">
+                          {group.accountName}
+                          {isSending && ` · ${group.participantCount} participantes`}
+                        </span>
+                      </div>
                       {(group.status === 'INACTIVE' || !account) && (
                         <div className="flex flex-wrap gap-x-2">
                           {group.status === 'INACTIVE' && (
