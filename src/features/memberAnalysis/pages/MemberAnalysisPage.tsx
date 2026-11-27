@@ -144,7 +144,7 @@ export default function MemberAnalysisPage() {
               icon={Users}
               label="Participantes atuais"
               value={participantsValue(data.kpis.participants)}
-              caption="Total ao final do período"
+              caption="Contagem atual no WhatsApp"
             />
             <KpiCard
               icon={UserPlus}
