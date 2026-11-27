@@ -262,8 +262,23 @@ function Panel({ diagnostics }: { diagnostics: IAdminUserDiagnostics }) {
                   {automation.enabled ? 'LIGADA' : 'desligada'}
                 </span>
                 <span className="text-ink">{automation.name}</span>
-                <span className="text-muted">{automation.window} · {automation.interval}</span>
+                <span className="text-muted">{automation.window} · {automation.interval} · {automation.groupCount} grupo(s)</span>
                 <span className="text-muted">próxima: {when(automation.nextRunAt)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {diagnostics.recentAlerts.length > 0 ? (
+        <div className="rounded-lg border border-line p-3">
+          <p className="text-[11px] font-bold text-ink">Alertas recentes (24h)</p>
+          <ul className="mt-1 space-y-0.5 text-[11px]">
+            {diagnostics.recentAlerts.map((alert) => (
+              <li key={`${alert.at}:${alert.action}`} className="flex gap-2">
+                <span className="whitespace-nowrap text-muted">{shortWhen(alert.at)}</span>
+                <span className="font-medium text-ink">{alert.action}</span>
+                <span className="truncate text-muted" title={alert.detail}>{alert.detail}</span>
               </li>
             ))}
           </ul>
