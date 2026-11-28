@@ -19,6 +19,9 @@ const SettingsHubPage = lazy(() => import('../features/settings/pages/SettingsHu
 const PlatformsPage = lazy(() => import('../features/settings/pages/PlatformsPage.tsx'))
 const SocialPage = lazy(() => import('../features/social/pages/SocialPage.tsx'))
 const EngagementPage = lazy(() => import('../features/engagement/pages/EngagementPage.tsx'))
+const PrivacyPolicyPage = lazy(() => import('../features/legal/PrivacyPolicyPage.tsx'))
+const TermsPage = lazy(() => import('../features/legal/TermsPage.tsx'))
+const DataDeletionPage = lazy(() => import('../features/legal/DataDeletionPage.tsx'))
 const AutomaticDispatchPage = lazy(() => import('../features/settings/pages/AutomaticDispatchPage.tsx'))
 const AutomationGroupPage = lazy(() => import('../features/settings/pages/AutomationGroupPage.tsx'))
 const SubscriptionPage = lazy(() => import('../features/subscription/pages/SubscriptionPage.tsx'))
@@ -95,6 +98,11 @@ export default function AppRoutes() {
             <Route path="/confirmar-email" element={<ConfirmEmailPage />} />
           </Route>
         </Route>
+
+        {/* Público — páginas legais (Meta App Review / LGPD) */}
+        <Route path="/privacidade" element={<PrivacyPolicyPage />} />
+        <Route path="/termos" element={<TermsPage />} />
+        <Route path="/exclusao-de-dados" element={<DataDeletionPage />} />
 
         {/* Protegido (redireciona para /login sem sessão) */}
         <Route element={<ProtectedRoute />}>
