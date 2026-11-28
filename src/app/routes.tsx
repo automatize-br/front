@@ -18,6 +18,7 @@ const AccountPage = lazy(() => import('../features/account/pages/AccountPage.tsx
 const SettingsHubPage = lazy(() => import('../features/settings/pages/SettingsHubPage.tsx'))
 const PlatformsPage = lazy(() => import('../features/settings/pages/PlatformsPage.tsx'))
 const SocialPage = lazy(() => import('../features/social/pages/SocialPage.tsx'))
+const EngagementPage = lazy(() => import('../features/engagement/pages/EngagementPage.tsx'))
 const AutomaticDispatchPage = lazy(() => import('../features/settings/pages/AutomaticDispatchPage.tsx'))
 const AutomationGroupPage = lazy(() => import('../features/settings/pages/AutomationGroupPage.tsx'))
 const SubscriptionPage = lazy(() => import('../features/subscription/pages/SubscriptionPage.tsx'))
@@ -104,6 +105,7 @@ export default function AppRoutes() {
             <Route path="/settings" element={<SettingsHubPage />} />
             <Route path="/settings/platforms" element={<PlatformsPage />} />
             <Route path="/social" element={<SocialPage />} />
+            <Route path="/engajamento" element={<EngagementPage />} />
             <Route path="/settings/templates" element={<TemplatesPage />} />
             <Route path="/settings/automatic-dispatch" element={<AutomaticDispatchPage />} />
             <Route path="/settings/automation-group" element={<AutomationGroupPage />} />

@@ -42,6 +42,7 @@ import VerifyEmailBanner from '../features/authentication/components/VerifyEmail
 import { useTheme } from '../hooks/useTheme.ts'
 import { planApi } from '../services/planApi.ts'
 import { socialApi } from '../services/socialApi.ts'
+import { engagementApi } from '../services/engagementApi.ts'
 import UpgradeModal from '../features/subscription/components/UpgradeModal.tsx'
 
 interface NavItem {
@@ -56,6 +57,8 @@ interface NavItem {
   addon?: boolean
   /** Item do módulo Redes Sociais: só aparece com a flag/entitlement ativos. */
   social?: boolean
+  /** Item do add-on Engajamento: só aparece com a flag/entitlement ativos. */
+  engagement?: boolean
   /** Link externo → abre em nova aba (<a target="_blank">) em vez de NavLink. */
   externalUrl?: string
   /** Recurso do plano: quando o plano diz `false`, vira item bloqueado (CTA planos). */
@@ -131,6 +134,13 @@ const SOCIAL_SECTION: { label: string; items: NavItem[] } = {
   items: [{ label: 'Redes Sociais', icon: Share2, to: '/social', addon: true, social: true }],
 }
 
+const ENGAGEMENT_SECTION: { label: string; items: NavItem[] } = {
+  label: 'Engajamento',
+  items: [
+    { label: 'Engajamento', icon: Sparkles, to: '/engajamento', addon: true, engagement: true },
+  ],
+}
+
 const SUPPORT_SECTION: { label: string; items: NavItem[] } = {
   label: 'Suporte',
   items: [
@@ -175,6 +185,25 @@ function NavList({
             platform.entitlementStatus === 'TRIAL'),
       ),
   )
+  // Engajamento: add-on SEPARADO. Tem flag/entitlement próprios; não depende
+  // do status de Redes Sociais.
+  const { data: engagementStatus } = useQuery({
+    queryKey: ['engagement-status'],
+    queryFn: engagementApi.getStatus,
+    retry: false,
+    staleTime: 60_000,
+  })
+  const engagementAvailable = Boolean(
+    engagementStatus?.enabled &&
+      engagementStatus.platforms.some(
+        (platform) =>
+          platform.enabled &&
+          (engagementStatus.entitlementEnforcement === false ||
+            platform.entitlementStatus === 'ACTIVE' ||
+            platform.entitlementStatus === 'TRIAL'),
+      ),
+  )
+  const showEngagementSection = Boolean(engagementStatus?.enabled && engagementAvailable)
   const agencyAvailable = Boolean(
     socialStatus?.agency?.enabled &&
       socialStatus.agency.platforms.some((platform) => platform.enabled),
@@ -183,6 +212,7 @@ function NavList({
   const isLocked = (item: NavItem) => Boolean(item.feature && planLimits?.features && planLimits.features[item.feature] === false)
   const sections = [...NAV_SECTIONS]
   if (showSocialSection) sections.splice(2, 0, SOCIAL_SECTION)
+  if (showEngagementSection) sections.splice(showSocialSection ? 3 : 2, 0, ENGAGEMENT_SECTION)
   sections.push(SUPPORT_SECTION)
   if (user?.level === 'admin') sections.push(ADMIN_SECTION)
   return (
@@ -199,6 +229,8 @@ function NavList({
               if (item.hideWhenLocked && item.feature && planLimits?.features?.[item.feature] === false) return null
               // Redes Sociais sem flag/entitlement não aparece (defensivo).
               if (item.social && !showSocialSection) return null
+              // Engajamento sem flag/entitlement não aparece (defensivo).
+              if (item.engagement && !showEngagementSection) return null
               const rowBase = `flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm ${isRail ? 'justify-center lg:justify-start' : ''}`
               const label = <span className={`flex-1 truncate ${isRail ? 'hidden lg:block' : ''}`}>{item.label}</span>
 
