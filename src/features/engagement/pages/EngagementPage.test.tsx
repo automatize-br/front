@@ -54,6 +54,16 @@ const status: EngagementStatus = {
       accounts: 1,
     },
     {
+      platform: 'threads',
+      label: 'Threads',
+      enabled: true,
+      providerConfigured: false,
+      capabilities: { publicReply: true, privateReply: false },
+      entitlementStatus: 'NONE',
+      actions: [],
+      accounts: 0,
+    },
+    {
       platform: 'facebook',
       label: 'Facebook',
       enabled: true,
@@ -219,6 +229,7 @@ describe('EngagementPage', () => {
     await flush()
 
     expect(queryByTestId(container, 'engagement-card-instagram')).not.toBeNull()
+    expect(queryByTestId(container, 'engagement-card-threads')).not.toBeNull()
     expect(queryByTestId(container, 'engagement-card-facebook')).not.toBeNull()
     expect(queryByTestId(container, 'engagement-rule-row-rule-1')).not.toBeNull()
     expect(queryByTestId(container, 'engagement-queue-item-evt-1')).not.toBeNull()

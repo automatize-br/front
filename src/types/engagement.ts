@@ -6,7 +6,13 @@
 // (userId, platform); nada aqui é compartilhado com `social`.
 // ============================================================================
 
-export const ENGAGEMENT_PLATFORMS = ['instagram', 'facebook', 'tiktok', 'tiktok_shop'] as const
+export const ENGAGEMENT_PLATFORMS = [
+  'instagram',
+  'threads',
+  'facebook',
+  'tiktok',
+  'tiktok_shop',
+] as const
 export type EngagementPlatform = (typeof ENGAGEMENT_PLATFORMS)[number]
 
 export type EngagementEntitlementStatus =

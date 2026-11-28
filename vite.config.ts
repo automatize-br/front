@@ -20,6 +20,9 @@ export default defineConfig({
     },
   },
   server: {
+    // Túneis de desenvolvimento (cloudflared/ngrok/localtunnel) para testar
+    // OAuth/webhooks da Meta localmente. Só afeta o dev server.
+    allowedHosts: ['.trycloudflare.com', '.ngrok-free.app', '.ngrok.io', '.loca.lt'],
     // Dev: /api/* → API local (evita CORS e centraliza a base URL)
     proxy: {
       '/api': {
