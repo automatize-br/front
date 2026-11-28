@@ -170,7 +170,9 @@ function NavList({
       socialStatus.platforms.some(
         (platform) =>
           platform.enabled &&
-          (platform.entitlementStatus === 'ACTIVE' || platform.entitlementStatus === 'TRIAL'),
+          (socialStatus.entitlementEnforcement === false ||
+            platform.entitlementStatus === 'ACTIVE' ||
+            platform.entitlementStatus === 'TRIAL'),
       ),
   )
   const agencyAvailable = Boolean(

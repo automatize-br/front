@@ -10,6 +10,8 @@ interface SocialPlatformCardProps {
   accounts: SocialAccount[]
   connecting: boolean
   disconnectingId: string | null
+  /** Enforcement desligado (dev/staging) libera conectar sem entitlement. */
+  entitlementEnforcement: boolean
   onConnect: (platform: SocialPlatform) => void
   onDisconnect: (socialAccountId: string) => void
 }
@@ -45,13 +47,19 @@ export default function SocialPlatformCard({
   accounts,
   connecting,
   disconnectingId,
+  entitlementEnforcement,
   onConnect,
   onDisconnect,
 }: SocialPlatformCardProps) {
   const navigate = useNavigate()
   const meta = SOCIAL_PLATFORM_META[status.platform]
   const Icon = meta.icon
-  const entitled = status.entitlementStatus === 'ACTIVE' || status.entitlementStatus === 'TRIAL'
+  // Sem enforcement (dev/staging) o acesso é aberto: não faz sentido bloquear
+  // o botão de conectar por falta de entitlement.
+  const entitled =
+    !entitlementEnforcement ||
+    status.entitlementStatus === 'ACTIVE' ||
+    status.entitlementStatus === 'TRIAL'
 
   return (
     <Card className="flex flex-col p-5" data-testid={`social-card-${status.platform}`}>

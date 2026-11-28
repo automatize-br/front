@@ -110,10 +110,13 @@ const agencyOverview: SocialAgencyOverview = {
 }
 
 async function flush(): Promise<void> {
+  // As queries são encadeadas (status → agência → contas). Alguns macrotasks
+  // extras evitam flakiness quando a suíte roda em paralelo.
   await act(async () => {
-    await Promise.resolve()
-    await Promise.resolve()
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    for (let i = 0; i < 5; i += 1) {
+      await Promise.resolve()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
   })
 }
 
@@ -172,6 +175,29 @@ describe('SocialPage', () => {
     expect(text).toContain('Contratar add-on')
     expect(text).toContain('Programa de Agência')
     expect(text).toContain('Solicitar vínculo')
+
+    await unmount()
+  })
+
+  it('com enforcement desligado libera conectar sem entitlement (dev/staging)', async () => {
+    vi.mocked(socialApi.getStatus).mockResolvedValue({
+      ...status,
+      entitlementEnforcement: false,
+      platforms: status.platforms.map((platform) => ({
+        ...platform,
+        entitlementStatus: 'NONE',
+        actions: [],
+      })),
+    })
+
+    const { container, unmount } = await renderPage()
+    await flush()
+
+    const buttons = [...container.querySelectorAll<HTMLButtonElement>('button')].map(
+      (button) => button.textContent ?? '',
+    )
+    expect(buttons.filter((label) => label.includes('Conectar conta')).length).toBe(4)
+    expect(buttons.some((label) => label.includes('Contratar add-on'))).toBe(false)
 
     await unmount()
   })

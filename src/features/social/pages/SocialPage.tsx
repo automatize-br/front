@@ -253,6 +253,7 @@ export default function SocialPage() {
             accounts={accountsByPlatform.get(platform.platform) ?? []}
             connecting={connectingPlatform === platform.platform}
             disconnectingId={disconnectingId}
+            entitlementEnforcement={status.entitlementEnforcement}
             onConnect={(selected) => connectMutation.mutate(selected)}
             onDisconnect={(id) => disconnectMutation.mutate(id)}
           />
