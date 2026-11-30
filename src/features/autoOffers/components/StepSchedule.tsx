@@ -11,10 +11,9 @@ import CheckIndicator from './CheckIndicator.tsx'
 // StepSchedule — etapa 2: janela, dias, datas e frequência dos envios.
 // ============================================================================
 
+// Piso de 7 dias aplicado pelo servidor: "Desativado"/1/3 dias não existem mais
+// como opção (permitiam o mesmo produto em rodadas seguidas — caso 30/11/2026).
 const REPEAT_OPTIONS = [
-  { value: '0', label: 'Desativado' },
-  { value: '1', label: '1 dia' },
-  { value: '3', label: '3 dias' },
   { value: '7', label: '7 dias' },
   { value: '15', label: '15 dias' },
   { value: '30', label: '30 dias' },
@@ -207,7 +206,9 @@ export default function StepSchedule({
       <div className="flex flex-col gap-3 rounded-xl border border-line bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm font-medium text-ink">Evitar ofertas repetidas</p>
-          <p className="text-xs text-muted">Não reenviar o mesmo produto dentro deste período.</p>
+          <p className="text-xs text-muted">
+            Nenhum produto se repete por pelo menos 7 dias, somando todas as suas automações.
+          </p>
         </div>
         <Select
           aria-label="Evitar ofertas repetidas"
