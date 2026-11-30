@@ -19,7 +19,7 @@ import { useBulkSave } from '../useBulkSave.ts'
 import type { MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
 
-const PAGE_SIZE = 30
+const PAGE_SIZE = 50
 
 const SORT_OPTIONS: { value: TrendingSort; label: string }[] = [
   { value: 'default', label: 'Ordem da Shopee' },
@@ -44,7 +44,13 @@ export default function TrendingOffers() {
     queryKey: ['trending-offers', 'shopee', sort],
     queryFn: ({ pageParam }) => marketplaceApi.trendingOffers('shopee', { page: pageParam, limit: PAGE_SIZE, sort }),
     initialPageParam: 1,
-    getNextPageParam: (lastPage, allPages) => (lastPage.length >= PAGE_SIZE ? allPages.length + 1 : undefined),
+    getNextPageParam: (lastPage, allPages) => {
+      if (lastPage.length === 0) return undefined
+      const previousKeys = new Set(allPages.slice(0, -1).flatMap((page) => page.map(resultKey)))
+      const hasNewItem = lastPage.some((item) => !previousKeys.has(resultKey(item)))
+      if (!hasNewItem || allPages.length >= 20) return undefined
+      return allPages.length + 1
+    },
     staleTime: 5 * 60_000,
   })
 
@@ -77,7 +83,11 @@ export default function TrendingOffers() {
           <Flame className="size-5 text-primary" aria-hidden />
           Produtos em alta na Shopee
         </h2>
-        <p className="mt-1 text-sm text-muted">Destaques da seleção Melhor performance da Shopee.</p>
+        <p className="mt-1 text-sm text-muted">
+          {sort === 'commission'
+            ? 'Produtos com as maiores comissões da Shopee.'
+            : 'Destaques da seleção Melhor performance da Shopee.'}
+        </p>
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
