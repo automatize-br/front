@@ -21,6 +21,12 @@ export function shortDateTime(iso: string | Date | null): string {
   return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso))
 }
 
+/** Data ISO → valor de <input type="date"> (YYYY-MM-DD) no fuso informado. */
+export function toDateInputValue(iso: string | null, timeZone: string): string {
+  if (!iso) return ''
+  return new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(iso))
+}
+
 export function toggleInList<T>(list: T[], value: T): T[] {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
 }

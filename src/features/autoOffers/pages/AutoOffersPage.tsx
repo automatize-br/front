@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Save, Sparkles } from 'lucide-react'
 import AlertDialog from '../../../components/ui/AlertDialog.tsx'
 import Badge from '../../../components/ui/Badge.tsx'
 import Button from '../../../components/ui/Button.tsx'
@@ -27,6 +27,7 @@ import {
   scheduleStepError,
   scheduleSummary,
   splitCategories,
+  toDateInputValue,
   toggleInList,
 } from '../helpers.ts'
 import AutoOfferRow, { AutoOfferList } from '../components/AutoOfferRow.tsx'
@@ -72,6 +73,7 @@ export default function AutoOffersPage() {
   const [days, setDays] = useState<AutoOfferWeekday[]>([...AUTO_OFFER_WEEKDAYS])
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
+  const [editing, setEditing] = useState<IAutoOffer | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<IAutoOffer | null>(null)
   const [confirmClear, setConfirmClear] = useState<IAutoOffer | null>(null)
 
@@ -191,6 +193,70 @@ export default function AutoOffersPage() {
     void queryClient.invalidateQueries({ queryKey: ['auto-offers'] })
   }
 
+  function resetForm() {
+    setName('Ofertas automáticas')
+    setCategoryIds([])
+    setDays([...AUTO_OFFER_WEEKDAYS])
+    setMarketplaces([])
+    setOffersPerCategory(3)
+    setCriterion('discount')
+    setRepeatDays(7)
+    setAccountId('')
+    setGroupIds([])
+    setWindowStart('08:00')
+    setWindowEnd('22:00')
+    setMinInterval(30)
+    setMaxInterval(60)
+    setDailyPerGroup('')
+    setOneCategoryPerCycle(false)
+    setMentionAll(false)
+    setPostToGroupStatus(false)
+    setTemplateIds([])
+    setTemplateRotation('sequence')
+    setSendFormat('image')
+    setStartDate('')
+    setEndDate('')
+    setStep(1)
+    setStepError(null)
+    setTab('list')
+  }
+
+  function startEdit(autoOffer: IAutoOffer) {
+    const templateIds = autoOffer.templateIds ?? []
+    const days = autoOffer.schedule?.daysOfWeek ?? []
+    setEditing(autoOffer)
+    setName(autoOffer.name)
+    setCategoryIds([...(autoOffer.categories?.canonical ?? []), ...(autoOffer.categories?.curated ?? [])])
+    setMarketplaces(autoOffer.marketplaces ?? [])
+    setOffersPerCategory(autoOffer.offersPerCategory ?? 3)
+    setOneCategoryPerCycle(autoOffer.oneCategoryPerCycle ?? false)
+    setCriterion(autoOffer.criterion ?? 'discount')
+    setRepeatDays(autoOffer.repeatDays ?? 7)
+    setAccountId(autoOffer.whatsappAccountId)
+    setGroupIds(autoOffer.groupIds)
+    setMentionAll(autoOffer.mentionAll ?? false)
+    setPostToGroupStatus(autoOffer.postToGroupStatus ?? false)
+    setTemplateIds(templateIds.length > 0 ? templateIds : autoOffer.templateId ? [autoOffer.templateId] : [])
+    setTemplateRotation(autoOffer.templateRotation ?? 'sequence')
+    setSendFormat(autoOffer.sendFormat ?? 'image')
+    setWindowStart(autoOffer.schedule?.windowStart ?? '08:00')
+    setWindowEnd(autoOffer.schedule?.windowEnd ?? '22:00')
+    setMinInterval(autoOffer.schedule?.minIntervalMinutes ?? 30)
+    setMaxInterval(autoOffer.schedule?.maxIntervalMinutes ?? 60)
+    setDailyPerGroup(autoOffer.schedule?.dailyPerGroup == null ? '' : String(autoOffer.schedule.dailyPerGroup))
+    setDays(days.length > 0 ? (days as AutoOfferWeekday[]) : [...AUTO_OFFER_WEEKDAYS])
+    setStartDate(toDateInputValue(autoOffer.schedule?.startDate ?? null, autoOffer.timezone || TZ))
+    setEndDate(toDateInputValue(autoOffer.schedule?.endDate ?? null, autoOffer.timezone || TZ))
+    setStep(1)
+    setStepError(null)
+    setTab('new')
+  }
+
+  function cancelEdit() {
+    resetForm()
+    setEditing(null)
+  }
+
   const create = useMutation({
     mutationFn: () =>
       autoOfferApi.create({
@@ -225,23 +291,48 @@ export default function AutoOffersPage() {
       }),
     onSuccess: () => {
       invalidate()
-      setName('Ofertas automáticas')
-      setCategoryIds([])
-      setDays([...AUTO_OFFER_WEEKDAYS])
-      setMarketplaces([])
-      setGroupIds([])
-      setOneCategoryPerCycle(false)
-      setMentionAll(false)
-      setPostToGroupStatus(false)
-      setTemplateIds([])
-      setTemplateRotation('sequence')
-      setSendFormat('image')
-      setStartDate('')
-      setEndDate('')
-      setStep(1)
-      setStepError(null)
-      setTab('list')
+      resetForm()
       toast.success('Oferta automática criada! Ela começa ativa.')
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
+  const save = useMutation({
+    mutationFn: () => {
+      if (!editing) throw new Error('Nenhuma automação em edição.')
+      return autoOfferApi.update(editing.autoOfferId, {
+        name,
+        timezone: TZ,
+        categories,
+        marketplaces,
+        offersPerCategory,
+        oneCategoryPerCycle,
+        criterion,
+        repeatDays,
+        whatsappAccountId: effectiveAccount,
+        groupIds,
+        mentionAll,
+        postToGroupStatus,
+        templateIds,
+        templateRotation,
+        sendFormat,
+        schedule: {
+          startDate: startDate || null,
+          endDate: endDate || null,
+          daysOfWeek: days,
+          windowStart,
+          windowEnd,
+          minIntervalMinutes: effectiveMinInterval,
+          maxIntervalMinutes: effectiveMaxInterval,
+          dailyPerGroup: dailyPerGroup ? Number(dailyPerGroup) : null,
+        },
+      })
+    },
+    onSuccess: () => {
+      invalidate()
+      resetForm()
+      setEditing(null)
+      toast.success('Automação atualizada.')
     },
     onError: (error) => toast.error(toApiError(error).message),
   })
@@ -262,9 +353,13 @@ export default function AutoOffersPage() {
 
   const remove = useMutation({
     mutationFn: (id: string) => autoOfferApi.remove(id),
-    onSuccess: () => {
+    onSuccess: (_result, id) => {
       invalidate()
       setConfirmDelete(null)
+      if (editing?.autoOfferId === id) {
+        resetForm()
+        setEditing(null)
+      }
       toast.success('Oferta automática excluída.')
     },
     onError: (error) => toast.error(toApiError(error).message),
@@ -362,7 +457,7 @@ export default function AutoOffersPage() {
 
       <Tabs
         tabs={[
-          { id: 'new', label: 'Nova automação' },
+          { id: 'new', label: editing ? 'Editar automação' : 'Nova automação' },
           { id: 'list', label: 'Minhas automações', count: list?.items.length ?? 0 },
         ]}
         active={tab}
@@ -372,7 +467,8 @@ export default function AutoOffersPage() {
       {tab === 'new' ? (
         <Card className="overflow-hidden p-0">
           <div className="p-5 pb-4">
-            <h2 className="text-lg font-semibold text-ink">Nova automação</h2>
+            <h2 className="text-lg font-semibold text-ink">{editing ? 'Editar automação' : 'Nova automação'}</h2>
+            {editing ? <p className="text-sm text-muted">{editing.name}</p> : null}
             <div className="mt-4">
               <AutoOfferStepper step={step} onStepClick={goToStep} />
             </div>
@@ -461,6 +557,8 @@ export default function AutoOffersPage() {
             {step === 3 ? (
               blocking ? (
                 <p className="text-sm text-warning">{blocking}</p>
+              ) : editing ? (
+                <span className="text-sm text-muted">As mudanças valem a partir da próxima busca.</span>
               ) : activeCount >= maxActive ? (
                 <p className="text-sm text-warning">
                   Seu plano permite {maxActive} automações ativas. Desative uma para criar outra.{' '}
@@ -481,7 +579,13 @@ export default function AutoOffersPage() {
           <div className="flex flex-col-reverse gap-2 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             {step === 1 ? (
               <>
-                <span className="hidden sm:block" aria-hidden />
+                {editing ? (
+                  <Button variant="ghost" className="w-full sm:w-auto" onClick={cancelEdit}>
+                    Cancelar edição
+                  </Button>
+                ) : (
+                  <span className="hidden sm:block" aria-hidden />
+                )}
                 <Button className="w-full sm:w-auto" onClick={continueStep}>
                   Continuar
                   <ArrowRight className="size-4" aria-hidden />
@@ -506,12 +610,12 @@ export default function AutoOffersPage() {
                 </Button>
                 <Button
                   className="w-full sm:w-auto"
-                  loading={create.isPending}
-                  disabled={Boolean(blocking) || activeCount >= maxActive}
-                  onClick={() => create.mutate()}
+                  loading={editing ? save.isPending : create.isPending}
+                  disabled={Boolean(blocking) || (!editing && activeCount >= maxActive)}
+                  onClick={() => (editing ? save.mutate() : create.mutate())}
                 >
-                  <Sparkles className="size-4" aria-hidden />
-                  Criar automação
+                  {editing ? <Save className="size-4" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
+                  {editing ? 'Salvar alterações' : 'Criar automação'}
                 </Button>
               </>
             )}
@@ -544,6 +648,7 @@ export default function AutoOffersPage() {
               onToggleOneCategory={(checked) =>
                 toggleOneCategory.mutate({ id: autoOffer.autoOfferId, enabled: checked })
               }
+              onEdit={() => startEdit(autoOffer)}
               onClear={() => setConfirmClear(autoOffer)}
               onDelete={() => setConfirmDelete(autoOffer)}
             />

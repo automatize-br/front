@@ -65,6 +65,7 @@ const PROPS = {
   oneCategoryPending: false,
   onToggle: () => undefined,
   onToggleOneCategory: () => undefined,
+  onEdit: () => undefined,
   onClear: () => undefined,
   onDelete: () => undefined,
 }

@@ -4,6 +4,7 @@ import {
   categoryLabel,
   labelForMarketplace,
   shortDateTime,
+  toDateInputValue,
   toggleInList,
   composeFormValidationError,
   lastExecutionBadge,
@@ -99,6 +100,11 @@ describe('autoOffers/helpers', () => {
     const formatted = shortDateTime('2026-02-10T15:30:00Z')
     expect(formatted).toMatch(/\/2026/)
     expect(formatted).toMatch(/:/)
+  })
+
+  it('toDateInputValue mostra a data no fuso de Brasília', () => {
+    expect(toDateInputValue('2026-11-23T03:00:00.000Z', 'America/Sao_Paulo')).toBe('2026-11-23')
+    expect(toDateInputValue(null, 'America/Sao_Paulo')).toBe('')
   })
 })
 
