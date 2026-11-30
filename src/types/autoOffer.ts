@@ -49,6 +49,8 @@ export interface IAutoOffer {
   categories: IAutoOfferCategories
   marketplaces: Marketplace[]
   offersPerCategory: number
+  /** true = 1 nicho por rodada (rodízio); false = todas as categorias na rodada. */
+  oneCategoryPerCycle: boolean
   criterion: OfferCriterion
   repeatDays: number
   whatsappAccountId: string
@@ -125,6 +127,8 @@ export interface IAutoOfferCreate {
   categories: IAutoOfferCategories
   marketplaces?: Marketplace[]
   offersPerCategory?: number
+  /** true = 1 nicho por rodada (rodízio); false = todas as categorias na rodada. */
+  oneCategoryPerCycle?: boolean
   criterion?: OfferCriterion
   repeatDays?: number
   whatsappAccountId: string

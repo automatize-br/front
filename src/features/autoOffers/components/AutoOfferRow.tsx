@@ -67,7 +67,11 @@ export default function AutoOfferRow({
           <p className="text-xs text-muted">
             {categories.map(categoryLabel).join(', ') || '—'}
             {' · '}
-            {autoOffer.offersPerCategory} por categoria · {autoOffer.groupIds.length} grupo(s)
+            {autoOffer.oneCategoryPerCycle
+              ? `1 nicho por rodada · ${autoOffer.offersPerCategory} ofertas`
+              : `${autoOffer.offersPerCategory} por categoria`}
+            {' · '}
+            {autoOffer.groupIds.length} grupo(s)
             {' · '}
             Prioriza: {OFFER_CRITERIA_LABELS[autoOffer.criterion] ?? autoOffer.criterion}
             {templateCount >= 2 ? (

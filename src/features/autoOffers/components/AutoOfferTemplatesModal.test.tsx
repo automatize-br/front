@@ -41,6 +41,7 @@ const AUTO_OFFER: IAutoOffer = {
   categories: { canonical: ['eletronicos'], curated: [] },
   marketplaces: [],
   offersPerCategory: 3,
+  oneCategoryPerCycle: false,
   criterion: 'discount',
   repeatDays: 7,
   whatsappAccountId: 'acc-1',
