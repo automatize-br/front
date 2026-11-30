@@ -119,6 +119,16 @@ async function click(element: Element): Promise<void> {
   await flush()
 }
 
+function expectTextOrder(container: HTMLElement, labels: string[]): void {
+  const text = container.textContent ?? ''
+  let previous = -1
+  for (const label of labels) {
+    const index = text.indexOf(label)
+    expect(index).toBeGreaterThan(previous)
+    previous = index
+  }
+}
+
 describe('subscription — UpgradeModal', () => {
   beforeEach(() => {
     vi.mocked(planApi.getPlans).mockReset()
@@ -135,6 +145,61 @@ describe('subscription — UpgradeModal', () => {
     expect(text).toContain('Plano Básico')
     expect(text).not.toContain('Plano Ultra')
     expect(text).not.toContain('Plano Plus')
+    await unmount()
+  })
+
+  it('o popup mostra os planos mensais antes dos anuais', async () => {
+    useAuthenticationStore.setState({ user: { userId: 'user-1', level: 'none' } as IUser })
+    vi.mocked(planApi.getPlans).mockResolvedValue([
+      makePlan({
+        planId: 'plan-ultra-anual',
+        name: 'Plano Ultra Anual',
+        nickname: 'ultra-anual',
+        interval: 'year',
+        priceCents: 99990,
+        order: 6,
+        highlight: true,
+        limits: { ...baseLimits, pollsEnabled: true },
+      }),
+      makePlan({
+        planId: 'plan-plus-mensal',
+        name: 'Plano Plus Mensal',
+        nickname: 'plus',
+        interval: 'month',
+        priceCents: 4990,
+        order: 1,
+        limits: { ...baseLimits, pollsEnabled: true },
+      }),
+      makePlan({
+        planId: 'plan-prime-anual',
+        name: 'Plano Prime Anual',
+        nickname: 'prime-anual',
+        interval: 'year',
+        priceCents: 59990,
+        order: 5,
+        limits: { ...baseLimits, pollsEnabled: true },
+      }),
+      makePlan({
+        planId: 'plan-ultra-mensal',
+        name: 'Plano Ultra Mensal',
+        nickname: 'ultra',
+        interval: 'month',
+        priceCents: 9990,
+        order: 3,
+        limits: { ...baseLimits, pollsEnabled: true },
+      }),
+    ])
+
+    const { container, unmount } = await renderModal()
+
+    expectTextOrder(container, [
+      'Planos mensais',
+      'Plano Plus Mensal',
+      'Plano Ultra Mensal',
+      'Planos anuais',
+      'Plano Prime Anual',
+      'Plano Ultra Anual',
+    ])
     await unmount()
   })
 

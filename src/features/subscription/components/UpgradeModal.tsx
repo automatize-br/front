@@ -5,7 +5,7 @@ import Modal from '../../../components/ui/Modal.tsx'
 import Skeleton from '../../../components/ui/Skeleton.tsx'
 import { planApi } from '../../../services/planApi.ts'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
-import PlanCard, { sortPlans } from './PlanCard.tsx'
+import PlanCard, { groupPlansByInterval } from './PlanCard.tsx'
 
 type PlanFeature = 'polls' | 'memberAnalytics' | 'metrics' | 'copyOffer'
 
@@ -35,7 +35,8 @@ export default function UpgradeModal({ open, onClose, featureLabel, feature }: U
   const currentLevel = user?.level ?? null
   const otherPlans = (data ?? []).filter((plan) => plan.nickname !== currentLevel)
   const unlockingPlans = otherPlans.filter((plan) => plan.limits[FEATURE_LIMITS[feature]] !== false)
-  const plans = sortPlans(unlockingPlans.length > 0 ? unlockingPlans : otherPlans)
+  const planGroups = groupPlansByInterval(unlockingPlans.length > 0 ? unlockingPlans : otherPlans)
+  const showGroupTitles = planGroups.length > 1
 
   return (
     <Modal
@@ -59,9 +60,30 @@ export default function UpgradeModal({ open, onClose, featureLabel, feature }: U
           </Button>
         </>
       ) : (
-        <div className="grid grid-cols-1 justify-center gap-4 sm:grid-cols-[repeat(auto-fit,minmax(260px,320px))]">
-          {plans.map((plan) => (
-            <PlanCard key={plan.planId} plan={plan} current={plan.nickname === currentLevel} />
+        <div className="space-y-5">
+          {planGroups.map((group) => (
+            <section
+              key={group.interval}
+              aria-labelledby={showGroupTitles ? `upgrade-plans-${group.interval}-title` : undefined}
+            >
+              {showGroupTitles ? (
+                <h2
+                  id={`upgrade-plans-${group.interval}-title`}
+                  className="text-sm font-semibold uppercase tracking-wide text-muted"
+                >
+                  {group.label}
+                </h2>
+              ) : null}
+              <div
+                className={`grid grid-cols-1 justify-center gap-4 sm:grid-cols-[repeat(auto-fit,minmax(260px,320px))] ${
+                  showGroupTitles ? 'mt-3' : ''
+                }`}
+              >
+                {group.plans.map((plan) => (
+                  <PlanCard key={plan.planId} plan={plan} current={plan.nickname === currentLevel} />
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       )}

@@ -8,7 +8,7 @@ import Skeleton from '../../../components/ui/Skeleton.tsx'
 import { planApi } from '../../../services/planApi.ts'
 import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
 import { planLabel } from '../../../types/plan.ts'
-import PlanCard, { sortPlans } from '../components/PlanCard.tsx'
+import PlanCard, { groupPlansByInterval } from '../components/PlanCard.tsx'
 
 // ============================================================================
 // Planos e upgrade (/planos) — destino de TODOS os CTAs de recurso bloqueado
@@ -28,7 +28,7 @@ export default function UpgradePage() {
     staleTime: 60_000,
   })
 
-  const plans = sortPlans(data ?? [])
+  const planGroups = groupPlansByInterval(data ?? [])
   const currentLevel = user?.level ?? null
 
   return (
@@ -65,16 +65,28 @@ export default function UpgradePage() {
             Tentar de novo
           </Button>
         </Card>
-      ) : plans.length === 0 ? (
+      ) : planGroups.length === 0 ? (
         <EmptyState
           icon={Sparkles}
           title="Nenhum plano disponível"
           description="Fale com o suporte para liberar o acesso."
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {plans.map((plan) => (
-            <PlanCard key={plan.planId} plan={plan} current={plan.nickname === currentLevel} />
+        <div className="space-y-6">
+          {planGroups.map((group) => (
+            <section key={group.interval} aria-labelledby={`plans-${group.interval}-title`}>
+              <h2
+                id={`plans-${group.interval}-title`}
+                className="text-sm font-semibold uppercase tracking-wide text-muted"
+              >
+                {group.label}
+              </h2>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {group.plans.map((plan) => (
+                  <PlanCard key={plan.planId} plan={plan} current={plan.nickname === currentLevel} />
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       )}

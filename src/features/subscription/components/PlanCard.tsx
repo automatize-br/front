@@ -6,7 +6,7 @@ import Card from '../../../components/ui/Card.tsx'
 import { formatBRL } from '../../../utils/format.ts'
 import { safeExternalUrl } from '../../../utils/urlSafety.ts'
 import { planLabel } from '../../../types/plan.ts'
-import type { IPlan } from '../../../types/plan.ts'
+import type { IPlan, PlanInterval } from '../../../types/plan.ts'
 
 function intervalLabel(plan: IPlan): string {
   return plan.interval === 'year' ? '/ano' : '/mês'
@@ -15,10 +15,23 @@ function intervalLabel(plan: IPlan): string {
 // eslint-disable-next-line react-refresh/only-export-components
 export function sortPlans(plans: IPlan[]): IPlan[] {
   return [...plans].sort((a, b) => {
-    if (a.highlight !== b.highlight) return a.highlight ? -1 : 1
-    if (a.order !== b.order) return a.order - b.order
-    return a.priceCents - b.priceCents
+    if (a.interval !== b.interval) return a.interval === 'month' ? -1 : 1
+    if (a.priceCents !== b.priceCents) return a.priceCents - b.priceCents
+    return a.order - b.order
   })
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function groupPlansByInterval(
+  plans: IPlan[],
+): { interval: PlanInterval; label: string; plans: IPlan[] }[] {
+  return (['month', 'year'] as const)
+    .map((interval) => ({
+      interval,
+      label: interval === 'month' ? 'Planos mensais' : 'Planos anuais',
+      plans: sortPlans(plans.filter((plan) => plan.interval === interval)),
+    }))
+    .filter((group) => group.plans.length > 0)
 }
 
 export default function PlanCard({ plan, current }: { plan: IPlan; current: boolean }) {
