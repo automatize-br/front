@@ -54,6 +54,7 @@ export default function AutoOffersPage() {
   const [categoryIds, setCategoryIds] = useState<string[]>([])
   const [marketplaces, setMarketplaces] = useState<Marketplace[]>([])
   const [offersPerCategory, setOffersPerCategory] = useState(3)
+  const [oneCategoryPerCycle, setOneCategoryPerCycle] = useState(false)
   const [criterion, setCriterion] = useState<OfferCriterion>('discount')
   const [repeatDays, setRepeatDays] = useState(7)
   const [accountId, setAccountId] = useState('')
@@ -199,6 +200,7 @@ export default function AutoOffersPage() {
         categories,
         ...(marketplaces.length ? { marketplaces } : {}),
         offersPerCategory,
+        oneCategoryPerCycle,
         criterion,
         repeatDays,
         whatsappAccountId: effectiveAccount,
@@ -228,6 +230,7 @@ export default function AutoOffersPage() {
       setDays([...AUTO_OFFER_WEEKDAYS])
       setMarketplaces([])
       setGroupIds([])
+      setOneCategoryPerCycle(false)
       setMentionAll(false)
       setPostToGroupStatus(false)
       setTemplateIds([])
@@ -245,6 +248,14 @@ export default function AutoOffersPage() {
 
   const toggleEnabled = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) => autoOfferApi.toggle(id, enabled),
+    onSuccess: () => invalidate(),
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
+  // "1 nicho por rodada" pode ser ligado/desligado em automação já criada.
+  const toggleOneCategory = useMutation({
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
+      autoOfferApi.update(id, { oneCategoryPerCycle: enabled }),
     onSuccess: () => invalidate(),
     onError: (error) => toast.error(toApiError(error).message),
   })
@@ -386,6 +397,8 @@ export default function AutoOffersPage() {
                 onOffersPerCategory={(value) => {
                   setOffersPerCategory(value)
                 }}
+                oneCategoryPerCycle={oneCategoryPerCycle}
+                onOneCategoryPerCycle={setOneCategoryPerCycle}
                 criterion={criterion}
                 onCriterion={(value) => {
                   setCriterion(value)
@@ -526,7 +539,11 @@ export default function AutoOffersPage() {
               togglePending={toggleEnabled.isPending}
               clearPending={clearOffers.isPending}
               removePending={remove.isPending}
+              oneCategoryPending={toggleOneCategory.isPending}
               onToggle={(checked) => toggleEnabled.mutate({ id: autoOffer.autoOfferId, enabled: checked })}
+              onToggleOneCategory={(checked) =>
+                toggleOneCategory.mutate({ id: autoOffer.autoOfferId, enabled: checked })
+              }
               onClear={() => setConfirmClear(autoOffer)}
               onDelete={() => setConfirmDelete(autoOffer)}
             />

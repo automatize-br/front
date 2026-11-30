@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { ArrowRight, Info, Search, Store } from 'lucide-react'
 import InputField from '../../../components/ui/Input.tsx'
 import Select from '../../../components/ui/Select.tsx'
+import Toggle from '../../../components/ui/Toggle.tsx'
 import { PLATFORM_LOGOS } from '../../settings/platformLogos.ts'
 import { OFFER_CRITERIA_LABELS } from '../../../types/autoOffer.ts'
 import type { Marketplace } from '../../../types/marketplace.ts'
@@ -40,6 +41,9 @@ interface StepOffersProps {
   tree: readonly CategoryTreeNode[]
   offersPerCategory: number
   onOffersPerCategory: (value: number) => void
+  /** true = cada rodada usa um único nicho, em rodízio entre os selecionados. */
+  oneCategoryPerCycle: boolean
+  onOneCategoryPerCycle: (value: boolean) => void
   criterion: OfferCriterion
   onCriterion: (value: OfferCriterion) => void
   children?: ReactNode
@@ -58,6 +62,8 @@ export default function StepOffers({
   tree,
   offersPerCategory,
   onOffersPerCategory,
+  oneCategoryPerCycle,
+  onOneCategoryPerCycle,
   criterion,
   onCriterion,
   children,
@@ -237,10 +243,26 @@ export default function StepOffers({
         />
       </div>
 
+      <div className="flex items-start justify-between gap-3 rounded-xl border border-line bg-canvas p-4">
+        <div>
+          <p className="text-sm font-medium text-ink">1 nicho por rodada</p>
+          <p className="text-xs text-muted">
+            Cada rodada envia até {offersPerCategory} ofertas de um único nicho, em rodízio entre os selecionados.
+          </p>
+        </div>
+        <Toggle
+          checked={oneCategoryPerCycle}
+          onChange={onOneCategoryPerCycle}
+          label="1 nicho por rodada"
+        />
+      </div>
+
       {selectedCategories.length > 0 ? (
         <div className="flex items-center gap-2 text-xs text-muted">
           <Info className="size-4 shrink-0" aria-hidden />
-          Serão buscadas até {totalOffers} ofertas por rodada nas categorias selecionadas.
+          {oneCategoryPerCycle
+            ? `A cada rodada: até ${offersPerCategory} ofertas de 1 nicho, em rodízio entre ${selectedCategories.length} nicho(s).`
+            : `Serão buscadas até ${totalOffers} ofertas por rodada nas categorias selecionadas.`}
         </div>
       ) : null}
 
