@@ -71,7 +71,7 @@ export default function StepSchedule({
 }: StepScheduleProps) {
   const gap = Math.max(1, Math.round(minGapMinutes))
   // Intervalos abaixo do piso do plano aparecem BLOQUEADOS (não somem).
-  const intervalOptions = buildIntervalOptions(gap, [minInterval])
+  const intervalOptions = buildIntervalOptions(gap, [minInterval, maxInterval])
   const lockedOptions = intervalOptions.filter((option) => option.locked)
   const allDays = days.length === AUTO_OFFER_WEEKDAYS.length
   const repeatValue = REPEAT_OPTIONS.some((option) => option.value === String(repeatDays)) ? String(repeatDays) : '7'
