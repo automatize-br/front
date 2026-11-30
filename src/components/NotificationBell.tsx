@@ -76,7 +76,7 @@ export default function NotificationBell() {
           id="notification-panel"
           role="menu"
           aria-label="Notificações"
-          className="absolute right-0 top-11 z-50 w-80 overflow-hidden rounded-xl border border-black/10 bg-white text-slate-800 shadow-xl"
+          className="fixed inset-x-4 top-14 z-50 overflow-hidden rounded-xl border border-black/10 bg-white text-slate-800 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-80"
         >
           <div className="flex items-center justify-between border-b px-3 py-2">
             <span className="text-sm font-semibold">Notificações</span>
@@ -92,7 +92,7 @@ export default function NotificationBell() {
             )}
           </div>
 
-          <div className="max-h-80 overflow-y-auto">
+          <div className="max-h-[70vh] overflow-y-auto sm:max-h-80">
             {isLoading ? (
               <p className="px-3 py-6 text-center text-sm text-slate-500">Carregando…</p>
             ) : isError ? (
@@ -110,8 +110,8 @@ export default function NotificationBell() {
                     item.readAt ? 'opacity-70' : 'bg-amber-50/40'
                   }`}
                 >
-                  <span className="text-xs font-semibold">{item.title}</span>
-                  <span className="text-xs text-slate-600">{item.message}</span>
+                  <span className="break-words text-xs font-semibold">{item.title}</span>
+                  <span className="break-words text-xs text-slate-600">{item.message}</span>
                   <span className="text-[10px] text-slate-400">{formatWhen(item.createdAt)}</span>
                 </button>
               ))
