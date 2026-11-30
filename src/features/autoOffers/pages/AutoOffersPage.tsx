@@ -252,6 +252,14 @@ export default function AutoOffersPage() {
     onError: (error) => toast.error(toApiError(error).message),
   })
 
+  // "1 nicho por rodada" pode ser ligado/desligado em automação já criada.
+  const toggleOneCategory = useMutation({
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
+      autoOfferApi.update(id, { oneCategoryPerCycle: enabled }),
+    onSuccess: () => invalidate(),
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
   const remove = useMutation({
     mutationFn: (id: string) => autoOfferApi.remove(id),
     onSuccess: () => {
@@ -531,7 +539,11 @@ export default function AutoOffersPage() {
               togglePending={toggleEnabled.isPending}
               clearPending={clearOffers.isPending}
               removePending={remove.isPending}
+              oneCategoryPending={toggleOneCategory.isPending}
               onToggle={(checked) => toggleEnabled.mutate({ id: autoOffer.autoOfferId, enabled: checked })}
+              onToggleOneCategory={(checked) =>
+                toggleOneCategory.mutate({ id: autoOffer.autoOfferId, enabled: checked })
+              }
               onClear={() => setConfirmClear(autoOffer)}
               onDelete={() => setConfirmDelete(autoOffer)}
             />
