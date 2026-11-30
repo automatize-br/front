@@ -2,12 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Bell, CheckCheck } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { notificationApi } from '../services/notificationApi.ts'
-
-function formatWhen(value: string): string {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-}
+import Skeleton from './ui/Skeleton.tsx'
+import { formatRelativeTime, notificationTone } from './notificationFormat.ts'
 
 /** Sino de avisos persistentes (limites, adiamentos, bloqueios). */
 export default function NotificationBell() {
@@ -50,6 +46,7 @@ export default function NotificationBell() {
 
   const unread = data?.unreadCount ?? 0
   const items = data?.items ?? []
+  const now = new Date()
 
   return (
     <div className="relative" ref={containerRef}>
@@ -65,7 +62,7 @@ export default function NotificationBell() {
       >
         <Bell className="size-4" aria-hidden />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-4 text-white">
+          <span className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-4 text-white ring-2 ring-plum">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -76,45 +73,80 @@ export default function NotificationBell() {
           id="notification-panel"
           role="menu"
           aria-label="Notificações"
-          className="fixed inset-x-4 top-14 z-50 overflow-hidden rounded-xl border border-black/10 bg-white text-slate-800 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-80"
+          className="fixed inset-x-3 top-[60px] z-50 overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-pop sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[380px]"
         >
-          <div className="flex items-center justify-between border-b px-3 py-2">
-            <span className="text-sm font-semibold">Notificações</span>
+          <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-semibold text-ink">Notificações</span>
+              {unread > 0 && (
+                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                  {unread === 1 ? '1 nova' : `${unread} novas`}
+                </span>
+              )}
+            </div>
             {unread > 0 && (
               <button
                 type="button"
                 onClick={() => markAll.mutate()}
-                className="inline-flex items-center gap-1 text-xs font-medium text-plum hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-primary"
               >
                 <CheckCheck className="size-3.5" aria-hidden />
-                Marcar todas
+                Marcar todas como lidas
               </button>
             )}
           </div>
 
-          <div className="max-h-[70vh] overflow-y-auto sm:max-h-80">
+          <div className="max-h-[70vh] divide-y divide-line overflow-y-auto sm:max-h-[420px]">
             {isLoading ? (
-              <p className="px-3 py-6 text-center text-sm text-slate-500">Carregando…</p>
-            ) : isError ? (
-              <p className="px-3 py-6 text-center text-sm text-red-600">Falha ao carregar os avisos.</p>
-            ) : items.length === 0 ? (
-              <p className="px-3 py-6 text-center text-sm text-slate-500">Nenhum aviso por aqui.</p>
-            ) : (
-              items.map((item) => (
-                <button
-                  key={item._id}
-                  type="button"
-                  role="menuitem"
-                  onClick={() => !item.readAt && markRead.mutate(item._id)}
-                  className={`flex w-full flex-col gap-0.5 border-b px-3 py-2 text-left last:border-b-0 hover:bg-slate-50 ${
-                    item.readAt ? 'opacity-70' : 'bg-amber-50/40'
-                  }`}
-                >
-                  <span className="break-words text-xs font-semibold">{item.title}</span>
-                  <span className="break-words text-xs text-slate-600">{item.message}</span>
-                  <span className="text-[10px] text-slate-400">{formatWhen(item.createdAt)}</span>
-                </button>
+              Array.from({ length: 3 }).map((_, index) => (
+                <div key={index} className="flex items-center gap-3 px-4 py-3">
+                  <Skeleton className="size-8 shrink-0 rounded-full!" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <Skeleton className="h-3 w-3/4" />
+                    <Skeleton className="h-3 w-1/2" />
+                  </div>
+                </div>
               ))
+            ) : isError ? (
+              <p className="py-8 text-center text-sm text-danger">Não foi possível carregar os avisos.</p>
+            ) : items.length === 0 ? (
+              <div className="flex flex-col items-center px-6 py-10 text-center">
+                <span className="flex size-10 items-center justify-center rounded-full bg-hover text-muted">
+                  <Bell className="size-5" aria-hidden />
+                </span>
+                <span className="mt-3 text-sm font-medium text-ink">Tudo em dia</span>
+                <span className="mt-1 text-xs text-muted">Nenhum aviso por aqui.</span>
+              </div>
+            ) : (
+              items.map((item) => {
+                const tone = notificationTone(item.type)
+                const Icon = tone.icon
+                return (
+                  <button
+                    key={item._id}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => !item.readAt && markRead.mutate(item._id)}
+                    className={`relative flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-hover ${
+                      item.readAt ? '' : 'bg-primary/[0.04]'
+                    }`}
+                  >
+                    <span className={`flex size-8 shrink-0 items-center justify-center rounded-full ${tone.className}`}>
+                      <Icon className="size-4" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1 pr-4">
+                      <span className="block break-words text-sm font-semibold leading-snug text-ink">{item.title}</span>
+                      <span className="mt-0.5 block break-words text-[13px] leading-snug text-muted">{item.message}</span>
+                      <span className="mt-1 block text-[11px] text-muted">{formatRelativeTime(item.createdAt, now)}</span>
+                    </span>
+                    {!item.readAt && (
+                      <span className="absolute right-4 top-4 size-2 rounded-full bg-primary">
+                        <span className="sr-only">Não lida</span>
+                      </span>
+                    )}
+                  </button>
+                )
+              })
             )}
           </div>
         </div>
