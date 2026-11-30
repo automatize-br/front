@@ -1,24 +1,18 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { RefreshCw } from 'lucide-react'
+import { FileDown, RefreshCw } from 'lucide-react'
+import { toast } from 'sonner'
 import Card from '../../../components/ui/Card.tsx'
 import Button from '../../../components/ui/Button.tsx'
 import Badge from '../../../components/ui/Badge.tsx'
 import { adminApi } from '../../../services/adminApi.ts'
+import type { IAdminSendHistoryItem } from '../../../services/adminApi.ts'
+import { SOURCE_LABELS } from '../sendMonitorFormat.ts'
+import { exportSendMonitorPdf } from '../sendMonitorPdf.ts'
 
 function localDate(): string {
   const now = new Date()
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
-}
-
-const SOURCE_LABELS: Record<string, string> = {
-  manual: 'Manual',
-  scheduled: 'Agendado',
-  bulk: 'Lote',
-  automation: 'Automação',
-  autoOffer: 'Ofertas',
-  webhook: 'Webhook',
-  unknown: 'Não classificado',
 }
 
 export default function AdminSendMonitoringPage() {
@@ -29,6 +23,7 @@ export default function AdminSendMonitoringPage() {
   const [page, setPage] = useState(1)
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
   const [historyPage, setHistoryPage] = useState(1)
+  const [exporting, setExporting] = useState(false)
 
   const list = useQuery({
     queryKey: ['admin', 'sends', date, deferredSearch, onlyWithSends, page],
@@ -65,6 +60,44 @@ export default function AdminSendMonitoringPage() {
     () => items.reduce((acc, row) => ({ total: acc.total + row.total, sent: acc.sent + row.sent }), { total: 0, sent: 0 }),
     [items],
   )
+
+  /**
+   * Exporta o histórico do DIA em PDF — tudo no front, sem endpoint novo.
+   * O histórico é paginado (50/página, teto de 2000 no servidor), então
+   * buscamos todas as páginas antes de montar o documento.
+   */
+  async function handleExportPdf() {
+    if (!selectedUserId || exporting) return
+    setExporting(true)
+    try {
+      const from = new Date(`${date}T00:00:00-03:00`).toISOString()
+      const to = new Date(`${date}T23:59:59-03:00`).toISOString()
+      const all: IAdminSendHistoryItem[] = []
+      let current = 1
+      let totalPages = 1
+      let apiTotal = 0
+      do {
+        const result = await adminApi.getSendMonitorHistory(selectedUserId, { from, to, page: current, limit: 50 })
+        all.push(...result.items)
+        totalPages = result.totalPages
+        apiTotal = result.total
+        current += 1
+      } while (current <= totalPages && current <= 40)
+
+      await exportSendMonitorPdf({
+        day: date,
+        user: detail.data?.user ?? null,
+        counter: detail.data?.counter ?? null,
+        items: all,
+        query: { pages: Math.min(totalPages, 40), perPage: 50, total: apiTotal },
+      })
+      toast.success(`PDF gerado com ${all.length} execução(ões).`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Não foi possível gerar o PDF.')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -210,11 +243,24 @@ export default function AdminSendMonitoringPage() {
 
       {selectedUserId && (
         <Card className="space-y-3 p-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-semibold text-ink">Detalhe do usuário</h2>
-            <Button variant="ghost" onClick={() => setSelectedUserId(null)}>
-              Fechar
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                onClick={handleExportPdf}
+                loading={exporting}
+                disabled={!detail.data?.user}
+                title="Baixa um PDF com todo o histórico do dia deste usuário"
+                data-testid="export-send-report"
+              >
+                <FileDown className="size-4" aria-hidden />
+                Exportar PDF
+              </Button>
+              <Button variant="ghost" onClick={() => setSelectedUserId(null)}>
+                Fechar
+              </Button>
+            </div>
           </div>
 
           {detail.isLoading ? (
