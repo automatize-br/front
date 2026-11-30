@@ -34,6 +34,12 @@ async function flush(): Promise<void> {
   })
 }
 
+function findLoadMore(container: HTMLElement): HTMLButtonElement | undefined {
+  return [...container.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
+    button.textContent?.includes('Carregar mais'),
+  )
+}
+
 async function renderTrending() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const result = await renderView(
@@ -72,8 +78,50 @@ describe('products — TrendingOffers', () => {
 
     expect(vi.mocked(marketplaceApi.trendingOffers)).toHaveBeenLastCalledWith(
       'shopee',
-      expect.objectContaining({ sort: 'commission', page: 1, limit: 30 }),
+      expect.objectContaining({ sort: 'commission', page: 1, limit: 50 }),
     )
+    expect(container.textContent).toContain('Produtos com as maiores comissões da Shopee.')
+    await unmount()
+  })
+
+  it('uma página com menos itens que o pedido ainda permite carregar mais', async () => {
+    const firstPage = Array.from({ length: 12 }, (_, index) => item(index + 1, `Produto ${index + 1}`))
+    vi.mocked(marketplaceApi.trendingOffers).mockImplementation(async (_marketplace, params) =>
+      params.page === 2 ? [item(99, 'Novidade da segunda página')] : firstPage,
+    )
+    const { container, unmount } = await renderTrending()
+
+    const loadMore = findLoadMore(container)
+    expect(loadMore).toBeDefined()
+    await click(loadMore!)
+    await flush()
+
+    expect(vi.mocked(marketplaceApi.trendingOffers)).toHaveBeenLastCalledWith(
+      'shopee',
+      expect.objectContaining({ page: 2, limit: 50 }),
+    )
+    expect(container.textContent).toContain('Novidade da segunda página')
+    await unmount()
+  })
+
+  it.each([
+    ['a página vem vazia', () => [] as MarketplaceProductSearchResult[]],
+    ['a página repete os itens anteriores', (page: MarketplaceProductSearchResult[]) => page],
+  ])('o carregar mais some quando a Shopee não traz produtos novos (%s)', async (_label, secondPage) => {
+    const firstPage = Array.from({ length: 12 }, (_, index) => item(index + 1, `Produto ${index + 1}`))
+    vi.mocked(marketplaceApi.trendingOffers).mockImplementation(async (_marketplace, params) =>
+      params.page === 2 ? secondPage(firstPage) : firstPage,
+    )
+    const { container, unmount } = await renderTrending()
+
+    await click(findLoadMore(container)!)
+    await flush()
+
+    expect(vi.mocked(marketplaceApi.trendingOffers)).toHaveBeenLastCalledWith(
+      'shopee',
+      expect.objectContaining({ page: 2, limit: 50 }),
+    )
+    expect(findLoadMore(container)).toBeUndefined()
     await unmount()
   })
 

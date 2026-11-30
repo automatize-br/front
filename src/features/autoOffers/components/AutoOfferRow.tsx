@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import Badge from '../../../components/ui/Badge.tsx'
 import Card from '../../../components/ui/Card.tsx'
 import Toggle from '../../../components/ui/Toggle.tsx'
-import { AlertTriangle, Eraser, FileText, Trash2 } from 'lucide-react'
+import { AlertTriangle, Eraser, FileText, Pencil, Trash2 } from 'lucide-react'
 import AutoOfferTemplatesModal from './AutoOfferTemplatesModal.tsx'
 import type { IAutoOfferListItem } from '../../../types/autoOffer.ts'
 import { OFFER_CRITERIA_LABELS } from '../../../types/autoOffer.ts'
@@ -25,6 +25,7 @@ interface AutoOfferRowProps {
   oneCategoryPending: boolean
   onToggle: (enabled: boolean) => void
   onToggleOneCategory: (enabled: boolean) => void
+  onEdit: () => void
   onClear: () => void
   onDelete: () => void
 }
@@ -39,6 +40,7 @@ export default function AutoOfferRow({
   oneCategoryPending,
   onToggle,
   onToggleOneCategory,
+  onEdit,
   onClear,
   onDelete,
 }: AutoOfferRowProps) {
@@ -142,6 +144,16 @@ export default function AutoOfferRow({
           statusBadge && <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
         )}
         <Badge variant={autoOffer.enabled ? 'success' : 'neutral'}>{autoOffer.enabled ? 'Ativa' : 'Inativa'}</Badge>
+        <button
+          type="button"
+          title="Editar"
+          aria-label={`Editar ${autoOffer.name}`}
+          data-testid={`edit:${autoOffer.autoOfferId}`}
+          className="rounded-lg p-2 text-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
+          onClick={onEdit}
+        >
+          <Pencil className="size-4" aria-hidden />
+        </button>
         <button
           type="button"
           title="Mensagem"
