@@ -113,6 +113,13 @@ export interface IPlanLimitsResponse {
     dailyUserTotal: number
     remaining: number | null
   }
+  /** Catálogo de planos vendáveis (mensal) com o piso de intervalo de cada um. */
+  intervalPlans?: Array<{
+    name: string
+    nickname: string
+    priceCents: number
+    minSendGapMinutes: number
+  }>
   /** Regras efetivas de envio (para exibir na UI sem hardcode). */
   rules?: Array<{
     key:

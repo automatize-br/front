@@ -5,6 +5,7 @@ import Select from '../../../components/ui/Select.tsx'
 import { AUTO_OFFER_WEEKDAYS } from '../../../types/autoOffer.ts'
 import type { AutoOfferWeekday } from '../../../types/autoOffer.ts'
 import { buildIntervalOptions, labelForWeekday, scheduleSummary } from '../helpers.ts'
+import type { IIntervalPlan } from '../helpers.ts'
 import CheckIndicator from './CheckIndicator.tsx'
 
 // ============================================================================
@@ -39,12 +40,19 @@ interface StepScheduleProps {
   days: AutoOfferWeekday[]
   onDaysChange: (days: AutoOfferWeekday[]) => void
   /**
-   * Piso de frequência do PLANO (minutos). Ex.: Plus 30, Prime 15, Ultra 10.
+   * Piso de frequência do PLANO (minutos). Ex.: Plus 30, Prime 10, Ultra 2.
    * O servidor recusa intervalo menor — aqui só mostramos/limitamos na tela.
    */
   minGapMinutes?: number
+  /** Catálogo para o rótulo "Plano X" vir do mais barato que libera o intervalo. */
+  intervalPlans?: IIntervalPlan[]
   /** Teto diário por grupo do plano (0 = sem teto). */
   planDailyPerGroup?: number
+  /** Teto por HORA da conta (todos os grupos/automações) — aviso de intervalo curto. */
+  planPerHour?: number
+  /** Confirmação do aviso de intervalo < 5 min (obrigatória para salvar). */
+  shortIntervalAck?: boolean
+  onShortIntervalAck?: (value: boolean) => void
 }
 
 export default function StepSchedule({
@@ -66,12 +74,26 @@ export default function StepSchedule({
   onEndDate,
   days,
   onDaysChange,
-  minGapMinutes = 10,
+  minGapMinutes = 2,
+  intervalPlans,
   planDailyPerGroup = 0,
+  planPerHour = 0,
+  shortIntervalAck = false,
+  onShortIntervalAck = () => undefined,
 }: StepScheduleProps) {
   const gap = Math.max(1, Math.round(minGapMinutes))
   // Intervalos abaixo do piso do plano aparecem BLOQUEADOS (não somem).
-  const intervalOptions = buildIntervalOptions(gap, [minInterval, maxInterval])
+  const intervalOptions = buildIntervalOptions(gap, [minInterval, maxInterval], intervalPlans)
+  // Estimativa do aviso de intervalo curto (< 5 min): volume por grupo na janela,
+  // limitado pela cota do plano, e o teto por HORA da conta (soma tudo).
+  const windowMinutes = (() => {
+    const [sh, sm] = windowStart.split(':').map(Number)
+    const [eh, em] = windowEnd.split(':').map(Number)
+    if (![sh, sm, eh, em].every((part) => Number.isFinite(part))) return 0
+    return Math.max(0, eh! * 60 + em! - (sh! * 60 + sm!))
+  })()
+  const perGroupEstimate = minInterval > 0 ? Math.max(1, Math.floor(windowMinutes / minInterval)) : 0
+  const dailyEstimate = planDailyPerGroup > 0 ? Math.min(perGroupEstimate, planDailyPerGroup) : perGroupEstimate
   const lockedOptions = intervalOptions.filter((option) => option.locked)
   const allDays = days.length === AUTO_OFFER_WEEKDAYS.length
   const repeatValue = REPEAT_OPTIONS.some((option) => option.value === String(repeatDays)) ? String(repeatDays) : '7'
@@ -200,6 +222,30 @@ export default function StepSchedule({
               Fazer upgrade
             </Link>
           </p>
+        ) : null}
+        {minInterval < 5 ? (
+          <div
+            role="alert"
+            className="mt-3 rounded-xl border border-warning/40 bg-warning-soft p-3 text-xs text-ink"
+          >
+            <p className="font-semibold">Intervalo curto — confirme os riscos</p>
+            <p className="mt-1 text-muted">
+              A cada {minInterval} min nesta janela são até <strong>{dailyEstimate}</strong> envios/dia por grupo
+              {planDailyPerGroup > 0 ? ` (limite do plano: ${planDailyPerGroup})` : ''}.
+              {planPerHour > 0 ? (
+                <> O teto de <strong>{planPerHour} envios/h</strong> é por CONTA — soma todos os grupos e automações.</>
+              ) : null}{' '}
+              Intervalos curtos aumentam o risco de bloqueio do WhatsApp.
+            </p>
+            <label className="mt-2 flex items-center gap-2 font-medium">
+              <input
+                type="checkbox"
+                checked={shortIntervalAck}
+                onChange={(event) => onShortIntervalAck(event.target.checked)}
+              />
+              Entendi o risco e quero usar intervalo curto
+            </label>
+          </div>
         ) : null}
       </div>
 
