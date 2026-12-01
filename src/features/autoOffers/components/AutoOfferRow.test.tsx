@@ -62,9 +62,7 @@ const PROPS = {
   togglePending: false,
   clearPending: false,
   removePending: false,
-  oneCategoryPending: false,
   onToggle: () => undefined,
-  onToggleOneCategory: () => undefined,
   onEdit: () => undefined,
   onClear: () => undefined,
   onDelete: () => undefined,
@@ -87,6 +85,7 @@ describe('autoOffers — AutoOfferRow', () => {
     )
     expect(container.textContent).toContain('Achadinhos diários')
     expect(container.textContent).toContain('Eletrônicos')
+    expect(container.textContent).toContain('3 por rodada · nichos diferentes')
     expect(container.textContent).toContain('2 grupo(s)')
     expect(container.textContent).toContain('Última: concluída (2 agendadas)')
     expect(container.textContent).toContain('Ativa')
@@ -196,19 +195,6 @@ describe('autoOffers — AutoOfferRow', () => {
     toggle.click()
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(onToggle).toHaveBeenCalledWith(false)
-    await unmount()
-  })
-
-  it('switch "1 nicho por rodada" da automação existente avisa o pai', async () => {
-    const onToggleOneCategory = vi.fn()
-    const { container, unmount } = await renderRow(
-      <AutoOfferRow {...PROPS} autoOffer={rowFixture()} onToggleOneCategory={onToggleOneCategory} />,
-    )
-    const toggles = container.querySelectorAll('[role="switch"]')
-    expect(toggles.length).toBe(2)
-    ;(toggles[1] as HTMLButtonElement).click()
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(onToggleOneCategory).toHaveBeenCalledWith(true)
     await unmount()
   })
 

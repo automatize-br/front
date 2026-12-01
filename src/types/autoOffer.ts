@@ -48,8 +48,9 @@ export interface IAutoOffer {
   enabled: boolean
   categories: IAutoOfferCategories
   marketplaces: Marketplace[]
+  /** Ofertas — e nichos DIFERENTES — por rodada. */
   offersPerCategory: number
-  /** true = 1 nicho por rodada (rodízio); false = todas as categorias na rodada. */
+  /** @deprecated Ignorado pela API: o rodízio de nichos distintos é sempre aplicado. */
   oneCategoryPerCycle: boolean
   criterion: OfferCriterion
   repeatDays: number
@@ -127,7 +128,7 @@ export interface IAutoOfferCreate {
   categories: IAutoOfferCategories
   marketplaces?: Marketplace[]
   offersPerCategory?: number
-  /** true = 1 nicho por rodada (rodízio); false = todas as categorias na rodada. */
+  /** @deprecated Ignorado: o rodízio de nichos distintos é sempre aplicado. */
   oneCategoryPerCycle?: boolean
   criterion?: OfferCriterion
   repeatDays?: number
