@@ -1,9 +1,10 @@
-import { describe, it, expect, vi } from 'vitest'
-import { renderView, click } from '../../../test/render.tsx'
+import { describe, it, expect } from 'vitest'
+import { renderView } from '../../../test/render.tsx'
 import StepOffers from './StepOffers.tsx'
 
 // ============================================================================
-// TESTES DE COMPONENTE — StepOffers (etapa 1): opção "1 nicho por rodada".
+// TESTES DE COMPONENTE — StepOffers (etapa 1): nichos DIFERENTES por rodada
+// (comportamento sempre ativo, sem switch).
 // ============================================================================
 
 const PROPS = {
@@ -18,39 +19,31 @@ const PROPS = {
   tree: [],
   offersPerCategory: 2,
   onOffersPerCategory: () => undefined,
-  oneCategoryPerCycle: false,
-  onOneCategoryPerCycle: () => undefined,
   criterion: 'discount' as const,
   onCriterion: () => undefined,
 }
 
 describe('autoOffers — StepOffers', () => {
-  it('mostra a opção desligada e o total de ofertas por rodada', async () => {
+  it('explica que cada rodada usa nichos diferentes e não tem switch', async () => {
     const { container, unmount } = await renderView(<StepOffers {...PROPS} />)
-    expect(container.textContent).toContain('1 nicho por rodada')
-    const toggle = container.querySelector('[role="switch"]') as HTMLButtonElement
-    expect(toggle).not.toBeNull()
-    expect(toggle.getAttribute('aria-checked')).toBe('false')
-    expect(container.textContent).toContain('Serão buscadas até 6 ofertas por rodada')
+    expect(container.textContent).toContain('Nichos diferentes a cada rodada')
+    expect(container.textContent).toContain('Sempre ativo')
+    expect(container.textContent).toContain('até 2 oferta(s), cada uma de um nicho diferente')
+    expect(container.querySelector('[role="switch"]')).toBeNull()
     await unmount()
   })
 
-  it('ligar o switch avisa o pai com true', async () => {
-    const onOneCategoryPerCycle = vi.fn()
+  it('com menos nichos que ofertas, limita a rodada à quantidade de nichos', async () => {
     const { container, unmount } = await renderView(
-      <StepOffers {...PROPS} onOneCategoryPerCycle={onOneCategoryPerCycle} />,
+      <StepOffers {...PROPS} selectedCategories={['eletronicos']} offersPerCategory={3} />,
     )
-    const toggle = container.querySelector('[role="switch"]') as HTMLButtonElement
-    await click(toggle)
-    expect(onOneCategoryPerCycle).toHaveBeenCalledWith(true)
+    expect(container.textContent).toContain('até 1 oferta(s), cada uma de um nicho diferente')
     await unmount()
   })
 
-  it('ligado, explica o rodízio entre os nichos selecionados', async () => {
-    const { container, unmount } = await renderView(<StepOffers {...PROPS} oneCategoryPerCycle />)
-    const toggle = container.querySelector('[role="switch"]') as HTMLButtonElement
-    expect(toggle.getAttribute('aria-checked')).toBe('true')
-    expect(container.textContent).toContain('até 2 ofertas de 1 nicho, em rodízio entre 3 nicho(s)')
+  it('mostra o rótulo "Ofertas por rodada"', async () => {
+    const { container, unmount } = await renderView(<StepOffers {...PROPS} />)
+    expect(container.textContent).toContain('Ofertas por rodada')
     await unmount()
   })
 })

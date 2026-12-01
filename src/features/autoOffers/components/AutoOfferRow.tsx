@@ -22,9 +22,7 @@ interface AutoOfferRowProps {
   togglePending: boolean
   clearPending: boolean
   removePending: boolean
-  oneCategoryPending: boolean
   onToggle: (enabled: boolean) => void
-  onToggleOneCategory: (enabled: boolean) => void
   onEdit: () => void
   onClear: () => void
   onDelete: () => void
@@ -37,9 +35,7 @@ export default function AutoOfferRow({
   togglePending,
   clearPending,
   removePending,
-  oneCategoryPending,
   onToggle,
-  onToggleOneCategory,
   onEdit,
   onClear,
   onDelete,
@@ -73,9 +69,7 @@ export default function AutoOfferRow({
           <p className="text-xs text-muted">
             {categories.map(categoryLabel).join(', ') || '—'}
             {' · '}
-            {autoOffer.oneCategoryPerCycle
-              ? `1 nicho por rodada · ${autoOffer.offersPerCategory} ofertas`
-              : `${autoOffer.offersPerCategory} por categoria`}
+            {`${autoOffer.offersPerCategory} por rodada · nichos diferentes`}
             {' · '}
             {autoOffer.groupIds.length} grupo(s)
             {' · '}
@@ -105,16 +99,6 @@ export default function AutoOfferRow({
                 como "a automação mudou meu horário" (caso de 25/11/2026). */}
             Próxima busca: {shortDateTime(autoOffer.nextRunAt)}
           </p>
-          <div className="mt-1.5 flex items-center gap-2" data-testid="one-category-toggle">
-            <Toggle
-              checked={autoOffer.oneCategoryPerCycle}
-              disabled={oneCategoryPending}
-              onChange={onToggleOneCategory}
-              label={`1 nicho por rodada em ${autoOffer.name}`}
-              title="Cada rodada envia ofertas de um único nicho, em rodízio entre os selecionados"
-            />
-            <span className="text-[11px] text-muted">1 nicho por rodada</span>
-          </div>
           {lastMessage ? (
             <p
               data-testid="execution-message"
