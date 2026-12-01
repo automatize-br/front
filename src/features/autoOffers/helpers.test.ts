@@ -55,7 +55,7 @@ describe('autoOffers/helpers', () => {
     expect(composeFormValidationError({ ...FORM_OK, categoriesCount: 0 })).toBe('Escolha ao menos uma categoria.')
     expect(composeFormValidationError({ ...FORM_OK, windowStart: '8' })).toBe('Informe os horários da janela (HH:MM).')
     expect(composeFormValidationError({ ...FORM_OK, windowStart: '23:00' })).toBe('O horário de início deve ser antes do fim.')
-    expect(composeFormValidationError({ ...FORM_OK, minInterval: 0 })).toBe('Intervalo mínimo de 10 minutos (por grupo).')
+    expect(composeFormValidationError({ ...FORM_OK, minInterval: 0 })).toBe('Intervalo mínimo de 2 minutos (por grupo).')
     expect(composeFormValidationError({ ...FORM_OK, minInterval: 80 })).toBe('O intervalo mínimo não pode ser maior que o máximo.')
     expect(composeFormValidationError({ ...FORM_OK, repeatDays: 31 })).toBe('Evitar repetidos: entre 0 e 30 dias.')
     expect(composeFormValidationError({ ...FORM_OK, dailyPerGroup: '0' })).toBe('Ofertas/dia por grupo: entre 1 e 1000.')
@@ -149,7 +149,7 @@ describe('autoOffers/helpers — assistente em 3 etapas', () => {
     }
     expect(scheduleStepError({ ...valid, windowStart: '8' })).toBe('Informe os horários da janela (HH:MM).')
     expect(scheduleStepError({ ...valid, windowStart: '23:00' })).toBe('O horário de início deve ser antes do fim.')
-    expect(scheduleStepError({ ...valid, minInterval: 0 })).toBe('Intervalo mínimo de 10 minutos (por grupo).')
+    expect(scheduleStepError({ ...valid, minInterval: 0 })).toBe('Intervalo mínimo de 2 minutos (por grupo).')
     expect(scheduleStepError({ ...valid, minInterval: 80 })).toBe('O intervalo mínimo não pode ser maior que o máximo.')
     expect(scheduleStepError({ ...valid, repeatDays: 31 })).toBe('Evitar repetidos: entre 0 e 30 dias.')
     expect(scheduleStepError({ ...valid, dailyPerGroup: '0' })).toBe('Ofertas/dia por grupo: entre 1 e 1000.')
@@ -370,12 +370,15 @@ describe('autoOffers/helpers — motivo da última execução', () => {
     expect(lastExecutionMessage(last('COMPLETED', null))).toBeNull()
   })
 
-  // Frequência por plano (23/11/2026): abaixo do piso aparece BLOQUEADO, não some.
-  it('buildIntervalOptions marca 10 e 15 como bloqueados no Plus (30 min)', () => {
+  // Frequência por plano (23/11/2026, atualizada 01/12/2026): abaixo do piso
+  // aparece BLOQUEADO, não some. Plus 30 · Prime 10 · Ultra 2.
+  it('buildIntervalOptions marca 2/10/15/20 como bloqueados no Plus (30 min)', () => {
     const options = buildIntervalOptions(30)
     const byValue = new Map(options.map((option) => [option.value, option]))
+    expect(byValue.get(2)?.locked).toBe(true)
+    expect(byValue.get(2)?.hint).toBe('Plano Ultra')
     expect(byValue.get(10)?.locked).toBe(true)
-    expect(byValue.get(10)?.hint).toBe('Plano Ultra')
+    expect(byValue.get(10)?.hint).toBe('Plano Prime')
     expect(byValue.get(15)?.locked).toBe(true)
     expect(byValue.get(15)?.hint).toBe('Plano Prime')
     expect(byValue.get(20)?.locked).toBe(true)
@@ -384,14 +387,44 @@ describe('autoOffers/helpers — motivo da última execução', () => {
     expect(byValue.get(60)?.locked).toBe(false)
   })
 
-  it('buildIntervalOptions no Prime (15) deixa 15 livre e só 10 bloqueado', () => {
-    const options = buildIntervalOptions(15)
+  it('buildIntervalOptions no Prime (10) deixa 10 livre e só 2 bloqueado', () => {
+    const options = buildIntervalOptions(10)
     const byValue = new Map(options.map((option) => [option.value, option]))
-    expect(byValue.get(10)?.locked).toBe(true)
-    expect(byValue.get(15)?.locked).toBe(false)
+    expect(byValue.get(2)?.locked).toBe(true)
+    expect(byValue.get(10)?.locked).toBe(false)
   })
 
-  it('buildIntervalOptions no Ultra (10) não bloqueia nada', () => {
-    expect(buildIntervalOptions(10).some((option) => option.locked)).toBe(false)
+  it('buildIntervalOptions no Ultra (2) não bloqueia nada', () => {
+    expect(buildIntervalOptions(2).some((option) => option.locked)).toBe(false)
+  })
+
+  it('rótulo vem do catálogo: o plano MAIS BARATO que libera o intervalo', () => {
+    const catalog = [
+      { name: 'Essencial', nickname: 'essencial', priceCents: 5900, minSendGapMinutes: 10 },
+      { name: 'Prime', nickname: 'prime', priceCents: 2990, minSendGapMinutes: 10 },
+      { name: 'Ultra', nickname: 'ultra', priceCents: 6990, minSendGapMinutes: 2 },
+    ]
+    const byValue = new Map(buildIntervalOptions(30, [], catalog).map((option) => [option.value, option]))
+    expect(byValue.get(10)?.hint).toBe('Plano Prime (R$ 29,90/mês)')
+    expect(byValue.get(2)?.hint).toBe('Plano Ultra (R$ 69,90/mês)')
+  })
+
+  it('intervalo < 5 min exige confirmação explícita do risco', () => {
+    const base = {
+      windowStart: '08:00',
+      windowEnd: '22:00',
+      minInterval: 2,
+      maxInterval: 5,
+      repeatDays: 7,
+      dailyPerGroup: '',
+      startDate: '',
+      endDate: '',
+      daysCount: 7,
+      minGapMinutes: 2,
+    }
+    expect(scheduleStepError(base)).toBe(
+      'Confirme o aviso de intervalo curto (risco de bloqueio do WhatsApp) antes de salvar.',
+    )
+    expect(scheduleStepError({ ...base, shortIntervalAck: true })).toBeNull()
   })
 })
