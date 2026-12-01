@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+/* Variante `dark:` (Tailwind v4) ativada pela classe `.dark` no <html> */
+@custom-variant dark (&:is(.dark *));
+
+/* ============================================================================
+   Design System Vupia — boas descobertas, novas possibilidades.
+   Paleta da marca: ameixa (profundo), framboesa (primária), branco quente e
+   rosa névoa. Referências: BRAND/WhatsApp Image 2026-09-27 (identidade visual).
+   ============================================================================ */
+@theme {
+  /* Primária — Framboesa */
+  --color-primary: #c92c62;
+  --color-primary-hover: #b02556;
+  --color-primary-active: #96204a;
+
+  /* Ameixa — superfícies escuras (sidebar, topbar, cards de destaque) */
+  --color-plum: #241b23;
+  --color-plum-soft: #3a2c34;
+
+  /* Fundos e superfícies */
+  --color-canvas: #faf7f5; /* branco quente */
+  --color-surface: #ffffff;
+  --color-hover: #f7ebef;
+
+  /* Texto */
+  --color-ink: #241b23; /* ameixa */
+  --color-muted: #857a80;
+
+  /* Bordas */
+  --color-line: #f0e7e5;
+  --color-line-strong: #e2d7d5;
+
+  /* Feedback */
+  --color-success: #2f9e70;
+  --color-whatsapp: #25d366;
+  --color-danger: #d92d20;
+  --color-danger-bright: #e8554a;
+  --color-warning: #e0a458;
+  --color-info: #f4dce5; /* rosa névoa */
+
+  /* Tipografia */
+  --font-sans:
+    "Manrope", "Poppins", "Inter", system-ui, -apple-system, "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif;
+
+  /* ---- Tokens do MOCK (shadcn) em PARALELO — usados pelos componentes portados ----
+     Não colidem: o mock chama de texto `muted-foreground` (nosso `muted` é TEXTO). */
+  --color-background: #faf7f5;
+  --color-foreground: #241b23;
+  --color-card: #ffffff;
+  --color-border: #e9e1e5;
+  --color-input: #e2d9d6;
+  --color-ring: #c92c62;
+  --color-sidebar: #0b0b0c;
+  --color-muted-foreground: #857a80;
+  --color-overlay: rgba(11, 11, 12, 0.6);
+  /* Exceções "verde" (mock): conectado/liberado + softs */
+  --color-connected: #1e9e5a;
+  --color-connected-soft: #e7f6ee;
+  --color-success-soft: #f8e7ee;
+  --color-warning-soft: #fff4dc;
+
+  /* Sombras */
+  --shadow-card: 0 1px 2px rgba(36, 27, 35, 0.05), 0 4px 16px rgba(36, 27, 35, 0.06);
+  --shadow-pop: 0 8px 28px rgba(36, 27, 35, 0.16);
+}
+
+/* ============================================================================
+   Tema ESCURO (Vupia Phase 1 — mock). Como os utilitários Tailwind usam
+   `var(--color-*)`, sobrescrever aqui torna TODO o app dark-aware SEM renomear
+   nada. Aplicado pela classe `.dark` no <html> (script inline antes do paint).
+   ============================================================================ */
+.dark {
+  --color-primary: #d52568;
+  --color-primary-hover: #e0357a;
+  --color-primary-active: #b81d58;
+
+  --color-plum: #0b0b0c; /* sidebar/topbar */
+  --color-plum-soft: #141416;
+
+  --color-canvas: #111113; /* background */
+  --color-surface: #19191c; /* card */
+  --color-hover: #232327;
+
+  --color-ink: #fafafa; /* foreground */
+  --color-muted: #a1a1aa;
+
+  --color-line: #2a2a2e;
+  --color-line-strong: #3a3a40;
+
+  --color-info: #2a1a22; /* rosa névoa escura */
+
+  /* Feedback (valores para o dark) */
+  --color-success: #3dbe7a;
+  --color-warning: #e0a458;
+  --color-danger: #f26d6d;
+
+  /* Tokens do mock (dark) */
+  --color-background: #111113;
+  --color-foreground: #f4f4f5;
+  --color-card: #19191c;
+  --color-border: #2a2a2e;
+  --color-input: #3a3a40;
+  --color-ring: #d52568;
+  --color-sidebar: #0b0b0c;
+  --color-muted-foreground: #a1a1aa;
+  --color-overlay: rgba(0, 0, 0, 0.6);
+  --color-connected: #3dbe7a;
+  --color-connected-soft: #12281c;
+  --color-success-soft: #2a1a22;
+  --color-warning-soft: #2a2418;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.35);
+  --shadow-pop: 0 8px 28px rgba(0, 0, 0, 0.5);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Scrollbar framboesa (mock) */
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--color-primary);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-primary) transparent;
+  }
+}

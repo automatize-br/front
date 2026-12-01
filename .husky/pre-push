@@ -1,0 +1,6 @@
+#!/usr/bin/env sh
+# Husky — PRE-PUSH: garante que o projeto COMPILA (tsc + vite build).
+set -e
+
+echo "▶ [pre-push] build de produção..."
+npm run build

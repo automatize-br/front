@@ -1,0 +1,348 @@
+// Espelha API/src/types/marketplace.ts e API/src/enums/marketplaces.ts
+
+export const MARKETPLACES = [
+  'shopee',
+  'amazon',
+  'mercadolivre',
+  'netshoes',
+  'magalu',
+  'aliexpress',
+  'tiktokshop',
+  'shein',
+  'temu',
+  'casasbahia',
+  'pontofrio',
+  'americanas',
+  'kabum',
+  'centauro',
+  'renner',
+  'riachuelo',
+  'dafiti',
+  'zattini',
+  'boticario',
+] as const
+export type Marketplace = (typeof MARKETPLACES)[number]
+
+export interface CategoryTreeNode {
+  id: string
+  label: string
+  parent: string | null
+}
+
+export const MARKETPLACE_LABELS: Record<Marketplace, string> = {
+  shopee: 'Shopee',
+  amazon: 'Amazon',
+  mercadolivre: 'Mercado Livre',
+  netshoes: 'Netshoes (Rakuten)',
+  magalu: 'Magalu',
+  aliexpress: 'AliExpress',
+  tiktokshop: 'TikTok Shop',
+  shein: 'Shein',
+  temu: 'Temu',
+  casasbahia: 'Casas Bahia',
+  pontofrio: 'Ponto Frio',
+  americanas: 'Americanas',
+  kabum: 'KaBuM!',
+  centauro: 'Centauro',
+  renner: 'Renner',
+  riachuelo: 'Riachuelo',
+  dafiti: 'Dafiti',
+  zattini: 'Zattini',
+  boticario: 'O Boticário',
+}
+
+// Redes de afiliados (credencial compartilhada por várias lojas).
+export const AFFILIATE_NETWORKS = ['awin'] as const
+export type AffiliateNetwork = (typeof AFFILIATE_NETWORKS)[number]
+
+export const NETWORK_LABELS: Record<AffiliateNetwork, string> = {
+  awin: 'Awin',
+}
+
+// Lojas cuja conversão usa a credencial da REDE (deeplink da rede).
+export const AWIN_MARKETPLACES: Marketplace[] = [
+  'casasbahia',
+  'pontofrio',
+  'americanas',
+  'kabum',
+  'centauro',
+  'renner',
+  'riachuelo',
+  'dafiti',
+  'zattini',
+  'boticario',
+]
+
+// Convenção com a API: segredos voltam mascarados; reenviar a máscara preserva
+// o valor armazenado.
+export const SECRET_MASK = '••••••'
+
+export interface IShopeeCredentials {
+  appId: string
+  apiSecret: string
+  subIds: string[]
+}
+
+export interface IAmazonCredentials {
+  tag: string
+  accessKey: string | null
+  secretKey: string | null
+}
+
+export interface IMercadoLivreCredentials {
+  tag: string
+  code: string | null
+}
+
+export interface INetshoesCredentials {
+  clientId: string
+  clientSecret: string | null
+  sid: string | null
+  nominalCoupon: string | null
+  blockedCoupons: string[]
+}
+
+export interface IMagaluCredentials {
+  partnerStore: string
+}
+
+export interface IAliExpressCredentials {
+  // Identificador ESTÁVEL do afiliado (aff_short_key).
+  affShortKey: string
+  // Credenciais da Affiliate Open API (busca de produtos) — opcionais.
+  apiKey?: string | null
+  apiSecret?: string | null
+  trackingId?: string | null
+}
+
+// TikTok Shop / Shein / Temu
+export interface IAffIdCredentials {
+  affId: string
+}
+
+// Loja da rede Awin — guarda só o merchantId (awinmid).
+export interface IAwinStoreCredentials {
+  merchantId: string
+}
+
+// Rede Awin — 1 publisherId por usuário, compartilhado pelas lojas Awin.
+export interface IAwinNetworkCredentials {
+  publisherId: string
+  clickref: string | null
+}
+
+export type MarketplaceAccountStatus = 'CONNECTED' | 'DISCONNECTED' | 'ERROR' | 'EXPIRED'
+
+export interface IMarketplaceAccountView {
+  marketplaceAccountId: string
+  marketplace: Marketplace
+  status: MarketplaceAccountStatus
+  lastTestAt: string | null
+  credentials: Record<string, unknown>
+  /**
+   * Credencial atende o mínimo para BUSCAR na API oficial? `null` = plataforma
+   * sem busca por API. Shopee conectada só com o App ID (sem a Senha da API)
+   * vinha como "Conectada" e a automação não buscava (caso 25/11/2026).
+   */
+  searchReady?: boolean | null
+}
+
+// Verificação REAL da API oficial (wizard "Conectar via API").
+export interface IMarketplaceApiVerificationItem {
+  title: string | null
+  price: number | null
+  commissionRate: number | null
+  affiliateUrl: string | null
+  image: string | null
+}
+
+export interface IMarketplaceApiVerification {
+  ok: boolean
+  apiReady: boolean
+  marketplace: Marketplace
+  offers: number
+  avgCommissionRate: number | null
+  sample: IMarketplaceApiVerificationItem[]
+  error?: { code: string; message: string }
+  checkedAt: string
+}
+
+export interface IMarketplaceNetworkView {
+  networkAccountId: string
+  network: AffiliateNetwork
+  status: MarketplaceAccountStatus
+  lastTestAt: string | null
+  credentials: Record<string, unknown>
+}
+
+// Catálogo de plataformas (visibilidade + ordem) — controlado pelo admin.
+export interface IPlatformCatalogEntry {
+  marketplace: Marketplace
+  active: boolean
+  position: number
+}
+
+// Resultado normalizado de BUSCA de produtos (API oficial). Preços em centavos.
+export interface MarketplaceProductSearchResult {
+  marketplace: Marketplace
+  externalProductId: string | null
+  title: string | null
+  price: number | null
+  originalPrice: number | null
+  currency: string | null
+  image: string | null
+  permalink: string | null
+  affiliateUrl: string | null
+  commissionRate: number | null
+  // Categorias canônicas classificadas (taxonomia) — a 1ª é a principal.
+  categories?: string[]
+  // Ambíguo/abaixo do corte → quarentena (fora do filtro por categoria).
+  categoryReview?: boolean
+}
+
+// Rótulos das categorias canônicas (taxonomia da API) — para exibir nos cards.
+export const PRODUCT_CATEGORY_LABELS: Record<string, string> = {
+  eletronicos: 'Eletrônicos',
+  celulares: 'Celulares',
+  informatica: 'Informática',
+  games: 'Games',
+  moda: 'Moda',
+  casa: 'Casa',
+  beleza: 'Beleza',
+  esportes: 'Esportes',
+  infantil: 'Infantil',
+  automotivo: 'Automotivo',
+  pets: 'Pets',
+  ferramentas: 'Ferramentas',
+  mercado: 'Mercado',
+  livros: 'Livros',
+  acessorios: 'Acessórios',
+  eletrodomesticos: 'Eletrodomésticos',
+  saude: 'Saúde e Suplementos',
+  bebes: 'Mãe e Bebê',
+  papelaria: 'Papelaria',
+  fones: 'Fones de ouvido',
+  'caixas-de-som': 'Caixas de som',
+  tvs: 'TVs e projetores',
+  'cameras-drones': 'Câmeras e drones',
+  tablets: 'Tablets e e-readers',
+  iphone: 'iPhone',
+  'samsung-galaxy': 'Samsung Galaxy',
+  xiaomi: 'Xiaomi',
+  motorola: 'Motorola',
+  notebooks: 'Notebooks',
+  monitores: 'Monitores',
+  perifericos: 'Teclados e mouses',
+  armazenamento: 'SSD, HD e pendrive',
+  impressoras: 'Impressoras',
+  redes: 'Roteadores e redes',
+  consoles: 'Consoles',
+  controles: 'Controles e acessórios gamer',
+  jogos: 'Jogos',
+  'roupas-femininas': 'Roupas femininas',
+  'roupas-masculinas': 'Roupas masculinas',
+  calcados: 'Calçados',
+  'bolsas-mochilas': 'Bolsas e mochilas',
+  'moda-intima': 'Moda íntima',
+  relogios: 'Relógios',
+  oculos: 'Óculos',
+  cozinha: 'Cozinha',
+  'cama-mesa-banho': 'Cama, mesa e banho',
+  decoracao: 'Decoração',
+  moveis: 'Móveis',
+  organizacao: 'Organização',
+  'air-fryers': 'Air fryers',
+  cafeteiras: 'Cafeteiras',
+  aspiradores: 'Aspiradores',
+  ventilacao: 'Ventiladores e climatizadores',
+  'preparo-alimentos': 'Liquidificadores e batedeiras',
+  perfumes: 'Perfumes',
+  maquiagem: 'Maquiagem',
+  skincare: 'Cuidados com a pele',
+  cabelos: 'Cabelos',
+  barbear: 'Barbear',
+  'whey-proteinas': 'Whey e proteínas',
+  creatina: 'Creatina',
+  vitaminas: 'Vitaminas',
+  'pre-treino': 'Pré-treino e termogênicos',
+  academia: 'Academia e fitness',
+  ciclismo: 'Ciclismo',
+  futebol: 'Futebol',
+  'patins-skate': 'Skate, patins e patinetes',
+  brinquedos: 'Brinquedos',
+  'controle-remoto': 'Carrinhos de controle remoto',
+  fantasias: 'Fantasias',
+  fraldas: 'Fraldas e higiene',
+  'carrinhos-bebe': 'Carrinhos e cadeirinhas',
+  'alimentacao-bebe': 'Alimentação do bebê',
+  'som-multimidia': 'Som e multimídia',
+  'manutencao-auto': 'Pneus e manutenção',
+  'acessorios-carro': 'Acessórios para carro',
+  motos: 'Motos',
+  'racao-petiscos': 'Ração e petiscos',
+  'acessorios-pet': 'Acessórios pet',
+  'higiene-pet': 'Higiene pet',
+  'ferramentas-eletricas': 'Ferramentas elétricas',
+  'ferramentas-manuais': 'Ferramentas manuais',
+  'iluminacao-eletrica': 'Iluminação e elétrica',
+  bebidas: 'Bebidas',
+  alimentos: 'Alimentos e despensa',
+  limpeza: 'Limpeza',
+  'carregadores-cabos': 'Carregadores e cabos',
+  'capas-peliculas': 'Capas e películas',
+  suportes: 'Suportes',
+  'material-escolar': 'Material escolar',
+  escritorio: 'Escritório',
+}
+
+export type SearchSupport = 'api' | 'none'
+export type LinkGeneration = 'api' | 'deeplink' | 'manual'
+export type AutomationLevel = 'full' | 'partial' | 'manual'
+
+export interface MarketplaceCapability {
+  marketplace: Marketplace
+  search: SearchSupport
+  linkGeneration: LinkGeneration
+  automation: AutomationLevel
+  searchCredentials: Array<{ label: string; field: string }>
+  getLinkSteps: string[]
+  notes?: string[]
+  // Coleta por URL: 'api' = pela API oficial (loja, ex.: Shopee); 'scrape' = pela
+  // página (webScraping); 'soon' = EM BREVE.
+  browse?: 'scrape' | 'api' | 'soon'
+}
+
+export interface IAffiliateLink {
+  affiliateLinkId: string
+  marketplace: Marketplace
+  originalUrl: string
+  affiliateUrl: string
+  externalProductId: string | null
+  trackingId: string | null
+  createdAt: string
+}
+
+// Dados do produto obtidos na conversão (best-effort; preços em CENTAVOS).
+export interface IConvertedProduct {
+  title: string | null
+  image: string | null
+  price: number | null
+  originalPrice: number | null
+  currency: string | null
+  /** % de comissão (ex.: 7.5). null quando a loja não informa. */
+  commissionRate: number | null
+}
+
+export interface IAffiliateLinkConversion extends IAffiliateLink {
+  product: IConvertedProduct | null
+  /** Nosso link curto (`/s/...`) em volta da URL de afiliado (quando gerado). */
+  shortUrl?: string | null
+}
+
+export interface IPaginated<T> {
+  items: T[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+}
