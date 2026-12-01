@@ -50,12 +50,10 @@ export interface IAutoOfferFormShape {
   selectedGroups: number
   sendingLimit: number | null
   daysCount?: number
-  /** Piso de frequência do plano (Plus 30 · Prime 10 · Ultra 2). */
+  /** Piso de frequência do plano (Plus 30 · Prime 15 · Ultra 10). */
   minGapMinutes?: number
-  /** Teto diário de ofertas por grupo do plano (o servidor deriva da frequência). */
+  /** Teto diário de ofertas por grupo do plano (Plus 15 · Prime 25 · Ultra 35). */
   planDailyPerGroup?: number
-  /** Confirmação do aviso de intervalo < 5 min. */
-  shortIntervalAck?: boolean
 }
 
 /** Categorias do catálogo + curadas, sem duplicar, na ordem recebida. */
@@ -138,9 +136,8 @@ export function scheduleStepError({
   startDate,
   endDate,
   daysCount,
-  minGapMinutes = 2,
+  minGapMinutes = 10,
   planDailyPerGroup = 0,
-  shortIntervalAck = false,
 }: {
   windowStart: string
   windowEnd: string
@@ -151,25 +148,20 @@ export function scheduleStepError({
   startDate: string
   endDate: string
   daysCount?: number
-  /** Piso de frequência do plano (ex.: Plus 30, Prime 10, Ultra 2). */
+  /** Piso de frequência do plano (ex.: Plus 30, Prime 15, Ultra 10). */
   minGapMinutes?: number
   /** Teto diário por grupo do plano (0 = não configurado). */
   planDailyPerGroup?: number
-  /** Confirmação explícita do aviso de intervalo curto (< 5 min). */
-  shortIntervalAck?: boolean
 }): string | null {
-  const gap = Math.max(2, Math.round(minGapMinutes))
+  const gap = Math.max(10, Math.round(minGapMinutes))
   if (windowStart.length < 4 || windowEnd.length < 4) return 'Informe os horários da janela (HH:MM).'
   if (windowStart >= windowEnd) return 'O horário de início deve ser antes do fim.'
   if (minInterval < gap || maxInterval < gap || minInterval > 1440 || maxInterval > 1440) {
-    return gap > 2
+    return gap > 10
       ? `Seu plano permite disparos a cada ${gap} minutos, no mínimo. Faça upgrade para reduzir.`
       : `Intervalo mínimo de ${gap} minutos (por grupo).`
   }
   if (minInterval > maxInterval) return 'O intervalo mínimo não pode ser maior que o máximo.'
-  if (minInterval < 5 && !shortIntervalAck) {
-    return 'Confirme o aviso de intervalo curto (risco de bloqueio do WhatsApp) antes de salvar.'
-  }
   if (repeatDays < 0 || repeatDays > 30) return 'Evitar repetidos: entre 0 e 30 dias.'
   if (dailyPerGroup !== '' && (Number(dailyPerGroup) < 1 || Number(dailyPerGroup) > 1000)) {
     return 'Ofertas/dia por grupo: entre 1 e 1000.'
@@ -205,27 +197,18 @@ export function composeFormValidationError(form: IAutoOfferFormShape): string | 
 }
 
 // ---------------------------------------------------------------------------
-// Frequência por PLANO (23/11/2026, atualizada 01/12/2026): o intervalo abaixo
-// do piso do plano NÃO é escondido — aparece bloqueado com o plano que libera
-// (Plus 30 · Prime 10 · Ultra 2), para o usuário ver o que ganha no upgrade.
+// Frequência por PLANO (23/11/2026): o intervalo abaixo do piso do plano NÃO é
+// escondido — aparece bloqueado com o plano que libera (Plus 30 · Prime 15 ·
+// Ultra 10), para o usuário ver o que ganha no upgrade.
 // ---------------------------------------------------------------------------
 
-export const INTERVAL_PRESETS = [2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240]
+export const INTERVAL_PRESETS = [10, 15, 20, 30, 45, 60, 90, 120, 180, 240]
 
-/** Fallback quando a API ainda não manda o catálogo (`intervalPlans`). */
+/** Intervalo → plano que o libera (piso do plano). */
 export const PLAN_FOR_INTERVAL: Record<number, string> = {
-  2: 'Ultra',
-  10: 'Prime',
+  10: 'Ultra',
   15: 'Prime',
   30: 'Plus',
-}
-
-/** Plano vendável + piso de intervalo (vem de `GET /plan-limits`). */
-export interface IIntervalPlan {
-  name: string
-  nickname: string
-  priceCents: number
-  minSendGapMinutes: number
 }
 
 export interface IIntervalOption {
@@ -236,42 +219,21 @@ export interface IIntervalOption {
   hint?: string
 }
 
-/** Plano MAIS BARATO do catálogo que libera o intervalo (piso ≤ valor). */
-export function cheapestPlanForInterval(
-  value: number,
-  plans: readonly IIntervalPlan[] | undefined,
-): IIntervalPlan | null {
-  if (!plans?.length) return null
-  const eligible = plans
-    .filter((plan) => plan.minSendGapMinutes <= value)
-    .sort((a, b) => a.priceCents - b.priceCents)
-  return eligible[0] ?? null
-}
-
-/** Preço em centavos → "R$ 29,90". */
-export function formatPriceBRL(cents: number): string {
-  return `R$ ${(cents / 100).toFixed(2).replace('.', ',')}`
-}
-
-export function buildIntervalOptions(
-  minGapMinutes: number,
-  extra: number[] = [],
-  intervalPlans?: readonly IIntervalPlan[],
-): IIntervalOption[] {
+export function buildIntervalOptions(minGapMinutes: number, extra: number[] = []): IIntervalOption[] {
   const gap = Math.max(1, Math.round(minGapMinutes))
   return [...new Set([...INTERVAL_PRESETS, ...extra])]
     .filter((value) => Number.isFinite(value) && value > 0)
     .sort((a, b) => a - b)
-    .map((value) => {
-      if (value >= gap) return { value, label: `${value} min`, locked: false }
-      const plan = cheapestPlanForInterval(value, intervalPlans)
-      return {
-        value,
-        label: `${value} min`,
-        locked: true,
-        hint: plan ? `Plano ${plan.name} (${formatPriceBRL(plan.priceCents)}/mês)` : `Plano ${PLAN_FOR_INTERVAL[value] ?? 'superior'}`,
-      }
-    })
+    .map((value) =>
+      value >= gap
+        ? { value, label: `${value} min`, locked: false }
+        : {
+            value,
+            label: `${value} min`,
+            locked: true,
+            ...(PLAN_FOR_INTERVAL[value] ? { hint: `Plano ${PLAN_FOR_INTERVAL[value]}` } : { hint: 'Plano superior' }),
+          },
+    )
 }
 
 /** Junta rótulos em português: "A", "A e B", "A, B e C". */

@@ -67,8 +67,6 @@ export default function AutoOffersPage() {
   const [windowStart, setWindowStart] = useState('08:00')
   const [windowEnd, setWindowEnd] = useState('22:00')
   const [minInterval, setMinInterval] = useState(30)
-  // Aviso obrigatório de intervalo < 5 min (risco de bloqueio do WhatsApp).
-  const [shortIntervalAck, setShortIntervalAck] = useState(false)
   const [maxInterval, setMaxInterval] = useState(60)
   const [dailyPerGroup, setDailyPerGroup] = useState('')
   const [days, setDays] = useState<AutoOfferWeekday[]>([...AUTO_OFFER_WEEKDAYS])
@@ -95,13 +93,9 @@ export default function AutoOffersPage() {
   const { data: accounts } = useQuery({ queryKey: ['whatsapp-accounts'], queryFn: whatsappApi.listAccounts })
   const { data: templates } = useQuery({ queryKey: ['templates'], queryFn: templateApi.getAll })
   const { data: planLimits } = useQuery({ queryKey: ['plan-limits'], queryFn: planApi.getLimits })
-  // Piso de frequência do PLANO (Plus 30 · Prime 10 · Ultra 2). O servidor é a
-  // autoridade; aqui só ajustamos o formulário para o usuário não errar.
-  // Enquanto /plan-limits carrega (ou falha), usa o piso ABSOLUTO (2) — nunca 10,
-  // senão um Ultra que escolheu 2 min tem o valor sobrescrito no save.
-  const planMinGap = Math.max(2, Math.round(planLimits?.limits?.minSendGapMinutes ?? 2))
-  // Teto por HORA da conta (todos os grupos/automações) — aviso de intervalo curto.
-  const planPerHour = Math.max(0, Math.round(planLimits?.limits?.messagesPerHour ?? 0))
+  // Piso de frequência do PLANO (Plus 30 · Prime 15 · Ultra 10). O servidor é
+  // a autoridade; aqui só ajustamos o formulário para o usuário não errar.
+  const planMinGap = Math.max(10, Math.round(planLimits?.limits?.minSendGapMinutes ?? 10))
   // Teto diário por grupo do PLANO (Plus 15 · Prime 25 · Ultra 35). 0 = sem teto.
   const planDailyPerGroup = Math.max(0, Math.round(planLimits?.limits?.dailyPerGroup ?? 0))
   // Frequência EFETIVA = escolha do usuário, nunca abaixo do piso do plano.
@@ -212,7 +206,6 @@ export default function AutoOffersPage() {
     setWindowEnd('22:00')
     setMinInterval(30)
     setMaxInterval(60)
-    setShortIntervalAck(false)
     setDailyPerGroup('')
     setMentionAll(false)
     setPostToGroupStatus(false)
@@ -247,7 +240,6 @@ export default function AutoOffersPage() {
     setWindowEnd(autoOffer.schedule?.windowEnd ?? '22:00')
     setMinInterval(autoOffer.schedule?.minIntervalMinutes ?? 30)
     setMaxInterval(autoOffer.schedule?.maxIntervalMinutes ?? 60)
-    setShortIntervalAck(false)
     setDailyPerGroup(autoOffer.schedule?.dailyPerGroup == null ? '' : String(autoOffer.schedule.dailyPerGroup))
     setDays(days.length > 0 ? (days as AutoOfferWeekday[]) : [...AUTO_OFFER_WEEKDAYS])
     setStartDate(toDateInputValue(autoOffer.schedule?.startDate ?? null, autoOffer.timezone || TZ))
@@ -385,7 +377,6 @@ export default function AutoOffersPage() {
     daysCount: days.length,
     minGapMinutes: planMinGap,
     planDailyPerGroup,
-    shortIntervalAck,
   })
 
   const missing =
@@ -420,7 +411,6 @@ export default function AutoOffersPage() {
               endDate,
               daysCount: days.length,
               minGapMinutes: planMinGap,
-              shortIntervalAck,
             })
           : null
     if (error) {
@@ -505,7 +495,6 @@ export default function AutoOffersPage() {
                 onMinInterval={setMinInterval}
                 maxInterval={effectiveMaxInterval}
                 onMaxInterval={setMaxInterval}
-                intervalPlans={planLimits?.intervalPlans ?? []}
                 repeatDays={repeatDays}
                 onRepeatDays={setRepeatDays}
                 dailyPerGroup={dailyPerGroup}
@@ -518,9 +507,6 @@ export default function AutoOffersPage() {
                 onDaysChange={setDays}
                 minGapMinutes={planMinGap}
                 planDailyPerGroup={planDailyPerGroup}
-                planPerHour={planPerHour}
-                shortIntervalAck={shortIntervalAck}
-                onShortIntervalAck={setShortIntervalAck}
               />
             ) : (
               <StepDestinations
