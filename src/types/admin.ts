@@ -1,7 +1,6 @@
 // Espelha API/src/modules/admin-users (rotas /admin/users) e /admin (auditoria)
 
 import type { IUser, UserLevel, UserStatus } from './user.ts'
-import type { Marketplace } from './marketplace.ts'
 
 export interface IPaginated<T> {
   items: T[]
@@ -129,73 +128,6 @@ export interface IAdminCatalogPatch {
   included?: string[]
 }
 
-// --- Rotas de coleta (WebScrapping dinâmico) --------------------------------
-// Espelha API/src/modules/scrape-routes + src/enums/scrapeRoutes.ts.
-
-export type ScrapeRouteStatus = 'UNCHECKED' | 'OK' | 'EMPTY' | 'BLOCKED' | 'ERROR'
-
-export interface IAdminScrapeRoute {
-  scrapeRouteId: string
-  marketplace: Marketplace
-  url: string
-  label: string
-  active: boolean
-  position: number
-  status: ScrapeRouteStatus
-  offerCount: number | null
-  lastError: string | null
-  lastCheckedAt: string | null
-  createdAt: string
-  updatedAt: string
-}
-
-export interface IAdminScrapeRouteCreate {
-  marketplace: Marketplace
-  url: string
-  label?: string
-  active?: boolean
-}
-
-export interface IAdminScrapeRouteUpdate {
-  url?: string
-  label?: string
-  active?: boolean
-}
-
-// --- Uso do proxy de coleta -------------------------------------------------
-
-export interface IScrapeProxyUsageDay {
-  day: string
-  bytes: number
-  requests: number
-}
-
-export interface IScrapeProxyUsageMarketplace {
-  marketplace: Marketplace
-  bytes: number
-  requests: number
-}
-
-export interface IScrapeProxyUsage {
-  days: IScrapeProxyUsageDay[]
-  marketplaces: IScrapeProxyUsageMarketplace[]
-  totals: { bytes: number; requests: number }
-}
-
-// Uso REAL da Decodo (Public API /statistics/traffic).
-export interface IDecodoUsageDay {
-  key: string
-  requests: number
-  bytes: number
-}
-
-export interface IDecodoUsage {
-  totals: { requests: number; unsuccessfulRequests: number | null; bytes: number; spendUsd: number }
-  days: IDecodoUsageDay[]
-  ratePerGb: number
-}
-
-
 // --- Auditoria (logs) --------------------------------------------------------
 export interface IAuditLog {
   auditLogId: string
@@ -256,45 +188,6 @@ export interface IEmailTemplate {
   vars: string[]
   /** Variáveis que o SISTEMA preenche sozinho no envio (nome, e-mail, link…). */
   autoVars?: string[]
-}
-
-// --- Serviços do pool de extração (admin) -----------------------------------
-// `url` é o DNS canônico do worker; o status em tempo real vem de instâncias.
-export interface IAdminExtractorService {
-  serviceId: string
-  name: string
-  url: string
-  keyEnv: string
-  enabled: boolean
-  notes: string
-  createdAt?: string
-  updatedAt?: string
-}
-
-export interface IAdminExtractorServiceInput {
-  url: string
-  name?: string
-  keyEnv?: string
-  enabled?: boolean
-  notes?: string
-}
-
-export interface IAdminExtractorInstance {
-  workerId: string | null
-  dns: string
-  host: string
-  desiredStatus: 'auto' | 'online' | 'draining' | 'offline'
-  observedStatus: 'unknown' | 'online' | 'offline' | 'draining'
-  capacity: number
-  use: number
-  reserved: number
-  reportedInflight: number
-  activeJobs: number
-  saturated: boolean
-  offersContractVersion: string
-  capabilities: string[]
-  lastHeartbeatAt: string | null
-  lastSeenAt: string | null
 }
 
 // --- Monitor de preços (vigia de preço implausível) ---------------------------
