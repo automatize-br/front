@@ -116,35 +116,33 @@ export const marketplaceApi = {
     return response.data.data.items
   },
 
-  // Coleta SOB DEMANDA de ofertas de uma PÁGINA da plataforma (sem API oficial).
-  // Aceita `url` própria OU `category`/`q` (o servidor monta a URL da plataforma).
-  // Best-effort: devolve cada oferta com o link de afiliado do usuário (se houver).
+  // Exploração de ofertas pela API OFICIAL. Aceita `q` e/ou `category`
+  // (o servidor converte a categoria em termo de busca). Devolve cada oferta
+  // com o link de afiliado do usuário (quando houver).
   async browseOffers(
     marketplace: Marketplace,
     params: { url?: string; q?: string; category?: string; page?: number; limit?: number; section?: 'lightning' },
   ): Promise<MarketplaceProductSearchResult[]> {
     const response = await apiClient.get<ApiSuccess<{ items: MarketplaceProductSearchResult[] }>>(
       `/platforms/${marketplace}/offers`,
-      // A coleta pode usar o navegador (páginas só-JS) e a máquina pode ser fraca
-      // → timeout generoso (fetch + render + rolagens).
-      { params: { ...params, limit: params.limit ?? 24 }, timeout: 90_000 },
+      { params: { ...params, limit: params.limit ?? 24 }, timeout: 30_000 },
     )
     return response.data.data.items
   },
 
-  // Fontes/categorias do WebScrapping (categorias curadas + suporte a busca).
-  async scrapeSources(): Promise<{
-    categories: Array<{ id: string; label: string; slug: string }>
+  // Categorias + plataformas com API oficial de busca.
+  async searchSources(): Promise<{
+    categories: Array<{ id: string; label: string }>
     sources: Array<{ marketplace: Marketplace; hasSearch: boolean; defaultUrl: string | null }>
     tree?: CategoryTreeNode[]
   }> {
     const response = await apiClient.get<
       ApiSuccess<{
-        categories: Array<{ id: string; label: string; slug: string }>
+        categories: Array<{ id: string; label: string }>
         sources: Array<{ marketplace: Marketplace; hasSearch: boolean; defaultUrl: string | null }>
         tree?: CategoryTreeNode[]
       }>
-    >('/platforms/scrape-sources')
+    >('/platforms/search-sources')
     return response.data.data
   },
 }

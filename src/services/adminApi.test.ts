@@ -89,50 +89,6 @@ describe('adminApi', () => {
     expect(result.isSubscription).toBe(true)
   })
 
-  it('listScrapeRoutes chama GET /admin/scrape-routes (com filtro opcional)', async () => {
-    mocked.get.mockResolvedValue(ok({ routes: [] }))
-    await adminApi.listScrapeRoutes()
-    expect(mocked.get).toHaveBeenCalledWith('/admin/scrape-routes')
-
-    await adminApi.listScrapeRoutes('mercadolivre')
-    expect(mocked.get).toHaveBeenCalledWith('/admin/scrape-routes?marketplace=mercadolivre')
-  })
-
-  it('createScrapeRoute chama POST /admin/scrape-routes', async () => {
-    mocked.post.mockResolvedValue(ok({ route: { scrapeRouteId: 'r1' } }))
-    const result = await adminApi.createScrapeRoute({ marketplace: 'mercadolivre', url: 'https://x.com' })
-    expect(mocked.post).toHaveBeenCalledWith(
-      '/admin/scrape-routes',
-      { marketplace: 'mercadolivre', url: 'https://x.com' },
-      { timeout: 60_000 },
-    )
-    expect(result.scrapeRouteId).toBe('r1')
-  })
-
-  it('updateScrapeRoute chama PATCH /admin/scrape-routes/:id (id codificado)', async () => {
-    mocked.patch.mockResolvedValue(ok({ route: { scrapeRouteId: 'r 1' } }))
-    await adminApi.updateScrapeRoute('r 1', { active: false })
-    expect(mocked.patch).toHaveBeenCalledWith('/admin/scrape-routes/r%201', { active: false }, { timeout: 60_000 })
-  })
-
-  it('removeScrapeRoute chama DELETE /admin/scrape-routes/:id', async () => {
-    mocked.delete.mockResolvedValue(ok({ removed: true }))
-    await adminApi.removeScrapeRoute('r1')
-    expect(mocked.delete).toHaveBeenCalledWith('/admin/scrape-routes/r1')
-  })
-
-  it('checkScrapeRoute chama POST /admin/scrape-routes/:id/check', async () => {
-    mocked.post.mockResolvedValue(ok({ route: { scrapeRouteId: 'r1' } }))
-    await adminApi.checkScrapeRoute('r1')
-    expect(mocked.post).toHaveBeenCalledWith('/admin/scrape-routes/r1/check', undefined, { timeout: 60_000 })
-  })
-
-  it('checkScrapeRoutes chama POST /admin/scrape-routes/check com a plataforma', async () => {
-    mocked.post.mockResolvedValue(ok({ routes: [] }))
-    await adminApi.checkScrapeRoutes('amazon')
-    expect(mocked.post).toHaveBeenCalledWith('/admin/scrape-routes/check', { marketplace: 'amazon' }, { timeout: 120_000 })
-  })
-
   it('platformCatalog chama GET /admin/platforms', async () => {
     mocked.get.mockResolvedValue(ok({ platforms: [] }))
     await adminApi.platformCatalog()
@@ -151,37 +107,4 @@ describe('adminApi', () => {
     expect(mocked.post).toHaveBeenCalledWith('/admin/platforms/reorder', { order: ['shopee', 'amazon'] })
   })
 
-  it('listExtractorServices chama GET /admin/ai-extractor/services', async () => {
-    mocked.get.mockResolvedValue(ok({ services: [] }))
-    await adminApi.listExtractorServices()
-    expect(mocked.get).toHaveBeenCalledWith('/admin/ai-extractor/services')
-  })
-
-  it('createExtractorService chama POST /admin/ai-extractor/services', async () => {
-    mocked.post.mockResolvedValue(ok({ service: { serviceId: 's1' } }))
-    const result = await adminApi.createExtractorService({ url: 'worker.x.com', keyEnv: 'KEY' })
-    expect(mocked.post).toHaveBeenCalledWith('/admin/ai-extractor/services', {
-      url: 'worker.x.com',
-      keyEnv: 'KEY',
-    })
-    expect(result.serviceId).toBe('s1')
-  })
-
-  it('updateExtractorService chama PUT com id codificado', async () => {
-    mocked.put.mockResolvedValue(ok({ service: { serviceId: 's 1' } }))
-    await adminApi.updateExtractorService('s 1', { enabled: false })
-    expect(mocked.put).toHaveBeenCalledWith('/admin/ai-extractor/services/s%201', { enabled: false })
-  })
-
-  it('removeExtractorService chama DELETE com id codificado', async () => {
-    mocked.delete.mockResolvedValue(ok({ ok: true }))
-    await adminApi.removeExtractorService('s/1')
-    expect(mocked.delete).toHaveBeenCalledWith('/admin/ai-extractor/services/s%2F1')
-  })
-
-  it('listExtractorInstances chama GET /admin/ai-extractor/instances', async () => {
-    mocked.get.mockResolvedValue(ok({ instances: [] }))
-    await adminApi.listExtractorInstances()
-    expect(mocked.get).toHaveBeenCalledWith('/admin/ai-extractor/instances')
-  })
 })
