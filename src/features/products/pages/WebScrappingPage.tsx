@@ -25,9 +25,7 @@ import { hiddenCommissionNote, splitShopeeWithoutCommission } from '../commissio
 import type { ResultSort } from '../sortSearchResults.ts'
 import { useBulkSave } from '../useBulkSave.ts'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
-import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
-import { useAuthenticationStore } from '../../../stores/authenticationStore.ts'
 import { MARKETPLACE_LABELS } from '../../../types/marketplace.ts'
 import type { Marketplace, MarketplaceCapability, MarketplaceProductSearchResult } from '../../../types/marketplace.ts'
 import type { IProduct } from '../../../types/product.ts'
@@ -39,24 +37,15 @@ const PAGE_SIZE = 30
 export default function WebScrappingPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [tab, setTab] = useState<'search' | 'trending'>(() => (searchParams.get('tab') === 'em-alta' ? 'trending' : 'search'))
-  const user = useAuthenticationStore((state) => state.user)
-  const isAdmin = user?.level === 'admin'
   const { data: sources, isLoading: loadingSources } = useQuery({
-    queryKey: ['platforms', 'scrape-sources'],
-    queryFn: marketplaceApi.scrapeSources,
+    queryKey: ['platforms', 'search-sources'],
+    queryFn: marketplaceApi.searchSources,
   })
   const { data: capabilities, isLoading: loadingCapabilities } = useQuery({
     queryKey: ['platforms', 'capabilities'],
     queryFn: marketplaceApi.capabilities,
   })
   const { data: accounts } = useQuery({ queryKey: ['platforms', 'accounts'], queryFn: marketplaceApi.listAccounts })
-  // Rotas cadastradas (admin): habilitam a plataforma para teste mesmo "em breve".
-  const { data: routes } = useQuery({
-    queryKey: ['admin', 'scrape-routes', 'all'],
-    queryFn: () => adminApi.listScrapeRoutes(),
-    enabled: isAdmin,
-  })
-
   const capabilityByMarketplace = useMemo(() => {
     const map = new Map<Marketplace, MarketplaceCapability>()
     for (const capability of capabilities ?? []) map.set(capability.marketplace, capability)
@@ -67,10 +56,6 @@ export default function WebScrappingPage() {
     () => new Set((accounts ?? []).filter((account) => account.status === 'CONNECTED').map((account) => account.marketplace)),
     [accounts],
   )
-  const routeMarketplaces = useMemo(
-    () => new Set((routes ?? []).filter((route) => route.active).map((route) => route.marketplace)),
-    [routes],
-  )
   // Regra ÚNICA (platformAvailability.ts) de "esta plataforma coleta aqui?".
   // O limite de disparos do plano NUNCA entra nesta conta: busca de ofertas é
   // livre — o limite só avisa sobre ENVIO.
@@ -80,19 +65,15 @@ export default function WebScrappingPage() {
       map.set(
         item,
         platformState({
-          browse: capabilityByMarketplace.get(item)?.browse,
           search: capabilityByMarketplace.get(item)?.search,
-          isAdmin,
           connected: connected.has(item),
-          hasRoute: routeMarketplaces.has(item),
         }),
       )
     }
     return map
-  }, [platforms, capabilityByMarketplace, connected, routeMarketplaces, isAdmin])
+  }, [platforms, capabilityByMarketplace, connected])
 
-  // Usável se a coleta acontece por ESTA tela (raspagem/rota). ADMIN pode
-  // testar SEM afiliação e também plataformas "em breve" com ROTAS cadastradas.
+  // Usável se ESTA tela consegue buscar pela API oficial e a conta está conectada.
   const enabledPlatforms = useMemo(
     () => platforms.filter((item) => stateByMarketplace.get(item)?.usable),
     [platforms, stateByMarketplace],
@@ -142,18 +123,11 @@ export default function WebScrappingPage() {
   // "Falta configurar" → o painel oferece o atalho de configuração.
   const selectedNeedsSetup = selectedMode === 'affiliation'
   const selectedUsable = selectedState?.usable ?? false
-  const selectedSource = sources?.sources.find((source) => source.marketplace === marketplace)
   const subcategories = useMemo(() => tree.filter((node) => node.parent === category), [tree, category])
   const selectedCategoryLabel =
     tree.find((node) => node.id === category)?.label ?? categories.find((item) => item.id === category)?.label ?? ''
   const effectiveCategory = subcategory || category
-  const canCollect =
-    Boolean(marketplace) &&
-    selectedUsable &&
-    (routeMarketplaces.has(marketplace!) ||
-      query.trim().length >= 2 ||
-      effectiveCategory !== 'ofertas' ||
-      Boolean(selectedSource?.defaultUrl))
+  const canCollect = Boolean(marketplace) && selectedUsable
 
   const collect = useMutation({
     mutationFn: (params: { marketplace: Marketplace; q?: string; category?: string; page: number }) =>
@@ -165,8 +139,7 @@ export default function WebScrappingPage() {
       }),
     onSuccess: (items, variables) => {
       if (variables.marketplace !== marketplace) return
-      // Página 1 substitui; as seguintes ACUMULAM (lista completa das rotas).
-      // Dedupe por id/link: o pool pode ser reembaralhado após o TTL do cache.
+      // Página 1 substitui; as seguintes ACUMULAM. Dedupe por id/link.
       setResults((previous) => {
         if (variables.page === 1) return items
         const keyOf = (item: MarketplaceProductSearchResult): string =>
@@ -183,7 +156,7 @@ export default function WebScrappingPage() {
       })
       setHasMore(items.length >= PAGE_SIZE)
       if (variables.page === 1 && items.length === 0) {
-        toast.info('Nenhuma oferta extraída desta página agora.')
+        toast.info('Nenhuma oferta encontrada para este termo agora.')
       }
     },
     onError: (error) => toast.error(toApiError(error).message),

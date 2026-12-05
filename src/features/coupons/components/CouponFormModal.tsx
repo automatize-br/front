@@ -366,8 +366,8 @@ export default function CouponFormModal({
     queryFn: marketplaceApi.platformCatalog,
   })
   const { data: sources } = useQuery({
-    queryKey: ['platforms', 'scrape-sources'],
-    queryFn: marketplaceApi.scrapeSources,
+    queryKey: ['platforms', 'search-sources'],
+    queryFn: marketplaceApi.searchSources,
   })
   const { data: autoOffers } = useQuery({ queryKey: ['auto-offers'], queryFn: autoOfferApi.list })
 
