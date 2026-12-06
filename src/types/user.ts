@@ -89,6 +89,8 @@ export interface IPlanLimits {
   dailyUserTotal: number
   minSendGapMinutes: number
   groupsPerSend: number
+  /** Teto diário de capturas do Mercado Livre pela extensão (2 por vez). */
+  mlCapturesPerDay?: number
 }
 
 export interface IPlanLimitsResponse {

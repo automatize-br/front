@@ -1,13 +1,30 @@
 // ============================================================================
-// Vupia — service worker da extensão de captura do Mercado Livre.
-// Guarda o token da plataforma (nunca a senha do ML) e envia o produto para
-// POST /products. Renova o access token pelo refresh quando expira.
+// Vupia — service worker da extensão do Mercado Livre.
+//
+// 1) Login na conta Vupia (token no chrome.storage.local; senha não é salva).
+// 2) Captura MANUAL: botão "Enviar para Vupia" na página do produto.
+// 3) Coleta AUTOMÁTICA: alarme a cada 15 min busca 2 produtos na API, abre
+//    abas ocultas, extrai preço e envia. Para no primeiro desafio do ML.
+//
+// NUNCA usa senha/cookies do Mercado Livre: apenas a sessão já existente no
+// navegador para ler a página que o próprio usuário abriria.
 // ============================================================================
 
 const DEFAULT_API = 'https://api-scrapping.vupia.com.br/api/v1'
+const COLLECT_ALARM = 'vupia:ml-collect'
+const COLLECT_INTERVAL_MINUTES = 15
+const CHALLENGE_PAUSE_MS = 60 * 60 * 1000
 
 async function readConfig() {
-  return chrome.storage.local.get(['apiBaseUrl', 'accessToken', 'refreshToken', 'email'])
+  return chrome.storage.local.get([
+    'apiBaseUrl',
+    'accessToken',
+    'refreshToken',
+    'email',
+    'collectorEnabled',
+    'collectorPausedUntil',
+    'lastCollect',
+  ])
 }
 
 function normalizeBase(value) {
@@ -34,10 +51,7 @@ async function login(message) {
     body: JSON.stringify({ email: message.email, password: message.password }),
   })
   if (status !== 200 || !body?.data?.accessToken) {
-    return {
-      ok: false,
-      error: body?.message || `Falha no login (HTTP ${status}).`,
-    }
+    return { ok: false, error: body?.message || `Falha no login (HTTP ${status}).` }
   }
   const user = body.data.user || {}
   await chrome.storage.local.set({
@@ -45,7 +59,11 @@ async function login(message) {
     accessToken: body.data.accessToken,
     refreshToken: body.data.refreshToken,
     email: user.email || message.email,
+    collectorEnabled: true,
+    collectorPausedUntil: 0,
   })
+  void ensureCollectorAlarm()
+  void collectOnce().catch(() => undefined)
   return { ok: true, email: user.email || message.email }
 }
 
@@ -63,29 +81,33 @@ async function refresh(base, refreshToken) {
   return body.data.accessToken
 }
 
-async function capture(payload) {
+/** GET/POST autenticado com refresh único no 401. */
+async function apiRequest(path, options = {}) {
   const state = await readConfig()
   const base = normalizeBase(state.apiBaseUrl)
-  if (!state.accessToken) {
-    return { ok: false, code: 'AUTH', error: 'Faça login na extensão.' }
-  }
-
+  if (!state.accessToken) return { status: 401, body: null, auth: false }
   const send = (token) =>
-    requestJson(`${base}/products`, {
-      method: 'POST',
+    requestJson(`${base}${path}`, {
+      ...options,
       headers: {
-        'content-type': 'application/json',
+        ...(options.headers || {}),
         authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify(payload),
     })
-
   let result = await send(state.accessToken)
   if (result.status === 401 && state.refreshToken) {
     const token = await refresh(base, state.refreshToken)
     if (token) result = await send(token)
   }
+  return { ...result, auth: result.status !== 401 }
+}
 
+async function capture(payload) {
+  const result = await apiRequest('/products', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
   if (result.status === 200 || result.status === 201) {
     const product = result.body?.data
     return { ok: true, productId: product?.productId ?? null }
@@ -98,6 +120,210 @@ async function capture(payload) {
     error: result.body?.message || `Falha ao enviar (HTTP ${result.status}).`,
   }
 }
+
+// ── Coleta automática ───────────────────────────────────────────────────────
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function ensureCollectorAlarm() {
+  const existing = await chrome.alarms.get(COLLECT_ALARM)
+  if (!existing) {
+    chrome.alarms.create(COLLECT_ALARM, { periodInMinutes: COLLECT_INTERVAL_MINUTES })
+  }
+}
+
+async function waitForComplete(tabId, timeoutMs) {
+  const start = Date.now()
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const tab = await chrome.tabs.get(tabId)
+      if (tab.status === 'complete') return true
+    } catch {
+      return false
+    }
+    await sleep(400)
+  }
+  return false
+}
+
+async function extractFrom(tabId) {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    try {
+      const response = await chrome.tabs.sendMessage(tabId, { type: 'vupia:extract' })
+      if (response) return response
+    } catch {
+      // content script ainda não pronto
+    }
+    await sleep(1200)
+  }
+  return null
+}
+
+async function pauseCollector(reason, ms = CHALLENGE_PAUSE_MS) {
+  await chrome.storage.local.set({
+    collectorPausedUntil: Date.now() + ms,
+    lastCollect: { at: Date.now(), reason, captured: 0, failed: 0, paused: true },
+  })
+}
+
+async function collectOnce() {
+  const state = await readConfig()
+  if (!state.accessToken) return { ok: false, code: 'AUTH', error: 'Faça login na extensão.' }
+  if (state.collectorEnabled === false) {
+    return { ok: false, code: 'PAUSED', error: 'Coleta automática pausada.' }
+  }
+  if (Number(state.collectorPausedUntil) > Date.now()) {
+    return { ok: false, code: 'PAUSED', error: 'Coleta pausada após desafio do Mercado Livre.' }
+  }
+
+  const queue = await apiRequest('/platforms/mercadolivre/capture/queue?limit=2')
+  if (queue.status === 401) {
+    await chrome.storage.local.set({ accessToken: '', refreshToken: '' })
+    return { ok: false, code: 'AUTH', error: 'Sessão expirada. Faça login de novo.' }
+  }
+  if (!queue.body?.success) {
+    const error = queue.body?.message || `Fila indisponível (HTTP ${queue.status}).`
+    await chrome.storage.local.set({
+      lastCollect: { at: Date.now(), reason: 'QUEUE_ERROR', error, captured: 0, failed: 0 },
+    })
+    return { ok: false, error }
+  }
+
+  const data = queue.body.data || {}
+  const items = Array.isArray(data.items) ? data.items.slice(0, 2) : []
+  if (items.length === 0) {
+    await chrome.storage.local.set({
+      lastCollect: {
+        at: Date.now(),
+        reason: data.reason || 'NO_ITEMS',
+        captured: 0,
+        failed: 0,
+        nextInSeconds: data.nextInSeconds ?? null,
+        dailyLimit: data.dailyLimit ?? null,
+        dailyRemaining: data.dailyRemaining ?? null,
+      },
+    })
+    return { ok: true, captured: 0, reason: data.reason || 'NO_ITEMS' }
+  }
+
+  let captured = 0
+  let failed = 0
+  const results = []
+  for (const item of items) {
+    let tabId = null
+    const started = Date.now()
+    try {
+      const tab = await chrome.tabs.create({ url: item.url, active: false })
+      tabId = tab.id
+      const complete = await waitForComplete(tabId, 25_000)
+      if (!complete) throw new Error('timeout ao carregar')
+      await sleep(2_500)
+      const response = await extractFrom(tabId)
+      if (!response) throw new Error('content script não respondeu')
+      if (response.challenge) {
+        await pauseCollector('CHALLENGE')
+        results.push({ productId: item.productId, ok: false, challenge: true, ms: Date.now() - started })
+        break
+      }
+      if (!response.ok || !response.payload?.currentPrice) {
+        failed += 1
+        results.push({ productId: item.productId, ok: false, reason: 'NO_PRICE', ms: Date.now() - started })
+        continue
+      }
+      const payload = response.payload
+      const saved = await apiRequest('/platforms/mercadolivre/capture', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          productId: item.productId,
+          selectionId: item.selectionId,
+          title: payload.title,
+          price: payload.currentPrice,
+          originalPrice: payload.originalPrice ?? null,
+          image: payload.images?.[0] ?? null,
+          permalink: payload.originalUrl,
+        }),
+      })
+      if (saved.status === 429) {
+        await pauseCollector('DAILY_LIMIT', 30 * 60 * 1000)
+        results.push({ productId: item.productId, ok: false, reason: 'DAILY_LIMIT', ms: Date.now() - started })
+        break
+      }
+      if (saved.status === 200 || saved.status === 201) {
+        captured += 1
+        results.push({ productId: item.productId, ok: true, ms: Date.now() - started })
+      } else {
+        failed += 1
+        results.push({
+          productId: item.productId,
+          ok: false,
+          reason: saved.body?.message || `HTTP ${saved.status}`,
+          ms: Date.now() - started,
+        })
+      }
+    } catch (error) {
+      failed += 1
+      results.push({
+        productId: item.productId,
+        ok: false,
+        reason: error instanceof Error ? error.message : String(error),
+        ms: Date.now() - started,
+      })
+    } finally {
+      if (tabId !== null) await chrome.tabs.remove(tabId).catch(() => undefined)
+    }
+    await sleep(5_000)
+  }
+
+  await chrome.storage.local.set({
+    lastCollect: {
+      at: Date.now(),
+      captured,
+      failed,
+      results,
+      dailyLimit: data.dailyLimit ?? null,
+      dailyRemaining: data.dailyRemaining ?? null,
+    },
+  })
+  return { ok: true, captured, failed, results }
+}
+
+async function collectorStatus() {
+  const state = await readConfig()
+  const status = await apiRequest('/platforms/mercadolivre/capture/status').catch(() => null)
+  return {
+    ok: true,
+    connected: Boolean(state.accessToken),
+    email: state.email || null,
+    enabled: state.collectorEnabled !== false,
+    pausedUntil: Number(state.collectorPausedUntil) || 0,
+    lastCollect: state.lastCollect || null,
+    server: status?.body?.success ? status.body.data : null,
+  }
+}
+
+async function toggleCollector(enabled) {
+  await chrome.storage.local.set({
+    collectorEnabled: Boolean(enabled),
+    ...(enabled ? { collectorPausedUntil: 0 } : {}),
+  })
+  if (enabled) void ensureCollectorAlarm()
+  return { ok: true, enabled: Boolean(enabled) }
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+  void ensureCollectorAlarm()
+})
+chrome.runtime.onStartup.addListener(() => {
+  void ensureCollectorAlarm()
+})
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === COLLECT_ALARM) {
+    void collectOnce().catch(() => undefined)
+  }
+})
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === 'vupia:capture') {
@@ -117,6 +343,24 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       .clear()
       .then(() => sendResponse({ ok: true }))
       .catch(() => sendResponse({ ok: false }))
+    return true
+  }
+  if (message?.type === 'vupia:collect-now') {
+    collectOnce()
+      .then(sendResponse)
+      .catch((error) => sendResponse({ ok: false, error: String(error?.message || error) }))
+    return true
+  }
+  if (message?.type === 'vupia:collector-status') {
+    collectorStatus()
+      .then(sendResponse)
+      .catch((error) => sendResponse({ ok: false, error: String(error?.message || error) }))
+    return true
+  }
+  if (message?.type === 'vupia:collector-toggle') {
+    toggleCollector(message.enabled)
+      .then(sendResponse)
+      .catch((error) => sendResponse({ ok: false, error: String(error?.message || error) }))
     return true
   }
   return false

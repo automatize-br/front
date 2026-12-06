@@ -443,6 +443,8 @@ function PlatformCard({
   planBlocked = false,
 }: PlatformCardProps) {
   const queryClient = useQueryClient()
+  const { data: planLimits } = useQuery({ queryKey: ['plan-limits'], queryFn: planApi.getLimits })
+  const mlCaptureLimit = Number(planLimits?.limits?.mlCapturesPerDay ?? 0)
   const baseId = useId()
   const [open, setOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
@@ -1109,13 +1111,17 @@ function PlatformCard({
                 Captura assistida (extensão do navegador)
               </summary>
               <p className="mt-2 text-xs leading-relaxed text-muted">
-                A API do Mercado Livre não libera o preço de anúncios de terceiros. Com a extensão você abre o
-                produto no ML (já logado) e envia para a Vupia com um clique — o navegador só precisa estar
-                aberto no momento da captura.
+                A API do Mercado Livre não libera o preço de anúncios de terceiros. Com a extensão conectada, a
+                coleta roda sozinha enquanto o navegador estiver aberto: ela lê os produtos do ML já logado e
+                envia para a Vupia, que usa os preços nas suas ofertas automáticas. Você não precisa abrir
+                produto por produto.
               </p>
               <p className="mt-2 text-[11px] leading-relaxed text-warning">
                 O Mercado Livre restringe consultas automatizadas pela própria plataforma. Para manter o serviço
-                estável e evitar bloqueios, a captura do ML é limitada a <strong>2 produtos por vez</strong>.
+                estável e evitar bloqueios, a captura do ML é limitada a <strong>2 produtos por vez</strong>
+                {mlCaptureLimit > 0 ? (
+                  <> (seu plano permite até <strong>{mlCaptureLimit} capturas por dia</strong>)</>
+                ) : null}.
                 Shopee, Amazon e AliExpress continuam automáticos.
               </p>
               {extensionStoreUrl ? (
@@ -1136,6 +1142,14 @@ function PlatformCard({
                   Baixar extensão (.zip) ↓
                 </a>
               )}
+              <a
+                href="/instalar-extensao.html"
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 ml-3 inline-block text-xs font-medium text-primary hover:underline"
+              >
+                Como instalar (passo a passo)
+              </a>
               <a
                 href="/privacidade-extensao.html"
                 target="_blank"

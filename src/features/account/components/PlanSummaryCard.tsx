@@ -43,6 +43,7 @@ const LIMIT_LABELS: Record<keyof IPlanLimits, string> = {
   dailyUserTotal: 'Envios/dia (total)',
   minSendGapMinutes: 'Intervalo mínimo (min)',
   groupsPerSend: 'Grupos por envio',
+  mlCapturesPerDay: 'Capturas do Mercado Livre/dia',
 }
 
 export default function PlanSummaryCard() {

@@ -18,6 +18,8 @@ export interface IPlanLimits {
   minSendGapMinutes?: number
   /** Máximo de grupos por envio (0 = todos os ativos). */
   groupsPerSend?: number
+  /** Teto diário de capturas do Mercado Livre pela extensão (2 por vez). */
+  mlCapturesPerDay?: number
   /** Plataformas incluídas no plano (vazio/ausente = todas as ativas). */
   marketplaces?: string[]
   /** Recursos inclusos (ausente = incluído; false bloqueia). */

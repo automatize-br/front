@@ -62,6 +62,13 @@ const REASON_BY_CODE: Record<string, ExecutionDescription> = {
     title: 'Sem espaço na janela',
     detail: 'Não há mais horário livre dentro da janela configurada. Amplie a janela ou reduza o intervalo.',
   },
+  SEARCH_ML_CAPTURE_PENDING: {
+    tone: 'warning',
+    title: 'Mercado Livre aguardando captura',
+    detail:
+      'O Mercado Livre não entrega preço pela API. Mantenha o navegador aberto com a extensão conectada: ' +
+      'ela captura 2 produtos por vez. As outras plataformas continuam normalmente no rodízio.',
+  },
   NO_ELIGIBLE_PRODUCTS: {
     tone: 'warning',
     title: 'Nenhuma oferta encontrada',
