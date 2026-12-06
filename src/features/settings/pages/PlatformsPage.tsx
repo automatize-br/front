@@ -658,6 +658,9 @@ function PlatformCard({
   }
 
   const soon = !account && (loadingCapabilities || !capability)
+  // Quando a extensão estiver publicada, o botão do modal aponta para a loja;
+  // sem a variável, mantém o ZIP de teste.
+  const extensionStoreUrl = (import.meta.env.VITE_EXTENSION_STORE_URL ?? '').trim()
   // "Conectada" escondia credencial incompleta: na Shopee (busca só por API) o
   // App ID sem a Senha da API deixava o card verde e a automação sem ofertas.
   // OAuth do Mercado Livre pendente: o card NÃO pode dizer só "Conectada" —
@@ -1110,13 +1113,29 @@ function PlatformCard({
                 produto no ML (já logado) e envia para a Vupia com um clique — o navegador só precisa estar
                 aberto no momento da captura.
               </p>
-              <a
-                href="/downloads/vupia-extensao-mercadolivre.zip"
-                download
-                className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
-              >
-                Baixar extensão (.zip) ↓
-              </a>
+              <p className="mt-2 text-[11px] leading-relaxed text-warning">
+                O Mercado Livre restringe consultas automatizadas pela própria plataforma. Para manter o serviço
+                estável e evitar bloqueios, a captura do ML é limitada a <strong>2 produtos por vez</strong>.
+                Shopee, Amazon e AliExpress continuam automáticos.
+              </p>
+              {extensionStoreUrl ? (
+                <a
+                  href={extensionStoreUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
+                >
+                  Instalar extensão ↗
+                </a>
+              ) : (
+                <a
+                  href="/downloads/vupia-extensao-mercadolivre.zip"
+                  download
+                  className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
+                >
+                  Baixar extensão (.zip) ↓
+                </a>
+              )}
               <a
                 href="/privacidade-extensao.html"
                 target="_blank"
