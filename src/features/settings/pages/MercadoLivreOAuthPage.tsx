@@ -29,6 +29,11 @@ function readOAuthReturn(params: URLSearchParams): OAuthReturn {
   const code = params.get('code') ?? ''
   const state = params.get('state') ?? ''
   const oauthError = params.get('error') ?? ''
+  console.info('[ML:oauth] retorno do Mercado Livre recebido', {
+    temCode: code.length > 0,
+    temState: state.length > 0,
+    erroDoProvedor: oauthError || null,
+  })
   if (oauthError) {
     return { code, state, error: `O Mercado Livre recusou a autorização (${oauthError}). Tente novamente.` }
   }
@@ -58,22 +63,33 @@ export default function MercadoLivreOAuthPage() {
   const navigateTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    if (started.current || oauthReturn.error) return
+    if (started.current || oauthReturn.error) {
+      if (oauthReturn.error) console.warn('[ML:oauth] retorno inválido:', oauthReturn.error)
+      return
+    }
     started.current = true
     // Tira o `code` da URL/histórico assim que ele é lido (React Router).
     navigate('/oauth/mercadolivre', { replace: true })
 
+    console.info('[ML:oauth] enviando code para a API (POST /platforms/mercadolivre/oauth)')
     marketplaceApi
       .connectMercadoLivreOAuth(oauthReturn.code, oauthReturn.state)
       .then(() => {
+        console.info('[ML:oauth] API confirmou a autorização — token gravado')
         sessionStorage.removeItem('ml_oauth_state')
         setPhase('success')
         toast.success('Mercado Livre autorizado! A busca de ofertas está liberada.')
         navigateTimer.current = setTimeout(() => navigate('/settings/platforms', { replace: true }), 1200)
       })
       .catch((err) => {
+        const info = toApiError(err)
+        console.error('[ML:oauth] falha ao trocar o code por token', {
+          status: info.status,
+          code: info.code,
+          message: info.message,
+        })
         setPhase('error')
-        setError(toApiError(err).message)
+        setError(info.message)
       })
 
     return () => {
