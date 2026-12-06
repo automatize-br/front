@@ -1,0 +1,197 @@
+// ============================================================================
+// Vupia — captura assistida do Mercado Livre.
+//
+// Roda na página do produto (já logada no ML do usuário) e envia título, preço,
+// imagem e URL para a API. Nenhuma senha do ML é lida/armazenada: só o token da
+// plataforma Vupia (configurado no popup da extensão).
+// ============================================================================
+
+(() => {
+  if (window.__vupiaCaptureLoaded) return
+  window.__vupiaCaptureLoaded = true
+
+  const BUTTON_ID = 'vupia-capture-btn'
+  const STATUS_ID = 'vupia-capture-status'
+  let lastUrl = location.href
+  let busy = false
+
+  function meta(property) {
+    const element =
+      document.querySelector(`meta[property="${property}"]`) ||
+      document.querySelector(`meta[name="${property}"]`)
+    return element?.content?.trim() || null
+  }
+
+  function text(selector) {
+    return document.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() || null
+  }
+
+  /** "1.299" + "90" → 129990 (centavos). */
+  function parseCents(fraction, cents) {
+    const whole = String(fraction ?? '').replace(/[^\d]/g, '')
+    if (!whole) return null
+    const decimals = String(cents ?? '').replace(/[^\d]/g, '').padEnd(2, '0').slice(0, 2)
+    const value = Number(whole) * 100 + Number(decimals)
+    return Number.isFinite(value) && value > 0 ? value : null
+  }
+
+  function amountFrom(element) {
+    if (!element) return null
+    return parseCents(
+      element.querySelector('.andes-money-amount__fraction')?.textContent,
+      element.querySelector('.andes-money-amount__cents')?.textContent,
+    )
+  }
+
+  function jsonLd() {
+    for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
+      try {
+        const parsed = JSON.parse(script.textContent || '')
+        const nodes = Array.isArray(parsed) ? parsed : [parsed]
+        for (const node of nodes) {
+          const offers = node?.offers
+          const offer = Array.isArray(offers) ? offers[0] : offers
+          const price = Number(offer?.price ?? offer?.lowPrice)
+          if (Number.isFinite(price) && price > 0) {
+            return {
+              priceCents: Math.round(price * 100),
+              title: typeof node?.name === 'string' ? node.name : null,
+              image: Array.isArray(node?.image) ? node.image[0] : node?.image || null,
+            }
+          }
+        }
+      } catch {
+        // JSON-LD inválido → tenta o próximo
+      }
+    }
+    return null
+  }
+
+  function isProductPage() {
+    return (
+      /\/p\/MLB/i.test(location.pathname) ||
+      /MLB-?\d+/i.test(location.pathname) ||
+      /produto\.mercadolivre\.com\.br/i.test(location.hostname)
+    )
+  }
+
+  function extract() {
+    const ld = jsonLd()
+    const canonical =
+      document.querySelector('link[rel="canonical"]')?.href || meta('og:url') || location.href
+    const cleanUrl = String(canonical).split('?')[0].split('#')[0]
+
+    const rawTitle =
+      text('h1.ui-pdp-title') ||
+      ld?.title ||
+      meta('og:title') ||
+      document.title
+    const title = String(rawTitle || '')
+      .replace(/\s*\|\s*Mercado\s*Livre.*$/i, '')
+      .replace(/\s*-\s*R\$\s*[\d.,]+\s*$/i, '')
+      .trim()
+
+    const mainAmount =
+      document.querySelector('.ui-pdp-price__second-line .andes-money-amount') ||
+      document.querySelector('[data-testid="price-part"] .andes-money-amount') ||
+      document.querySelector('.ui-pdp-price .andes-money-amount') ||
+      document.querySelector('.andes-money-amount')
+    const originalAmount = document.querySelector(
+      '.ui-pdp-price__original-value .andes-money-amount',
+    )
+
+    const image =
+      meta('og:image') ||
+      ld?.image ||
+      document.querySelector('img.ui-pdp-image')?.src ||
+      null
+    const productId =
+      (cleanUrl.match(/(MLB-?\d+|MLBU\d+)/i) || location.href.match(/(MLB-?\d+|MLBU\d+)/i) || [])[1] ||
+      null
+
+    return {
+      marketplace: 'mercadolivre',
+      title: title || null,
+      originalUrl: cleanUrl,
+      currentPrice: amountFrom(mainAmount) ?? ld?.priceCents ?? null,
+      originalPrice: amountFrom(originalAmount),
+      images: image ? [image] : [],
+      externalProductId: productId,
+    }
+  }
+
+  function setStatus(message, kind) {
+    const element = document.getElementById(STATUS_ID)
+    if (!element) return
+    element.textContent = message
+    element.dataset.kind = kind || ''
+  }
+
+  function ensureButton() {
+    const existing = document.getElementById(BUTTON_ID)
+    if (!isProductPage()) {
+      existing?.remove()
+      return
+    }
+    if (existing) return
+
+    const wrapper = document.createElement('div')
+    wrapper.id = BUTTON_ID
+    wrapper.innerHTML =
+      '<button type="button" id="vupia-capture-action">Enviar para Vupia</button>' +
+      `<div id="${STATUS_ID}" role="status"></div>`
+    document.body.appendChild(wrapper)
+
+    const action = wrapper.querySelector('#vupia-capture-action')
+    action?.addEventListener('click', () => {
+      void capture(action)
+    })
+  }
+
+  async function capture(action) {
+    if (busy) return
+    const payload = extract()
+    if (!payload.currentPrice) {
+      setStatus('Preço não encontrado nesta página.', 'error')
+      return
+    }
+    if (!payload.originalUrl) {
+      setStatus('Link do produto não encontrado.', 'error')
+      return
+    }
+
+    busy = true
+    action.disabled = true
+    action.textContent = 'Enviando…'
+    setStatus('', '')
+
+    chrome.runtime.sendMessage({ type: 'vupia:capture', payload }, (response) => {
+      busy = false
+      action.disabled = false
+      action.textContent = 'Enviar para Vupia'
+
+      if (chrome.runtime.lastError) {
+        setStatus('Extensão sem comunicação. Recarregue a página.', 'error')
+        return
+      }
+      if (response?.ok) {
+        setStatus('Enviado ✓ Veja em Produtos.', 'ok')
+        setTimeout(() => setStatus('', ''), 4000)
+        return
+      }
+      if (response?.code === 'AUTH') {
+        setStatus('Faça login na extensão (ícone no navegador).', 'error')
+        return
+      }
+      setStatus(response?.error || 'Falha ao enviar.', 'error')
+    })
+  }
+
+  ensureButton()
+  setInterval(() => {
+    if (location.href !== lastUrl) {
+      lastUrl = location.href
+    }
+    ensureButton()
+  }, 1500)
+})()

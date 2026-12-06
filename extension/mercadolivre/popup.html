@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Vupia — Captura Mercado Livre</title>
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        margin: 0;
+        width: 320px;
+        padding: 16px;
+        background: #121216;
+        color: #f4f4f5;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-size: 13px;
+      }
+      header { display: flex; align-items: baseline; gap: 6px; margin-bottom: 10px; }
+      header strong { color: #e91e63; font-size: 16px; }
+      header span { color: #a1a1aa; font-size: 11px; }
+      label { display: block; margin-top: 8px; color: #d4d4d8; font-size: 11px; }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 4px;
+        padding: 8px 10px;
+        border: 1px solid #2d2d34;
+        border-radius: 8px;
+        background: #1c1c22;
+        color: #f4f4f5;
+        font-size: 13px;
+      }
+      button {
+        width: 100%;
+        margin-top: 12px;
+        padding: 10px;
+        border: 0;
+        border-radius: 8px;
+        background: #e91e63;
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:disabled { opacity: 0.6; cursor: default; }
+      button.secondary { background: #2d2d34; }
+      #status { min-height: 16px; margin: 6px 0 0; font-size: 12px; color: #fbbf24; }
+      #status.ok { color: #34d399; }
+      #status.error { color: #f87171; }
+      hr { margin: 14px 0; border: 0; border-top: 1px solid #2d2d34; }
+      .hint { color: #a1a1aa; font-size: 12px; line-height: 1.4; }
+      a { color: #e91e63; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <header><strong>Vupia</strong><span>Captura Mercado Livre</span></header>
+    <p id="status"></p>
+
+    <form id="login-view">
+      <label>API
+        <input id="apiBaseUrl" type="url" autocomplete="off" />
+      </label>
+      <label>E-mail
+        <input id="email" type="email" autocomplete="username" />
+      </label>
+      <label>Senha
+        <input id="password" type="password" autocomplete="current-password" />
+      </label>
+      <button id="login" type="submit">Entrar</button>
+    </form>
+
+    <div id="connected-view" hidden>
+      <p>Conectado como <strong id="connected-email"></strong></p>
+      <button id="logout" class="secondary" type="button">Sair</button>
+    </div>
+
+    <hr />
+    <p class="hint">
+      Abra um produto no Mercado Livre (já logado) e clique em <strong>Enviar para Vupia</strong>.
+      O produto aparece em Produtos na plataforma.
+    </p>
+    <a href="https://app.vupia.com.br/settings/platforms" target="_blank" rel="noreferrer">
+      Abrir Plataformas na Vupia ↗
+    </a>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
