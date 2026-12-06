@@ -31,3 +31,11 @@ Observações
   navegador fechado.
 - Se o botão não aparecer, recarregue a página do produto.
 - Se aparecer "Faça login na extensão", clique no ícone da Vupia e entre.
+
+Teste de coleta (POC)
+---------------------
+1. Clique no ícone da Vupia -> "Abrir teste de coleta (POC)".
+2. Cole até 5 URLs de produtos DISPONÍVEIS (com preço).
+3. Mantenha a aba aberta e clique em "Iniciar teste".
+4. O teste abre cada produto em aba oculta, lê preço e mostra sucesso/tempo/desafio.
+Nada é enviado para a API nesta etapa.

@@ -68,10 +68,17 @@
   }
 
   function isProductPage() {
-    return (
+    if (
       /\/p\/MLB/i.test(location.pathname) ||
       /MLB-?\d+/i.test(location.pathname) ||
       /produto\.mercadolivre\.com\.br/i.test(location.hostname)
+    ) {
+      return true
+    }
+    // Painel de afiliados/slug sem o id na URL: identifica pelo próprio PDP.
+    return Boolean(
+      document.querySelector('h1.ui-pdp-title') &&
+        document.querySelector('.ui-pdp-price, [data-testid="price-part"]'),
     )
   }
 
@@ -91,11 +98,12 @@
       .replace(/\s*-\s*R\$\s*[\d.,]+\s*$/i, '')
       .trim()
 
+    // Somente o preço do PRÓPRIO produto (nunca o primeiro da página: em
+    // produto indisponível o 1º `.andes-money-amount` pode ser de um relacionado).
     const mainAmount =
       document.querySelector('.ui-pdp-price__second-line .andes-money-amount') ||
       document.querySelector('[data-testid="price-part"] .andes-money-amount') ||
-      document.querySelector('.ui-pdp-price .andes-money-amount') ||
-      document.querySelector('.andes-money-amount')
+      document.querySelector('.ui-pdp-price .andes-money-amount')
     const originalAmount = document.querySelector(
       '.ui-pdp-price__original-value .andes-money-amount',
     )
@@ -186,6 +194,27 @@
       setStatus(response?.error || 'Falha ao enviar.', 'error')
     })
   }
+
+  function isChallengePage() {
+    if (/account-verification/i.test(location.href)) return true
+    const text = document.body?.innerText || ''
+    return /Para continuar, acesse sua conta|verifique que você não é um robô|Digite os caracteres/i.test(
+      text,
+    )
+  }
+
+  // Usado pela página de teste (options.html) para extrair sem clique.
+  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (message?.type !== 'vupia:extract') return false
+    const payload = extract()
+    sendResponse({
+      ok: Boolean(payload.currentPrice),
+      payload,
+      challenge: isChallengePage(),
+      url: location.href,
+    })
+    return true
+  })
 
   ensureButton()
   setInterval(() => {

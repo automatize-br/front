@@ -77,4 +77,8 @@ logoutButton.addEventListener('click', async () => {
   setStatus('Você saiu da extensão.')
 })
 
+document.getElementById('open-poc').addEventListener('click', () => {
+  chrome.runtime.openOptionsPage()
+})
+
 void load()
