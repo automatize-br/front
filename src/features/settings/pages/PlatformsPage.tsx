@@ -105,6 +105,9 @@ interface PlatformConfig {
   linkExtractHint?: string
   // Tem API oficial de busca → mostra "Testar API" (wizard Conectar via API).
   apiVerify?: boolean
+  // Exige OAuth de USUÁRIO (Mercado Livre): Tag/Código assina o link, mas a
+  // BUSCA só funciona depois de autorizar o app (token de usuário).
+  oauth?: boolean
   fields: FieldConfig[]
 }
 
@@ -239,8 +242,10 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
   {
     marketplace: 'mercadolivre',
     name: 'Mercado Livre',
-    description: 'Configure sua Tag e Código do Mercado Livre para gerar links e usar a integração.',
+    description:
+      'Conecte sua Tag/Código e autorize a API oficial do Mercado Livre para receber ofertas.',
     linkExtract: true,
+    oauth: true,
     icon: BadgePercent,
     iconClass: 'bg-warning/15 text-warning',
     fields: [
@@ -514,6 +519,25 @@ function PlatformCard({
     onError: (error) => toast.error(toApiError(error).message),
   })
 
+  const oauth = useMutation({
+    mutationFn: () => marketplaceApi.mercadoLivreOAuthUrl(),
+    onSuccess: ({ url, state }) => {
+      sessionStorage.setItem('ml_oauth_state', state)
+      // Mesma aba: o ML redireciona de volta para /oauth/mercadolivre (front).
+      window.location.assign(url)
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
+  const disconnectOAuth = useMutation({
+    mutationFn: () => marketplaceApi.disconnectMercadoLivreOAuth(),
+    onSuccess: () => {
+      invalidate()
+      toast.success('Autorização da API do Mercado Livre removida.')
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
   const save = useMutation({
     mutationFn: () => {
       const payload: Record<string, unknown> = {}
@@ -530,8 +554,19 @@ function PlatformCard({
       }
       return marketplaceApi.saveCredentials(config.marketplace, payload)
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      // Ressincroniza com a resposta do servidor: segredos voltam MASCARADOS e,
+      // sem isso, o formulário ficava "sujo" (banner de alterações não salvas).
+      setValues(initialValues(config, saved))
+      setLists(initialLists(config, saved))
       invalidate()
+      // MERCADO LIVRE: salvar o passo 1 (Tag/Código) NÃO pode disparar a
+      // verificação de API (o ML não tem `searchProducts`; ela sempre falharia
+      // com "sem busca por API"). Mantemos o modal aberto para o passo 2.
+      if (config.oauth) {
+        toast.success('Passo 1 salvo! Agora autorize a API oficial do Mercado Livre (passo 2).')
+        return
+      }
       // Shopee (busca SÓ pela API): salvar não basta — "Conectada" com credencial
       // incompleta/recusada deixava a automação sem ofertas. Aqui a verificação é
       // AUTOMÁTICA depois de salvar; se falhar, o modal fica aberto com o motivo.
@@ -582,6 +617,12 @@ function PlatformCard({
     mutationFn: () => marketplaceApi.testAccount(config.marketplace),
     onSuccess: (result) => {
       invalidate()
+      // ML: a credencial (Tag/Código) pode estar ok e a API oficial pendente.
+      // Não dizer "validada" quando a busca ainda vai responder 403.
+      if (config.oauth && result.apiAuthorized === false) {
+        toast.warning('Conexão salva, mas a API oficial do Mercado Livre ainda não foi autorizada (passo 2).')
+        return
+      }
       const label = STATUS_BADGES[result.status].label
       if (result.status === 'CONNECTED') toast.success(`Conexão validada — ${label}.`)
       else toast.error(`Verificação da conexão — status: ${label}.`)
@@ -614,18 +655,25 @@ function PlatformCard({
   const soon = !account && (loadingCapabilities || !capability)
   // "Conectada" escondia credencial incompleta: na Shopee (busca só por API) o
   // App ID sem a Senha da API deixava o card verde e a automação sem ofertas.
-  const credentialIncomplete = Boolean(account && account.searchReady === false && capability?.search === 'api')
+  // OAuth do Mercado Livre pendente: o card NÃO pode dizer só "Conectada" —
+  // a busca de ofertas fica bloqueada (403) até o cliente autorizar.
+  const oauthPending = Boolean(config.oauth && account && account.apiAuthorized === false)
+  const credentialIncomplete = Boolean(
+    account && !oauthPending && account.searchReady === false && capability?.search === 'api',
+  )
   const status = !account
     ? { label: soon ? 'Em breve' : 'Não conectada', variant: 'neutral' as const }
-    : credentialIncomplete
-      ? { label: 'Credencial incompleta', variant: 'warning' as const }
-      : account.status === 'CONNECTED'
-        ? { label: 'Conectada', variant: 'success' as const }
-      : account.status === 'ERROR'
-        ? { label: 'Erro na conexão', variant: 'warning' as const }
-        : account.status === 'EXPIRED'
-          ? { label: 'Expirada', variant: 'warning' as const }
-          : { label: 'Desconectada', variant: 'neutral' as const }
+    : oauthPending
+      ? { label: 'Autorização pendente', variant: 'warning' as const }
+      : credentialIncomplete
+        ? { label: 'Credencial incompleta', variant: 'warning' as const }
+        : account.status === 'CONNECTED'
+          ? { label: 'Conectada', variant: 'success' as const }
+        : account.status === 'ERROR'
+          ? { label: 'Erro na conexão', variant: 'warning' as const }
+          : account.status === 'EXPIRED'
+            ? { label: 'Expirada', variant: 'warning' as const }
+            : { label: 'Desconectada', variant: 'neutral' as const }
   const hasMenuItems = Boolean(capability || account || adminControls)
   const hasVisibleFields = config.fields.some((field) => !field.hidden)
   const action = planBlocked ? (
@@ -650,6 +698,16 @@ function PlatformCard({
     <Button variant="primary" className="h-9 px-3.5 text-[13px]" onClick={openModal}>
       <Plus className="size-4" aria-hidden />
       Conectar
+    </Button>
+  ) : oauthPending ? (
+    <Button
+      variant="outline"
+      className="h-9 px-3.5 text-[13px] border-warning/60 text-warning hover:bg-warning/10"
+      onClick={openModal}
+      title="Autorize a API oficial do Mercado Livre para buscar ofertas."
+    >
+      <AlertTriangle className="size-4" aria-hidden />
+      Autorizar API
     </Button>
   ) : account.status === 'CONNECTED' ? (
     <Button variant="outline" className="h-9 px-3.5 text-[13px]" onClick={openModal}>
@@ -686,6 +744,11 @@ function PlatformCard({
             ) : null}
           </div>
           <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted">{config.description}</p>
+          {oauthPending ? (
+            <p className="mt-1 text-[12px] font-medium text-warning">
+              Busca de ofertas bloqueada — autorize a API oficial.
+            </p>
+          ) : null}
           {planBlocked ? (
             <p className="mt-1 text-[12px] font-medium text-warning">
               Não incluída no seu plano — conecte disponível nos planos superiores.
@@ -981,6 +1044,57 @@ function PlatformCard({
               </div>
             )
           })}
+
+          {config.oauth && (
+            <div className="rounded-xl border border-warning/40 bg-warning/10 p-3.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-semibold text-ink">Mercado Livre: 2 passos obrigatórios</p>
+                <Badge variant={account?.apiAuthorized ? 'success' : 'warning'}>
+                  {!account ? 'Passo 1 pendente' : account.apiAuthorized ? 'API autorizada' : 'Autorização pendente'}
+                </Badge>
+              </div>
+              <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-ink">
+                <li>
+                  <strong>Conectar sua conta de afiliado</strong> (Tag + Código) — é o que assina os seus links.
+                </li>
+                <li>
+                  <strong>Autorizar a API oficial do Mercado Livre</strong> — o ML exige que cada conta autorize o
+                  aplicativo. Sem essa autorização a busca responde <strong>403</strong> e{' '}
+                  <strong>nenhuma oferta do Mercado Livre é encontrada</strong>.
+                </li>
+              </ol>
+              <p className="mt-2 text-[11px] leading-relaxed text-muted">
+                Use a conta <strong>administradora</strong> do Mercado Livre. Você será levado ao site do ML, autoriza o
+                acesso e volta para cá automaticamente. A autorização é por cliente e pode ser refeita quando quiser.
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Button
+                  variant={account?.apiAuthorized ? 'outline' : 'primary'}
+                  loading={oauth.isPending}
+                  disabled={!account || oauth.isPending}
+                  title={!account ? 'Salve a Tag/Código primeiro (passo 1).' : undefined}
+                  onClick={() => oauth.mutate()}
+                >
+                  {account?.apiAuthorized ? 'Reautorizar API oficial' : 'Autorizar API oficial'}
+                </Button>
+                {account?.apiAuthorized ? (
+                  <Button
+                    variant="ghost"
+                    loading={disconnectOAuth.isPending}
+                    onClick={() => disconnectOAuth.mutate()}
+                  >
+                    Remover autorização
+                  </Button>
+                ) : null}
+              </div>
+              {!account ? (
+                <p className="mt-2 text-[11px] font-medium text-warning">
+                  Passo 1 pendente: salve a Tag e o Código para liberar a autorização.
+                </p>
+              ) : null}
+            </div>
+          )}
+
         </div>
 
         <div className="sticky -bottom-6 -mx-6 -mb-6 mt-6 border-t border-line bg-surface px-6 py-4">

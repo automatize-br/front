@@ -17,6 +17,7 @@ const DashboardPage = lazy(() => import('../features/dashboard/pages/DashboardPa
 const AccountPage = lazy(() => import('../features/account/pages/AccountPage.tsx'))
 const SettingsHubPage = lazy(() => import('../features/settings/pages/SettingsHubPage.tsx'))
 const PlatformsPage = lazy(() => import('../features/settings/pages/PlatformsPage.tsx'))
+const MercadoLivreOAuthPage = lazy(() => import('../features/settings/pages/MercadoLivreOAuthPage.tsx'))
 const AutomaticDispatchPage = lazy(() => import('../features/settings/pages/AutomaticDispatchPage.tsx'))
 const AutomationGroupPage = lazy(() => import('../features/settings/pages/AutomationGroupPage.tsx'))
 const SubscriptionPage = lazy(() => import('../features/subscription/pages/SubscriptionPage.tsx'))
@@ -94,6 +95,9 @@ export default function AppRoutes() {
         {/* Protegido (redireciona para /login sem sessão) */}
         <Route element={<ProtectedRoute />}>
           <Route path="/trocar-senha" element={<ForcePasswordChangePage />} />
+          {/* Retorno do OAuth do Mercado Livre (callback registrado no ML).
+              Fora do DashboardLayout: o ML redireciona direto para cá. */}
+          <Route path="/oauth/mercadolivre" element={<MercadoLivreOAuthPage />} />
           <Route element={<DashboardLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/account" element={<AccountPage />} />

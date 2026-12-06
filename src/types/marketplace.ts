@@ -145,6 +145,26 @@ export interface IMarketplaceAccountView {
    * vinha como "Conectada" e a automação não buscava (caso 25/11/2026).
    */
   searchReady?: boolean | null
+  /**
+   * OAuth de USUÁRIO concluído (Mercado Livre). `null` = plataforma que não usa
+   * OAuth; `false` = conectou Tag/Código mas NÃO autorizou a API oficial — a
+   * busca do ML fica bloqueada (403) até autorizar.
+   */
+  apiAuthorized?: boolean | null
+}
+
+/** OAuth de usuário (Mercado Livre) — status/URL/retorno. */
+export interface IMarketplaceOAuthStatus {
+  authorized: boolean
+  expiresAt: string | null
+  mlUserId: number | null
+  scope: string | null
+}
+
+export interface IMarketplaceOAuthAuthorization {
+  url: string
+  state: string
+  redirectUri: string
 }
 
 // Verificação REAL da API oficial (wizard "Conectar via API").

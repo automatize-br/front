@@ -8,6 +8,8 @@ import type {
   IMarketplaceAccountView,
   IMarketplaceApiVerification,
   IMarketplaceNetworkView,
+  IMarketplaceOAuthAuthorization,
+  IMarketplaceOAuthStatus,
   IPaginated,
   IPlatformCatalogEntry,
   Marketplace,
@@ -60,6 +62,32 @@ export const marketplaceApi = {
       credentials ?? {},
       { timeout: 60_000 }, // a busca real pode levar alguns segundos
     )
+    return response.data.data
+  },
+
+  // OAuth de USUÁRIO (Mercado Livre): o front captura o `code` e envia para a API.
+  async mercadoLivreOAuthUrl(): Promise<IMarketplaceOAuthAuthorization> {
+    const response = await apiClient.get<ApiSuccess<IMarketplaceOAuthAuthorization>>(
+      '/platforms/mercadolivre/oauth/authorization-url',
+    )
+    return response.data.data
+  },
+
+  async mercadoLivreOAuthStatus(): Promise<IMarketplaceOAuthStatus> {
+    const response = await apiClient.get<ApiSuccess<IMarketplaceOAuthStatus>>('/platforms/mercadolivre/oauth')
+    return response.data.data
+  },
+
+  async connectMercadoLivreOAuth(code: string, state: string): Promise<IMarketplaceOAuthStatus> {
+    const response = await apiClient.post<ApiSuccess<IMarketplaceOAuthStatus>>('/platforms/mercadolivre/oauth', {
+      code,
+      state,
+    })
+    return response.data.data
+  },
+
+  async disconnectMercadoLivreOAuth(): Promise<{ authorized: boolean }> {
+    const response = await apiClient.delete<ApiSuccess<{ authorized: boolean }>>('/platforms/mercadolivre/oauth')
     return response.data.data
   },
 
