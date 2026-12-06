@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { BarChart3, CreditCard, Gauge, Layers, Link2, Mail, MessageCircle, Package, ScrollText, Send, Server, ShieldAlert, ShoppingBag, Users, Webhook } from 'lucide-react'
+import { BarChart3, CreditCard, Layers, Link2, Mail, MessageCircle, Package, ScrollText, Send, ShieldAlert, ShoppingBag, Users, Webhook } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 // ============================================================================
@@ -19,10 +19,7 @@ const ADMIN_TABS: AdminTab[] = [
   { to: '/admin/envios', label: 'Envios', icon: Send },
   { to: '/admin/produtos', label: 'Produtos', icon: ShoppingBag },
   { to: '/admin/catalogo', label: 'Catálogo', icon: Package },
-  { to: '/admin/rotas-coleta', label: 'Rotas de coleta', icon: Link2 },
-  { to: '/admin/servicos-extracao', label: 'Serviços de extração', icon: Server },
   { to: '/admin/monitor-precos', label: 'Monitor de preços', icon: ShieldAlert },
-  { to: '/admin/uso-proxy', label: 'Uso do proxy', icon: Gauge },
   { to: '/admin/checkout-links', label: 'Checkout Links', icon: Link2 },
   { to: '/admin/plan-checkouts', label: 'Checkout por gateway', icon: CreditCard },
   { to: '/admin/cakto-events', label: 'Logs Cakto', icon: Webhook },

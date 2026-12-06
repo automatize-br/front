@@ -6,12 +6,6 @@ import type {
   IAdminCatalogPatch,
   IAdminCatalogProduct,
   IAdminDeactivateResult,
-  IAdminExtractorInstance,
-  IAdminExtractorService,
-  IAdminExtractorServiceInput,
-  IAdminScrapeRoute,
-  IAdminScrapeRouteCreate,
-  IAdminScrapeRouteUpdate,
   IAdminSubscriptionInfo,
   IAdminUserCreate,
   IAdminUserDiagnostics,
@@ -21,8 +15,6 @@ import type {
   IAuditLogParams,
   IPerfectpayEvent,
   IEmailTemplate,
-  IDecodoUsage,
-  IScrapeProxyUsage,
   IPriceMonitorOverview,
   IPriceMonitorAnomaly,
 } from '../types/admin.ts'
@@ -355,94 +347,6 @@ export const adminApi = {
     return response.data.data
   },
 
-  // --- Rotas de coleta (WebScrapping dinâmico) --------------------------------
-
-  async listScrapeRoutes(marketplace?: Marketplace): Promise<IAdminScrapeRoute[]> {
-    const query = marketplace ? `?marketplace=${encodeURIComponent(marketplace)}` : ''
-    const response = await apiClient.get<ApiSuccess<{ routes: IAdminScrapeRoute[] }>>(`/admin/scrape-routes${query}`)
-    return response.data.data.routes
-  },
-
-  // Criar/editar/verificar RODAM a coleta (até ~30s com o navegador) → timeout maior.
-  async createScrapeRoute(input: IAdminScrapeRouteCreate): Promise<IAdminScrapeRoute> {
-    const response = await apiClient.post<ApiSuccess<{ route: IAdminScrapeRoute }>>(
-      '/admin/scrape-routes',
-      input,
-      { timeout: 60_000 },
-    )
-    return response.data.data.route
-  },
-
-  async updateScrapeRoute(id: string, patch: IAdminScrapeRouteUpdate): Promise<IAdminScrapeRoute> {
-    const response = await apiClient.patch<ApiSuccess<{ route: IAdminScrapeRoute }>>(
-      `/admin/scrape-routes/${encodeURIComponent(id)}`,
-      patch,
-      { timeout: 60_000 },
-    )
-    return response.data.data.route
-  },
-
-  async removeScrapeRoute(id: string): Promise<void> {
-    await apiClient.delete<ApiSuccess<{ removed: boolean }>>(`/admin/scrape-routes/${encodeURIComponent(id)}`)
-  },
-
-  async checkScrapeRoute(id: string): Promise<IAdminScrapeRoute> {
-    const response = await apiClient.post<ApiSuccess<{ route: IAdminScrapeRoute }>>(
-      `/admin/scrape-routes/${encodeURIComponent(id)}/check`,
-      undefined,
-      { timeout: 60_000 },
-    )
-    return response.data.data.route
-  },
-
-  async checkScrapeRoutes(marketplace: Marketplace): Promise<IAdminScrapeRoute[]> {
-    const response = await apiClient.post<ApiSuccess<{ routes: IAdminScrapeRoute[] }>>(
-      '/admin/scrape-routes/check',
-      { marketplace },
-      { timeout: 120_000 },
-    )
-    return response.data.data.routes
-  },
-
-  // --- Serviços do pool de extração (admin) ----------------------------------
-
-  async listExtractorServices(): Promise<IAdminExtractorService[]> {
-    const response = await apiClient.get<ApiSuccess<{ services: IAdminExtractorService[] }>>('/admin/ai-extractor/services')
-    return response.data.data.services
-  },
-
-  async createExtractorService(input: IAdminExtractorServiceInput): Promise<IAdminExtractorService> {
-    const response = await apiClient.post<ApiSuccess<{ service: IAdminExtractorService }>>(
-      '/admin/ai-extractor/services',
-      input,
-    )
-    return response.data.data.service
-  },
-
-  async updateExtractorService(
-    serviceId: string,
-    patch: Partial<IAdminExtractorServiceInput>,
-  ): Promise<IAdminExtractorService> {
-    const response = await apiClient.put<ApiSuccess<{ service: IAdminExtractorService }>>(
-      `/admin/ai-extractor/services/${encodeURIComponent(serviceId)}`,
-      patch,
-    )
-    return response.data.data.service
-  },
-
-  async removeExtractorService(serviceId: string): Promise<void> {
-    await apiClient.delete<ApiSuccess<{ ok: boolean }>>(
-      `/admin/ai-extractor/services/${encodeURIComponent(serviceId)}`,
-    )
-  },
-
-  async listExtractorInstances(): Promise<IAdminExtractorInstance[]> {
-    const response = await apiClient.get<ApiSuccess<{ instances: IAdminExtractorInstance[] }>>(
-      '/admin/ai-extractor/instances',
-    )
-    return response.data.data.instances
-  },
-
   // --- Catálogo de plataformas (visibilidade + ordem) -------------------------
 
   async platformCatalog(): Promise<IPlatformCatalogEntry[]> {
@@ -464,20 +368,6 @@ export const adminApi = {
       { order },
     )
     return response.data.data.platforms
-  },
-
-  // --- Uso do proxy de coleta -------------------------------------------------
-
-  async scrapeProxyUsage(days = 30): Promise<IScrapeProxyUsage> {
-    const response = await apiClient.get<ApiSuccess<IScrapeProxyUsage>>(`/admin/scrape-proxy/usage?days=${days}`)
-    return response.data.data
-  },
-
-  async scrapeProxyDecodo(days = 30): Promise<IDecodoUsage | null> {
-    const response = await apiClient.get<ApiSuccess<{ decodo: IDecodoUsage | null }>>(
-      `/admin/scrape-proxy/decodo?days=${days}`,
-    )
-    return response.data.data.decodo
   },
 
   // --- Produtos da Loja (gestão completa) ------------------------------------

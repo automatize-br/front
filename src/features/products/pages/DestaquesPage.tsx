@@ -31,32 +31,15 @@ export default function DestaquesPage() {
     queryFn: marketplaceApi.capabilities,
   })
 
-  const { data: accounts } = useQuery({ queryKey: ['platforms', 'accounts'], queryFn: marketplaceApi.listAccounts })
-  const connected = useMemo(
-    () => new Set((accounts ?? []).filter((account) => account.status === 'CONNECTED').map((account) => account.marketplace)),
-    [accounts],
-  )
-
   const searchable = useMemo(
     () => (capabilities ?? []).filter((capability) => capability.search === 'api').map((capability) => capability.marketplace),
     [capabilities],
   )
-  const browseable = useMemo(
-    () =>
-      (capabilities ?? [])
-        .filter((capability) => (capability.browse ?? 'scrape') === 'scrape' && connected.has(capability.marketplace))
-        .map((capability) => capability.marketplace),
-    [capabilities, connected],
-  )
-  // Plataformas que coletam a URL pela API OFICIAL (hoje só a Shopee, via shopId).
-  // Antes elas ficavam de fora porque o scraping da Shopee só devolve "Login
-  // Necessário"; com a API a coleta por URL funciona sem tocar na página.
-  // Sem filtro de conexão: a plataforma aparece e, se faltar credencial, o erro
-  // do backend já orienta como conectar.
+  // "Ofertas da Loja" pela API OFICIAL: a Shopee aceita shopId (sem scrapping).
   const browseApi = useMemo(
     () =>
       (capabilities ?? [])
-        .filter((capability) => capability.browse === 'api')
+        .filter((capability) => capability.marketplace === 'shopee' && capability.search === 'api')
         .map((capability) => capability.marketplace),
     [capabilities],
   )
@@ -74,8 +57,8 @@ export default function DestaquesPage() {
   const [sort, setSort] = useState<ResultSort>('relevance')
 
   const platforms = useMemo(
-    () => [...searchable, ...browseable.filter((item) => !searchable.includes(item)), ...browseApi.filter((item) => !searchable.includes(item))],
-    [searchable, browseable, browseApi],
+    () => [...searchable, ...browseApi.filter((item) => !searchable.includes(item))],
+    [searchable, browseApi],
   )
   const platformOptions = useMemo(
     () =>
