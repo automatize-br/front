@@ -522,11 +522,16 @@ function PlatformCard({
   const oauth = useMutation({
     mutationFn: () => marketplaceApi.mercadoLivreOAuthUrl(),
     onSuccess: ({ url, state }) => {
+      console.info('[ML:oauth] URL de autorização recebida — redirecionando para o Mercado Livre')
       sessionStorage.setItem('ml_oauth_state', state)
       // Mesma aba: o ML redireciona de volta para /oauth/mercadolivre (front).
       window.location.assign(url)
     },
-    onError: (error) => toast.error(toApiError(error).message),
+    onError: (error) => {
+      const info = toApiError(error)
+      console.error('[ML:oauth] falha ao gerar a URL de autorização', { code: info.code, message: info.message })
+      toast.error(info.message)
+    },
   })
 
   const disconnectOAuth = useMutation({
