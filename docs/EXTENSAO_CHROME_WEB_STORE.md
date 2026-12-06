@@ -112,3 +112,29 @@ A loja exige pelo menos 1 imagem **1280×800** (ou 640×400):
 Trocar o botão do modal do Mercado Livre de “Baixar extensão (.zip)” para
 **“Instalar extensão”**, apontando para a URL da loja (não listada). O ZIP continua
 disponível apenas para teste interno.
+
+## 9) Campos da página "Detalhes do app"
+
+| Campo | Valor |
+|---|---|
+| Título do pacote | `Vupia — Captura Mercado Livre` |
+| Resumo do pacote | `Envie produtos do Mercado Livre para sua conta Vupia com um clique.` |
+| Descrição | usar o texto da seção 2 acima |
+| Categoria | **Produtividade** (ou Compras) |
+| Idioma | **Português (Brasil)** |
+| Ícone da Store (128×128) | `public/downloads/store/icon-128.png` (ou `icon-128-white.png`) |
+| Vídeo promocional global | deixar vazio (opcional) |
+| Prints (1280×800) | `screenshot-1-1280x800.png`, `screenshot-2-1280x800.png`, `screenshot-3-1280x800.png` |
+| Bloco promocional pequeno (440×280) | `promo-440x280.png` |
+| Bloco de promoção de letreiro (1400×560) | `marquee-1400x560.png` (opcional) |
+| URL oficial | `https://app.vupia.com.br` (se pedir verificação, deixe vazio por enquanto) |
+| URL da página inicial | `https://app.vupia.com.br` |
+| URL do suporte | `https://app.vupia.com.br/tutoriais` |
+| Conteúdo adulto | desligado |
+| Visibilidade | **Privada** (trusted testers) para o beta — ou **Não listada** para link |
+
+Os arquivos ficam em `FRONT/public/downloads/store/` e, após o deploy, também em
+`https://app.vupia.com.br/downloads/store/<arquivo>`.
+
+Na aba **Privacidade**, informe a política:
+`https://app.vupia.com.br/privacidade-extensao.html`.
