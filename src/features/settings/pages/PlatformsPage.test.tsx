@@ -195,4 +195,35 @@ describe('PlatformsPage — Mercado Livre exige OAuth', () => {
     expect(container.textContent).not.toContain('Busca de ofertas bloqueada')
     unmount()
   })
+
+  it('não oferece "Desconectar" no ML: revogar acesso não pode parecer perda de Tag/Código', async () => {
+    // Regressão 06/12/2026: usuário clicou em "Desconectar" para reautorizar e o
+    // card voltou com os campos vazios (soft delete escondido). O ML deve manter
+    // a Tag/Código e expor apenas "Remover autorização".
+    listAccounts.mockResolvedValue([
+      {
+        marketplaceAccountId: 'acc-ml',
+        marketplace: 'mercadolivre',
+        status: 'CONNECTED',
+        lastTestAt: null,
+        credentials: { tag: 'minha-tag', code: 'masked' },
+        searchReady: true,
+        apiAuthorized: true,
+      } as never,
+    ])
+
+    const { container, unmount } = await renderPage()
+
+    const configure = [...container.querySelectorAll('button')].find(
+      (button) => (button.textContent ?? '').trim() === 'Configurar',
+    )
+    expect(configure).toBeTruthy()
+    await click(configure!)
+
+    const labels = [...container.querySelectorAll('button')].map((button) => (button.textContent ?? '').trim())
+    expect(labels).toContain('Remover autorização')
+    expect(labels).not.toContain('Desconectar')
+    expect(container.textContent).toContain('A Tag/Código do Mercado Livre ficam salvas')
+    unmount()
+  })
 })

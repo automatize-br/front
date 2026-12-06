@@ -1106,8 +1106,13 @@ function PlatformCard({
           {account && isDirty ? (
             <p className="mb-2 text-xs text-muted sm:text-right">Há alterações não salvas — salve antes de verificar.</p>
           ) : null}
+          {account && config.oauth ? (
+            <p className="mb-2 text-xs text-muted">
+              A Tag/Código do Mercado Livre ficam salvas. Para revogar o acesso da API, use “Remover autorização”.
+            </p>
+          ) : null}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-            {account ? (
+            {account && !config.oauth ? (
               !confirmDisconnect ? (
                 <Button
                   variant="ghost"
