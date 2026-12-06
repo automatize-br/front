@@ -39,6 +39,22 @@ function renderCollector(status) {
   const server = status.server
   const daily = server ? ` · hoje ${server.capturedToday}/${server.dailyLimit}` : ''
   const last = status.lastCollect
+  const reasons = {
+    NO_ML_AUTOMATION: 'Adicione o Mercado Livre a uma automação para a coleta começar.',
+    SEARCH_API_NOT_AUTHORIZED: 'Autorize a API oficial do Mercado Livre em Plataformas.',
+    PLAN_LIMIT: 'Seu plano não inclui capturas do Mercado Livre.',
+    DAILY_LIMIT: 'Limite diário de capturas do ML atingido. Volta após a meia-noite.',
+    INTERVAL: 'Aguardando o intervalo entre coletas.',
+    CATALOG_UNAVAILABLE: 'Catálogo do ML indisponível no momento.',
+    NO_PRODUCTS: 'Nenhum produto novo para capturar agora.',
+    QUEUE_ERROR: 'Não foi possível consultar a fila agora.',
+    CHALLENGE: 'Coleta pausada após verificação do Mercado Livre.',
+    DISABLED: 'Captura do Mercado Livre desativada.',
+  }
+  if (last && (last.captured ?? 0) === 0 && last.reason) {
+    collectorStatus.textContent = reasons[last.reason] || 'Nenhum produto para capturar agora.'
+    return
+  }
   const lastText =
     last && last.at
       ? ` · última: ${last.captured ?? 0}/${(last.captured ?? 0) + (last.failed ?? 0)} às ${new Date(last.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
