@@ -91,11 +91,12 @@
       .replace(/\s*-\s*R\$\s*[\d.,]+\s*$/i, '')
       .trim()
 
+    // Somente o preço do PRÓPRIO produto (nunca o primeiro da página: em
+    // produto indisponível o 1º `.andes-money-amount` pode ser de um relacionado).
     const mainAmount =
       document.querySelector('.ui-pdp-price__second-line .andes-money-amount') ||
       document.querySelector('[data-testid="price-part"] .andes-money-amount') ||
-      document.querySelector('.ui-pdp-price .andes-money-amount') ||
-      document.querySelector('.andes-money-amount')
+      document.querySelector('.ui-pdp-price .andes-money-amount')
     const originalAmount = document.querySelector(
       '.ui-pdp-price__original-value .andes-money-amount',
     )
