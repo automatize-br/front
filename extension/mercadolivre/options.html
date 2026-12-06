@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Vupia — Teste de coleta (POC)</title>
+    <style>
+      :root { color-scheme: light; }
+      body {
+        margin: 0;
+        padding: 32px;
+        background: #fafafa;
+        color: #18181b;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+        font-size: 14px;
+      }
+      .wrap { max-width: 980px; margin: 0 auto; }
+      header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+      header strong { color: #e91e63; font-size: 22px; }
+      header span { color: #71717a; font-size: 13px; }
+      h1 { font-size: 20px; margin: 18px 0 6px; }
+      p { color: #52525b; line-height: 1.55; margin: 6px 0; }
+      .card { background: #fff; border: 1px solid #e4e4e7; border-radius: 14px; padding: 18px; margin-top: 16px; }
+      label { display: block; font-size: 12px; font-weight: 600; color: #52525b; margin-bottom: 6px; }
+      textarea, input {
+        width: 100%;
+        box-sizing: border-box;
+        border: 1px solid #d4d4d8;
+        border-radius: 8px;
+        padding: 10px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        background: #fff;
+        color: #18181b;
+      }
+      textarea { min-height: 120px; resize: vertical; }
+      .row { display: flex; gap: 12px; align-items: flex-end; margin-top: 12px; flex-wrap: wrap; }
+      .row .field { flex: 1 1 180px; }
+      button {
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 16px;
+        background: #e91e63;
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:disabled { opacity: 0.6; cursor: default; }
+      button.secondary { background: #e4e4e7; color: #18181b; }
+      #summary { margin-top: 14px; font-weight: 700; }
+      #summary .ok { color: #137a3f; }
+      #summary .warn { color: #b45309; }
+      #summary .bad { color: #b3261e; }
+      table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12px; }
+      th, td { text-align: left; border-bottom: 1px solid #e4e4e7; padding: 8px 6px; vertical-align: top; }
+      th { color: #71717a; font-weight: 600; }
+      .pill { display: inline-block; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; }
+      .pill.ok { background: #dcfce7; color: #166534; }
+      .pill.bad { background: #fee2e2; color: #991b1b; }
+      .pill.warn { background: #fef3c7; color: #92400e; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .hint { font-size: 12px; color: #71717a; }
+      #json { width: 100%; min-height: 90px; margin-top: 10px; display: none; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header><strong>Vupia</strong><span>Teste de coleta automática (POC)</span></header>
+      <h1>5 produtos, abas ocultas, sem enviar dados</h1>
+      <p>
+        Este teste abre cada URL abaixo em uma aba em segundo plano (você precisa estar logado no Mercado Livre),
+        espera carregar, lê título/preço/imagem e fecha a aba. Nada é enviado para a API — serve para medir
+        sucesso e se o ML apresenta desafio. <strong>Mantenha esta aba aberta durante o teste.</strong>
+      </p>
+
+      <div class="card">
+        <label for="urls">URLs dos produtos (1 por linha, até 5)</label>
+        <textarea id="urls" spellcheck="false"></textarea>
+        <div class="row">
+          <div class="field">
+            <label for="delay">Intervalo entre produtos (ms)</label>
+            <input id="delay" type="number" min="1000" step="500" value="4000" />
+          </div>
+          <button id="run" type="button">Iniciar teste</button>
+          <button id="copy" class="secondary" type="button">Copiar resultado</button>
+        </div>
+        <p class="hint">
+          Use produtos <strong>disponíveis</strong> (com preço na página). Se algum falhar, troque a URL e rode de novo.
+        </p>
+      </div>
+
+      <div class="card">
+        <div id="summary">Aguardando o teste…</div>
+        <table>
+          <thead>
+            <tr><th>#</th><th>Produto</th><th>Preço</th><th>Tempo</th><th>Desafio</th><th>Status</th></tr>
+          </thead>
+          <tbody id="results"></tbody>
+        </table>
+        <textarea id="json" readonly></textarea>
+      </div>
+    </div>
+    <script src="options.js"></script>
+  </body>
+</html>

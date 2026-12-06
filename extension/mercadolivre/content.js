@@ -195,6 +195,27 @@
     })
   }
 
+  function isChallengePage() {
+    if (/account-verification/i.test(location.href)) return true
+    const text = document.body?.innerText || ''
+    return /Para continuar, acesse sua conta|verifique que você não é um robô|Digite os caracteres/i.test(
+      text,
+    )
+  }
+
+  // Usado pela página de teste (options.html) para extrair sem clique.
+  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (message?.type !== 'vupia:extract') return false
+    const payload = extract()
+    sendResponse({
+      ok: Boolean(payload.currentPrice),
+      payload,
+      challenge: isChallengePage(),
+      url: location.href,
+    })
+    return true
+  })
+
   ensureButton()
   setInterval(() => {
     if (location.href !== lastUrl) {
