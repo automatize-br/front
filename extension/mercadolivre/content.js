@@ -68,10 +68,17 @@
   }
 
   function isProductPage() {
-    return (
+    if (
       /\/p\/MLB/i.test(location.pathname) ||
       /MLB-?\d+/i.test(location.pathname) ||
       /produto\.mercadolivre\.com\.br/i.test(location.hostname)
+    ) {
+      return true
+    }
+    // Painel de afiliados/slug sem o id na URL: identifica pelo próprio PDP.
+    return Boolean(
+      document.querySelector('h1.ui-pdp-title') &&
+        document.querySelector('.ui-pdp-price, [data-testid="price-part"]'),
     )
   }
 
