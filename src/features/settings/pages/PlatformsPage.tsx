@@ -1100,6 +1100,40 @@ function PlatformCard({
             </div>
           )}
 
+          {config.marketplace === 'mercadolivre' && (
+            <details className="rounded-xl border border-line-strong bg-surface p-3.5">
+              <summary className="cursor-pointer text-sm font-semibold text-ink">
+                Captura assistida (extensão do navegador)
+              </summary>
+              <p className="mt-2 text-xs leading-relaxed text-muted">
+                A API do Mercado Livre não libera o preço de anúncios de terceiros. Com a extensão você abre o
+                produto no ML (já logado) e envia para a Vupia com um clique — o navegador só precisa estar
+                aberto no momento da captura.
+              </p>
+              <a
+                href="/downloads/vupia-extensao-mercadolivre.zip"
+                download
+                className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
+              >
+                Baixar extensão (.zip) ↓
+              </a>
+              <a
+                href="/privacidade-extensao.html"
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 ml-3 inline-block text-xs font-medium text-muted hover:underline"
+              >
+                Política de privacidade
+              </a>
+              <ol className="mt-2 list-decimal space-y-1 pl-4 text-[11px] leading-relaxed text-muted">
+                <li>Descompacte o arquivo.</li>
+                <li>Abra <code>chrome://extensions</code> e ative o “Modo do desenvolvedor”.</li>
+                <li>Clique em “Carregar sem compactação” e selecione a pasta.</li>
+                <li>Entre com sua conta Vupia e clique em “Enviar para Vupia” no produto.</li>
+              </ol>
+            </details>
+          )}
+
         </div>
 
         <div className="sticky -bottom-6 -mx-6 -mb-6 mt-6 border-t border-line bg-surface px-6 py-4">
