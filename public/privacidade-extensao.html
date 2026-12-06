@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Política de Privacidade — Extensão Vupia para Mercado Livre</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --pink: #e91e63;
+        --ink: #18181b;
+        --muted: #52525b;
+        --line: #e4e4e7;
+        --bg: #fafafa;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        line-height: 1.65;
+        font-size: 16px;
+      }
+      header {
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+        padding: 18px 20px;
+      }
+      header .wrap {
+        max-width: 820px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      header strong { color: var(--pink); font-size: 20px; }
+      header span { color: var(--muted); font-size: 13px; }
+      main {
+        max-width: 820px;
+        margin: 0 auto;
+        padding: 28px 20px 64px;
+        background: #fff;
+      }
+      h1 { font-size: 26px; line-height: 1.25; margin: 8px 0 4px; }
+      h2 { font-size: 18px; margin: 28px 0 8px; }
+      p, li { color: var(--ink); }
+      .updated { color: var(--muted); font-size: 13px; margin: 0 0 20px; }
+      .muted { color: var(--muted); }
+      ul { padding-left: 22px; }
+      li { margin: 4px 0; }
+      code {
+        background: #f4f4f5;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 1px 5px;
+        font-size: 13px;
+      }
+      table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+      th, td { text-align: left; border: 1px solid var(--line); padding: 8px 10px; vertical-align: top; }
+      th { background: #f4f4f5; }
+      a { color: var(--pink); }
+      footer {
+        max-width: 820px;
+        margin: 0 auto;
+        padding: 16px 20px 40px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap"><strong>Vupia</strong><span>Política de Privacidade da Extensão</span></div>
+    </header>
+    <main>
+      <h1>Política de Privacidade — Extensão Vupia para Mercado Livre</h1>
+      <p class="updated">Última atualização: 06 de dezembro de 2026</p>
+
+      <p>
+        Esta política descreve como a extensão de navegador <strong>Vupia — Captura Mercado Livre</strong>
+        (“Extensão”) trata dados pessoais. A Extensão é operada pela Vupia e funciona integrada à plataforma
+        <a href="https://app.vupia.com.br">app.vupia.com.br</a> (“Plataforma”).
+      </p>
+
+      <h2>1. O que a Extensão faz</h2>
+      <p>
+        A Extensão adiciona um botão à página de um produto do Mercado Livre. Quando o próprio usuário clica em
+        <strong>“Enviar para Vupia”</strong>, a Extensão lê os dados do produto exibido naquele momento e os envia
+        para a conta do usuário na Plataforma, criando um produto/oferta com o link de afiliado do próprio usuário
+        (Tag/Código configurados na Plataforma).
+      </p>
+      <p>
+        A Extensão <strong>não</strong> navega sozinha, <strong>não</strong> coleta histórico de navegação e
+        <strong>não</strong> envia dados sem a ação do usuário.
+      </p>
+
+      <h2>2. Dados tratados</h2>
+      <table>
+        <thead>
+          <tr><th>Dado</th><th>Quando</th><th>Para quê</th><th>Onde fica</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>E-mail e senha da conta Vupia</td>
+            <td>No login da Extensão</td>
+            <td>Autenticar o usuário na Plataforma</td>
+            <td>A senha é enviada por HTTPS para autenticação e <strong>não é armazenada</strong> na Extensão.</td>
+          </tr>
+          <tr>
+            <td>Token de acesso da Plataforma</td>
+            <td>Após o login</td>
+            <td>Autorizar o envio do produto para a conta do usuário</td>
+            <td>Armazenado localmente no navegador (<code>chrome.storage.local</code>), removido ao sair.</td>
+          </tr>
+          <tr>
+            <td>Dados do produto do Mercado Livre: título, preço, preço original, imagem, URL e identificador</td>
+            <td>Somente ao clicar em “Enviar para Vupia”</td>
+            <td>Criar o produto/oferta na conta do usuário</td>
+            <td>Enviado por HTTPS para a Plataforma e armazenado na conta do usuário.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="muted">
+        A Extensão <strong>não</strong> acessa a senha, os cookies ou a sessão do Mercado Livre do usuário, e
+        <strong>não</strong> lê páginas fora do Mercado Livre.
+      </p>
+
+      <h2>3. Permissões e por que são necessárias</h2>
+      <ul>
+        <li>
+          <strong><code>storage</code></strong>: guardar o token da Plataforma e o e-mail conectado no próprio
+          navegador.
+        </li>
+        <li>
+          <strong>Acesso a <code>https://*.mercadolivre.com.br/*</code></strong>: ler os dados do produto aberto
+          pelo usuário e exibir o botão de captura.
+        </li>
+        <li>
+          <strong>Acesso a <code>https://api-scrapping.vupia.com.br/*</code></strong>: enviar o produto capturado
+          para a conta do usuário na Plataforma.
+        </li>
+      </ul>
+
+      <h2>4. Compartilhamento</h2>
+      <p>
+        Os dados são usados exclusivamente para operar a funcionalidade de captura e a conta do usuário na
+        Plataforma. <strong>Não vendemos</strong> dados pessoais e não os compartilhamos com terceiros para
+        publicidade. O tratamento pode envolver fornecedores de infraestrutura (hospedagem, banco de dados e
+        envio de e-mail) que atuam sob contrato e apenas para operar a Plataforma.
+      </p>
+
+      <h2>5. Segurança</h2>
+      <p>
+        A comunicação entre a Extensão e a Plataforma usa HTTPS. O token fica no armazenamento local do navegador
+        e é removido ao clicar em “Sair”. O acesso aos dados na Plataforma é isolado por usuário (cada conta vê
+        apenas os próprios produtos).
+      </p>
+
+      <h2>6. Retenção e exclusão</h2>
+      <p>
+        O token permanece no navegador até o logout ou a desinstalação da Extensão. Os produtos enviados ficam
+        armazenados na conta do usuário na Plataforma e podem ser excluídos pelo próprio usuário na tela de
+        Produtos. A exclusão da conta na Plataforma remove os dados associados, observadas as obrigações legais
+        de retenção.
+      </p>
+
+      <h2>7. Direitos do titular (LGPD)</h2>
+      <p>
+        Nos termos da Lei nº 13.709/2018 (LGPD), o titular pode solicitar confirmação de tratamento, acesso,
+        correção, portabilidade, anonimização, bloqueio ou eliminação de dados, além de informações sobre
+        compartilhamento. Para exercer esses direitos, entre em contato pelo e-mail
+        <a href="mailto:suporte@vupia.com.br">suporte@vupia.com.br</a>.
+      </p>
+
+      <h2>8. Alterações nesta política</h2>
+      <p>
+        Esta política pode ser atualizada para refletir mudanças na Extensão ou na legislação. A data de “última
+        atualização” no topo indica a versão vigente. Mudanças relevantes serão comunicadas na Plataforma.
+      </p>
+
+      <h2>9. Contato</h2>
+      <p>
+        Dúvidas sobre esta política ou sobre o tratamento de dados:
+        <a href="mailto:suporte@vupia.com.br">suporte@vupia.com.br</a>.
+      </p>
+    </main>
+    <footer>Vupia — Extensão de captura do Mercado Livre. Esta página é pública e pode ser citada na Chrome Web Store.</footer>
+  </body>
+</html>

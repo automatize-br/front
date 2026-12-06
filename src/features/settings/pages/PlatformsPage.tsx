@@ -1117,6 +1117,14 @@ function PlatformCard({
               >
                 Baixar extensão (.zip) ↓
               </a>
+              <a
+                href="/privacidade-extensao.html"
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 ml-3 inline-block text-xs font-medium text-muted hover:underline"
+              >
+                Política de privacidade
+              </a>
               <ol className="mt-2 list-decimal space-y-1 pl-4 text-[11px] leading-relaxed text-muted">
                 <li>Descompacte o arquivo.</li>
                 <li>Abra <code>chrome://extensions</code> e ative o “Modo do desenvolvedor”.</li>

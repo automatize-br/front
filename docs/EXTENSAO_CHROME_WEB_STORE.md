@@ -1,0 +1,114 @@
+# Publicação da extensão na Chrome Web Store
+
+## 0) Cadastro e taxa
+
+- Dashboard: https://chrome.google.com/webstore/devconsole
+- Cadastro: https://chrome.google.com/webstore/devconsole/register
+- Taxa: **US$ 5, uma única vez** (vale para todas as extensões e atualizações da conta).
+- Políticas: https://developer.chrome.com/docs/webstore/program-policies
+- Publicação: https://developer.chrome.com/docs/webstore/publish
+
+> Recomendado: publicar como **não listada** (Unlisted). O cliente recebe o link e instala com
+> um clique; a extensão não aparece na busca pública.
+
+## 1) Gerar o pacote
+
+```bash
+cd FRONT
+npm run build:extension
+# gera public/downloads/vupia-extensao-mercadolivre.zip
+```
+
+O ZIP contém `manifest.json`, `background.js`, `content.js`, `popup.html/js`, ícones e README.
+
+## 2) Dados da listagem
+
+**Nome** (até 45): `Vupia — Captura Mercado Livre`
+**Nome curto**: `Vupia ML`
+**Descrição curta** (até 132): `Envie produtos do Mercado Livre para sua conta Vupia com um clique.`
+**Categoria**: Productivity (ou Shopping)
+**Idioma**: Português (Brasil)
+**Homepage**: https://app.vupia.com.br
+**Política de privacidade**: https://app.vupia.com.br/privacidade-extensao.html
+
+**Descrição completa (sugestão):**
+
+```
+A extensão da Vupia conecta a sua conta de afiliado do Mercado Livre à plataforma Vupia.
+
+Como funciona:
+1. Entre com a sua conta Vupia na extensão.
+2. Abra qualquer produto no Mercado Livre.
+3. Clique em "Enviar para Vupia".
+
+A extensão lê apenas os dados do produto que você está visualizando (título, preço,
+imagem e link) e envia para a sua conta na Vupia, criando o produto com o seu link
+de afiliado (Tag/Código já configurados na plataforma).
+
+- Não pede nem armazena a sua senha do Mercado Livre.
+- Não coleta histórico de navegação.
+- Só envia dados quando você clica no botão.
+- O navegador só precisa estar aberto no momento da captura.
+```
+
+## 3) Permissões — justificativas para a revisão
+
+| Permissão | Justificativa |
+|---|---|
+| `storage` | Guardar o token da conta Vupia no próprio navegador (removido no logout). |
+| `https://*.mercadolivre.com.br/*` | Ler os dados do produto que o usuário abriu e exibir o botão de captura. |
+| `https://api-scrapping.vupia.com.br/*` | Enviar o produto capturado para a conta Vupia do usuário. |
+
+Não há código remoto, `eval`, `<all_urls>` nem acesso a outros sites.
+
+## 4) Práticas de dados (questionário da loja)
+
+- Coleta informações pessoais? **Sim** — e-mail da conta Vupia (login).
+- Coleta informações de autenticação? **Sim** — e-mail/senha usados no login; a senha **não** é armazenada.
+- Coleta conteúdo de sites? **Sim** — dados do produto do Mercado Livre, **somente** quando o usuário clica.
+- Histórico de navegação, localização, finanças, saúde, comunicações: **Não**.
+- Vende dados? **Não**.
+- Usa para fins não relacionados? **Não**.
+- Usa para crédito/empréstimo? **Não**.
+
+## 5) Instruções para o revisor (campo “Test instructions”)
+
+Crie um **usuário de teste** com assinatura ativa e informe as credenciais. Exemplo de texto:
+
+```
+1. Instale a extensão e clique no ícone da Vupia.
+2. Entre com o usuário de teste: <email> / <senha>.
+3. Abra qualquer página de produto do Mercado Livre (ex.: https://www.mercadolivre.com.br/p/MLB37580942).
+4. Clique no botão rosa "Enviar para Vupia" no canto inferior direito.
+5. O produto é criado na conta de teste (tela Produtos).
+```
+
+> O login exige e-mail verificado e assinatura ativa. Sem um usuário de teste válido a
+> revisão pode reprovar por “não funcional”.
+
+## 6) Screenshots
+
+A loja exige pelo menos 1 imagem **1280×800** (ou 640×400):
+
+1. popup da extensão com “Conectado como…”;
+2. página de produto do ML com o botão “Enviar para Vupia”;
+3. tela de Produtos da Vupia com o produto capturado.
+
+## 7) Checklist de publicação
+
+- [ ] Conta de desenvolvedor criada e taxa de US$ 5 paga.
+- [ ] ZIP gerado (`npm run build:extension`).
+- [ ] Política de privacidade publicada (`/privacidade-extensao.html`).
+- [ ] Usuário de teste criado (e-mail verificado + assinatura ativa).
+- [ ] Screenshots 1280×800.
+- [ ] Listagem preenchida (nome, descrições, categoria, idioma).
+- [ ] Permissões justificadas.
+- [ ] Questionário de práticas de dados respondido.
+- [ ] Visibilidade: **Unlisted**.
+- [ ] Enviar para revisão.
+
+## 8) Depois de aprovada
+
+Trocar o botão do modal do Mercado Livre de “Baixar extensão (.zip)” para
+**“Instalar extensão”**, apontando para a URL da loja (não listada). O ZIP continua
+disponível apenas para teste interno.

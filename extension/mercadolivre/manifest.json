@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Vupia — Captura Mercado Livre",
+  "short_name": "Vupia ML",
   "version": "0.1.0",
   "description": "Envie produtos do Mercado Livre para a sua conta Vupia com um clique.",
+  "homepage_url": "https://app.vupia.com.br",
   "permissions": ["storage"],
   "host_permissions": [
     "https://*.mercadolivre.com.br/*",
-    "https://api-scrapping.vupia.com.br/*",
-    "https://app.vupia.com.br/*"
+    "https://api-scrapping.vupia.com.br/*"
   ],
   "background": {
     "service_worker": "background.js"
