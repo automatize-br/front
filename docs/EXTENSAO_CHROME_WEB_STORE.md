@@ -152,7 +152,13 @@ Com a variável preenchida, o modal do Mercado Livre troca "Baixar extensão (.z
 
 ## 11) Build da LOJA para a PRÓXIMA versão (só se houver bug/melhoria) e chave pública
 
-A **0.3.0 aprovada é a versão atual** — não suba outra sem bug/melhoria. O ZIP de teste do front mantém a página POC. Quando precisar de uma nova versão, gere o pacote limpo:
+A **0.3.0 aprovada é a versão atual**. A **0.3.1** (este build) corrige o coletor:
+antes ele abria a página de PRODUTO de catálogo (`/p/MLB...`), que muitas vezes está
+sem oferta/preço; agora abre a **listagem** do nicho (`lista.mercadolivre.com.br`),
+que só mostra anúncios disponíveis com preço, e captura 2 ofertas novas por rodada
+(a API manda os permalinks já capturados para pular). Publique a 0.3.1 na loja
+para os usuários receberem a correção. O ZIP de teste do front mantém a página POC.
+Gere o pacote limpo com:
 
 ```bash
 cd FRONT
@@ -171,5 +177,5 @@ Assim o login/armazenamento continuam os mesmos ao trocar de uma para a outra.
 
 `https://chromewebstore.google.com/detail/vupia-%E2%80%94-captura-mercado-l/ijagbjccnjcnkknjajncmehkpnkilkdf`
 
-O front usa essa URL como fallback (`EXTENSION_STORE_URL` em `PlatformsPage.tsx`);
+O front usa essa URL como fallback (`EXTENSION_STORE_URL` em `src/constants/extension.ts`);
 `VITE_EXTENSION_STORE_URL` pode sobrescrever no build.

@@ -195,6 +195,43 @@
     })
   }
 
+  /** Ofertas da LISTAGEM (search): só anúncios disponíveis, com preço. */
+  function extractList() {
+    const cards = [...document.querySelectorAll('div.poly-card, li.ui-search-layout__item')]
+    const offers = []
+    const seen = new Set()
+    for (const card of cards) {
+      const title = (card.querySelector('h2, .poly-component__title, .ui-search-item__title')?.textContent || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+      const linkEl = card.querySelector(
+        'a.poly-component__title, a[href*="/p/"], a[href*="produto.mercadolivre"], a',
+      )
+      const link = linkEl?.href || ''
+      const amount = card.querySelector(
+        '.poly-price__current .andes-money-amount, [data-testid="price-part"] .andes-money-amount, .andes-money-amount',
+      )
+      const price = amountFrom(amount)
+      if (!title || !link || !price) continue
+      const clean = link.split('#')[0].split('?')[0]
+      if (seen.has(clean)) continue
+      seen.add(clean)
+      const image = card.querySelector('img')?.src || null
+      const idMatch = link.match(/(MLB-?\d+|MLBU\d+)/i)
+      offers.push({
+        title,
+        price,
+        permalink: clean,
+        image,
+        productId: idMatch ? idMatch[1].replace(/-/g, '').toUpperCase() : null,
+      })
+      // Coleta até 25 cards: a API manda os permalinks já capturados e o
+      // background escolhe as 2 primeiras ofertas novas.
+      if (offers.length >= 25) break
+    }
+    return offers
+  }
+
   function isChallengePage() {
     if (/account-verification/i.test(location.href)) return true
     const text = document.body?.innerText || ''
@@ -205,6 +242,15 @@
 
   // Usado pela página de teste (options.html) para extrair sem clique.
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (message?.type === 'vupia:extract-list') {
+      sendResponse({
+        ok: true,
+        offers: extractList(),
+        challenge: isChallengePage(),
+        url: location.href,
+      })
+      return true
+    }
     if (message?.type !== 'vupia:extract') return false
     const payload = extract()
     sendResponse({
