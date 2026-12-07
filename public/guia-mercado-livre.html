@@ -479,6 +479,34 @@ APP_URL=https://app.vupia.com.br</div>
         rodar; o envio das ofertas continua mesmo com ele fechado.
       </p>
 
+      <h3>4.3 Navegador fechado: o que continua funcionando</h3>
+      <p>
+        Fechar o navegador <strong>não para as automações</strong>. O que muda é a captura de preços novos do
+        Mercado Livre:
+      </p>
+      <table>
+        <tr><th>O que</th><th>Navegador fechado</th></tr>
+        <tr><td><strong>Envio das automações</strong> (WhatsApp)</td><td>✅ Continua normal — roda no servidor 24/7</td></tr>
+        <tr><td><strong>Preços já capturados</strong></td><td>✅ Valem por <strong>12 horas</strong>; os envios usam esses preços</td></tr>
+        <tr><td><strong>Coleta do ML</strong> (preços novos)</td><td>❌ Para — só roda com o Chrome aberto e logado no ML</td></tr>
+        <tr><td><strong>Depois de 12 h sem coletar</strong></td><td>⚠️ Ciclos do ML ficam pendentes (<code>SEARCH_ML_CAPTURE_PENDING</code>) e tentam de novo a cada 10–30 min</td></tr>
+        <tr><td><strong>Shopee, Amazon, AliExpress</strong></td><td>✅ Sempre automáticos pela API, não dependem do navegador</td></tr>
+      </table>
+
+      <p><strong>Na prática:</strong></p>
+      <ul>
+        <li>Fechou o navegador hoje → <strong>até 12 h depois</strong> as automações de ML continuam disparando com os preços que já estão no banco.</li>
+        <li>Passou de 12 h sem o navegador → o ML para de enviar (os outros nichos/plataformas continuam). Quando você abrir o Chrome de novo, a extensão volta <strong>sozinha</strong> no próximo alarme de 15 min — não precisa clicar em nada.</li>
+        <li>O Chrome precisa estar <strong>aberto</strong> (pode ficar minimizado; não precisa deixar a aba do ML aberta). O computador precisa estar ligado.</li>
+        <li>Limite diário: <strong>2 capturas por rodada</strong>, a cada 15 min, até o teto do plano (10/20/25 por dia).</li>
+      </ul>
+
+      <div class="ok">
+        <strong>Recomendação:</strong> deixe o Chrome aberto durante o dia — ou abra pelo menos uma vez a cada
+        12 horas (por exemplo, de manhã e à noite). Assim o ML nunca fica sem preço fresco e o volume de capturas
+        respeita o plano sem esforço.
+      </div>
+
       <!-- ================================================================ -->
       <h2 id="parte5"><span class="num">5</span>Criar a automação com Mercado Livre</h2>
       <p>
