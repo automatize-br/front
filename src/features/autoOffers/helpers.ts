@@ -345,6 +345,8 @@ export function lastExecutionAction(code: string | null | undefined): LastExecut
     case 'HOURLY_LIMIT_REACHED':
     case 'LIMIT_REACHED':
       return { label: 'Ver planos', to: '/planos' }
+    case 'CONFIG_PLATFORM_UNAVAILABLE':
+      return { label: 'Ver plataformas', to: '/settings/platforms' }
     case 'GROUP_NOT_AVAILABLE':
       return { label: 'Ver grupos', to: '/sending-groups' }
     default:

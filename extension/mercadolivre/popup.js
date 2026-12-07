@@ -9,10 +9,63 @@ const passwordInput = document.getElementById('password')
 const loginButton = document.getElementById('login')
 const logoutButton = document.getElementById('logout')
 const connectedEmail = document.getElementById('connected-email')
+const collectorStatus = document.getElementById('collector-status')
+const collectNowButton = document.getElementById('collect-now')
+const toggleCollectorButton = document.getElementById('toggle-collector')
 
 function setStatus(message, kind) {
   statusEl.textContent = message || ''
   statusEl.className = kind || ''
+}
+
+let collectorEnabled = true
+
+function renderCollector(status) {
+  if (!status) {
+    collectorStatus.textContent = 'Coleta automática: verificando…'
+    return
+  }
+  collectorEnabled = status.enabled !== false
+  toggleCollectorButton.textContent = collectorEnabled ? 'Pausar' : 'Retomar'
+  if (status.pausedUntil && status.pausedUntil > Date.now()) {
+    const time = new Date(status.pausedUntil).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    collectorStatus.textContent = `Pausada até ${time} (desafio do Mercado Livre).`
+    return
+  }
+  if (!collectorEnabled) {
+    collectorStatus.textContent = 'Coleta automática pausada.'
+    return
+  }
+  const server = status.server
+  const daily = server ? ` · hoje ${server.capturedToday}/${server.dailyLimit}` : ''
+  const last = status.lastCollect
+  const reasons = {
+    NO_ML_AUTOMATION: 'Adicione o Mercado Livre a uma automação para a coleta começar.',
+    SEARCH_API_NOT_AUTHORIZED: 'Autorize a API oficial do Mercado Livre em Plataformas.',
+    PLAN_LIMIT: 'Seu plano não inclui capturas do Mercado Livre.',
+    DAILY_LIMIT: 'Limite diário de capturas do ML atingido. Volta após a meia-noite.',
+    INTERVAL: 'Aguardando o intervalo entre coletas.',
+    CATALOG_UNAVAILABLE: 'Catálogo do ML indisponível no momento.',
+    NO_PRODUCTS: 'Nenhum produto novo para capturar agora.',
+    QUEUE_ERROR: 'Não foi possível consultar a fila agora.',
+    CHALLENGE: 'Coleta pausada após verificação do Mercado Livre.',
+    DISABLED: 'Captura do Mercado Livre desativada.',
+  }
+  if (last && (last.captured ?? 0) === 0 && last.reason) {
+    collectorStatus.textContent = reasons[last.reason] || 'Nenhum produto para capturar agora.'
+    return
+  }
+  const lastText =
+    last && last.at
+      ? ` · última: ${last.captured ?? 0}/${(last.captured ?? 0) + (last.failed ?? 0)} às ${new Date(last.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+      : ''
+  collectorStatus.textContent = `Coleta automática ativa${daily}${lastText}`
+}
+
+async function refreshCollectorStatus() {
+  const status = await send({ type: 'vupia:collector-status' })
+  renderCollector(status)
+  return status
 }
 
 function showConnected(email) {
@@ -20,6 +73,7 @@ function showConnected(email) {
   connectedView.hidden = false
   connectedEmail.textContent = email || ''
   setStatus('Conectado.', 'ok')
+  void refreshCollectorStatus()
 }
 
 function showLogin() {
@@ -66,6 +120,7 @@ loginView.addEventListener('submit', async (event) => {
   if (response?.ok) {
     passwordInput.value = ''
     showConnected(response.email)
+    void refreshCollectorStatus()
   } else {
     setStatus(response?.error || 'Falha no login.', 'error')
   }
@@ -75,6 +130,34 @@ logoutButton.addEventListener('click', async () => {
   await send({ type: 'vupia:logout' })
   showLogin()
   setStatus('Você saiu da extensão.')
+})
+
+collectNowButton.addEventListener('click', async () => {
+  collectNowButton.disabled = true
+  collectorStatus.textContent = 'Coletando… pode levar até 1 minuto.'
+  const response = await send({ type: 'vupia:collect-now' })
+  collectNowButton.disabled = false
+  if (response?.code === 'AUTH') {
+    setStatus('Faça login na extensão.', 'error')
+    return
+  }
+  if (response?.ok) {
+    collectorStatus.textContent = `Coleta concluída: ${response.captured ?? 0} capturado(s), ${response.failed ?? 0} falha(s).`
+    setTimeout(() => void refreshCollectorStatus(), 1500)
+  } else {
+    collectorStatus.textContent = response?.error || 'Não foi possível coletar.'
+  }
+})
+
+toggleCollectorButton.addEventListener('click', async () => {
+  const response = await send({ type: 'vupia:collector-toggle', enabled: !collectorEnabled })
+  if (response?.ok) {
+    collectorEnabled = Boolean(response.enabled)
+    toggleCollectorButton.textContent = collectorEnabled ? 'Pausar' : 'Retomar'
+    collectorStatus.textContent = collectorEnabled
+      ? 'Coleta automática retomada.'
+      : 'Coleta automática pausada.'
+  }
 })
 
 document.getElementById('open-poc').addEventListener('click', () => {

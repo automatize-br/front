@@ -6,9 +6,6 @@
 const DEFAULT_URLS = [
   'https://www.mercadolivre.com.br/p/MLB37580942',
   'https://www.mercadolivre.com.br/p/MLB27497150',
-  'https://www.mercadolivre.com.br/p/MLB50181722',
-  'https://www.mercadolivre.com.br/p/MLB72057588',
-  'https://www.mercadolivre.com.br/p/MLB63095707',
 ]
 
 const urlsInput = document.getElementById('urls')
@@ -152,7 +149,7 @@ async function run() {
     .split(/\s+/)
     .map((line) => line.trim())
     .filter((line) => /^https?:\/\//i.test(line))
-    .slice(0, 5)
+    .slice(0, 2)
   if (urls.length === 0) {
     summary.textContent = 'Informe pelo menos uma URL de produto.'
     return

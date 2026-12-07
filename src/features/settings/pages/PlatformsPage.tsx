@@ -443,6 +443,8 @@ function PlatformCard({
   planBlocked = false,
 }: PlatformCardProps) {
   const queryClient = useQueryClient()
+  const { data: planLimits } = useQuery({ queryKey: ['plan-limits'], queryFn: planApi.getLimits })
+  const mlCaptureLimit = Number(planLimits?.limits?.mlCapturesPerDay ?? 0)
   const baseId = useId()
   const [open, setOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
@@ -658,6 +660,9 @@ function PlatformCard({
   }
 
   const soon = !account && (loadingCapabilities || !capability)
+  // Quando a extensão estiver publicada, o botão do modal aponta para a loja;
+  // sem a variável, mantém o ZIP de teste.
+  const extensionStoreUrl = (import.meta.env.VITE_EXTENSION_STORE_URL ?? '').trim()
   // "Conectada" escondia credencial incompleta: na Shopee (busca só por API) o
   // App ID sem a Senha da API deixava o card verde e a automação sem ofertas.
   // OAuth do Mercado Livre pendente: o card NÃO pode dizer só "Conectada" —
@@ -1106,16 +1111,44 @@ function PlatformCard({
                 Captura assistida (extensão do navegador)
               </summary>
               <p className="mt-2 text-xs leading-relaxed text-muted">
-                A API do Mercado Livre não libera o preço de anúncios de terceiros. Com a extensão você abre o
-                produto no ML (já logado) e envia para a Vupia com um clique — o navegador só precisa estar
-                aberto no momento da captura.
+                A API do Mercado Livre não libera o preço de anúncios de terceiros. Com a extensão conectada, a
+                coleta roda sozinha enquanto o navegador estiver aberto: ela lê os produtos do ML já logado e
+                envia para a Vupia, que usa os preços nas suas ofertas automáticas. Você não precisa abrir
+                produto por produto.
               </p>
+              <p className="mt-2 text-[11px] leading-relaxed text-warning">
+                O Mercado Livre restringe consultas automatizadas pela própria plataforma. Para manter o serviço
+                estável e evitar bloqueios, a captura do ML é limitada a <strong>2 produtos por vez</strong>
+                {mlCaptureLimit > 0 ? (
+                  <> (seu plano permite até <strong>{mlCaptureLimit} capturas por dia</strong>)</>
+                ) : null}.
+                Shopee, Amazon e AliExpress continuam automáticos.
+              </p>
+              {extensionStoreUrl ? (
+                <a
+                  href={extensionStoreUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
+                >
+                  Instalar extensão ↗
+                </a>
+              ) : (
+                <a
+                  href="/downloads/vupia-extensao-mercadolivre.zip"
+                  download
+                  className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
+                >
+                  Baixar extensão (.zip) ↓
+                </a>
+              )}
               <a
-                href="/downloads/vupia-extensao-mercadolivre.zip"
-                download
-                className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
+                href="/instalar-extensao.html"
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 ml-3 inline-block text-xs font-medium text-primary hover:underline"
               >
-                Baixar extensão (.zip) ↓
+                Como instalar (passo a passo)
               </a>
               <a
                 href="/privacidade-extensao.html"

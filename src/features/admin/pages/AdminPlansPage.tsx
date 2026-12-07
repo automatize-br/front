@@ -62,6 +62,7 @@ const LIMIT_FIELDS: { key: Exclude<keyof IPlanLimits, 'marketplaces' | 'pollsEna
   { key: 'dailyUserTotal', label: 'Teto de envios/dia do usuário (0 = sem teto)' },
   { key: 'minSendGapMinutes', label: 'Piso entre envios do grupo (min, mínimo 10)' },
   { key: 'groupsPerSend', label: 'Grupos por envio (0 = todos os ativos)' },
+  { key: 'mlCapturesPerDay', label: 'Capturas do Mercado Livre/dia (2 por vez)' },
 ]
 
 interface EditForm {
@@ -94,6 +95,7 @@ const EMPTY_LIMITS: Record<Exclude<keyof IPlanLimits, 'marketplaces' | 'pollsEna
   dailyUserTotal: '0',
   minSendGapMinutes: '10',
   groupsPerSend: '1',
+  mlCapturesPerDay: '10',
 }
 
 const EMPTY_FORM: EditForm = {
@@ -300,6 +302,7 @@ export default function AdminPlansPage() {
         dailyUserTotal: String(plan.limits.dailyUserTotal ?? 0),
         minSendGapMinutes: String(plan.limits.minSendGapMinutes ?? 10),
         groupsPerSend: String(plan.limits.groupsPerSend ?? 0),
+        mlCapturesPerDay: String(plan.limits.mlCapturesPerDay ?? 10),
       },
       marketplaces: [...(plan.limits.marketplaces ?? [])],
       gates: {

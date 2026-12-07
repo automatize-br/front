@@ -65,15 +65,17 @@
   <body>
     <div class="wrap">
       <header><strong>Vupia</strong><span>Teste de coleta automática (POC)</span></header>
-      <h1>5 produtos, abas ocultas, sem enviar dados</h1>
+      <h1>2 produtos por vez, abas ocultas, sem enviar dados</h1>
       <p>
         Este teste abre cada URL abaixo em uma aba em segundo plano (você precisa estar logado no Mercado Livre),
         espera carregar, lê título/preço/imagem e fecha a aba. Nada é enviado para a API — serve para medir
         sucesso e se o ML apresenta desafio. <strong>Mantenha esta aba aberta durante o teste.</strong>
+        <br /><br />O Mercado Livre restringe consultas automatizadas pela própria plataforma. Para manter o serviço
+        estável e evitar bloqueios, a captura do ML é limitada a <strong>2 produtos por vez</strong>.
       </p>
 
       <div class="card">
-        <label for="urls">URLs dos produtos (1 por linha, até 5)</label>
+        <label for="urls">URLs dos produtos (1 por linha, até 2)</label>
         <textarea id="urls" spellcheck="false"></textarea>
         <div class="row">
           <div class="field">
