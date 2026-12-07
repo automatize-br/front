@@ -166,3 +166,10 @@ Assim o login/armazenamento continuam os mesmos ao trocar de uma para a outra.
 
 > Ao adicionar a chave, uma instalação antiga "sem chave" passa a ter outro ID.
 > Nesse caso, remova a extensão antiga, carregue a nova pasta e faça login de novo.
+
+## 12) URL pública aprovada
+
+`https://chromewebstore.google.com/detail/vupia-%E2%80%94-captura-mercado-l/ijagbjccnjcnkknjajncmehkpnkilkdf`
+
+O front usa essa URL como fallback (`EXTENSION_STORE_URL` em `PlatformsPage.tsx`);
+`VITE_EXTENSION_STORE_URL` pode sobrescrever no build.
