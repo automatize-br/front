@@ -148,10 +148,20 @@ async function waitForComplete(tabId, timeoutMs) {
   return false
 }
 
-async function extractFrom(tabId) {
-  for (let attempt = 0; attempt < 4; attempt += 1) {
+/** Compara permalinks sem query/hash (a listagem adiciona tracking). */
+function normalizeUrl(url) {
+  try {
+    const parsed = new URL(url)
+    return `${parsed.origin}${parsed.pathname}`
+  } catch {
+    return String(url)
+  }
+}
+
+async function extractListFrom(tabId) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
     try {
-      const response = await chrome.tabs.sendMessage(tabId, { type: 'vupia:extract' })
+      const response = await chrome.tabs.sendMessage(tabId, { type: 'vupia:extract-list' })
       if (response) return response
     } catch {
       // content script ainda não pronto
@@ -192,7 +202,7 @@ async function collectOnce() {
   }
 
   const data = queue.body.data || {}
-  const items = Array.isArray(data.items) ? data.items.slice(0, 2) : []
+  const items = Array.isArray(data.items) ? data.items.slice(0, 1) : []
   if (items.length === 0) {
     await chrome.storage.local.set({
       lastCollect: {
@@ -215,58 +225,66 @@ async function collectOnce() {
     let tabId = null
     const started = Date.now()
     try {
-      const tab = await chrome.tabs.create({ url: item.url, active: false })
+      const tab = await chrome.tabs.create({ url: item.searchUrl, active: false })
       tabId = tab.id
       const complete = await waitForComplete(tabId, 25_000)
-      if (!complete) throw new Error('timeout ao carregar')
+      if (!complete) throw new Error('timeout ao carregar a listagem')
       await sleep(2_500)
-      const response = await extractFrom(tabId)
-      if (!response) throw new Error('content script não respondeu')
-      if (response.challenge) {
+      const list = await extractListFrom(tabId)
+      if (!list) throw new Error('content script não respondeu na listagem')
+      if (list.challenge) {
         await pauseCollector('CHALLENGE')
-        results.push({ productId: item.productId, ok: false, challenge: true, ms: Date.now() - started })
+        results.push({ ok: false, challenge: true, ms: Date.now() - started })
         break
       }
-      if (!response.ok || !response.payload?.currentPrice) {
+      const skip = new Set(
+        (Array.isArray(item.skipPermalinks) ? item.skipPermalinks : []).map(normalizeUrl),
+      )
+      const maxOffers = Math.max(1, Math.min(2, Number(item.maxOffers) || 2))
+      const offers = (Array.isArray(list.offers) ? list.offers : [])
+        .filter((offer) => offer?.permalink && !skip.has(normalizeUrl(offer.permalink)))
+        .slice(0, maxOffers)
+      if (offers.length === 0) {
         failed += 1
-        results.push({ productId: item.productId, ok: false, reason: 'NO_PRICE', ms: Date.now() - started })
+        results.push({ ok: false, reason: 'NO_OFFERS', ms: Date.now() - started })
         continue
       }
-      const payload = response.payload
-      const saved = await apiRequest('/platforms/mercadolivre/capture', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          productId: item.productId,
-          selectionId: item.selectionId,
-          title: payload.title,
-          price: payload.currentPrice,
-          originalPrice: payload.originalPrice ?? null,
-          image: payload.images?.[0] ?? null,
-          permalink: payload.originalUrl,
-        }),
-      })
-      if (saved.status === 429) {
-        await pauseCollector('DAILY_LIMIT', 30 * 60 * 1000)
-        results.push({ productId: item.productId, ok: false, reason: 'DAILY_LIMIT', ms: Date.now() - started })
-        break
-      }
-      if (saved.status === 200 || saved.status === 201) {
-        captured += 1
-        results.push({ productId: item.productId, ok: true, ms: Date.now() - started })
-      } else {
-        failed += 1
-        results.push({
-          productId: item.productId,
-          ok: false,
-          reason: saved.body?.message || `HTTP ${saved.status}`,
-          ms: Date.now() - started,
+      for (const offer of offers) {
+        const saved = await apiRequest('/platforms/mercadolivre/capture', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            selectionId: item.selectionId,
+            title: offer.title,
+            price: offer.price,
+            originalPrice: null,
+            image: offer.image ?? null,
+            permalink: offer.permalink,
+            ...(offer.productId ? { productId: offer.productId } : {}),
+          }),
         })
+        if (saved.status === 429) {
+          await pauseCollector('DAILY_LIMIT', 30 * 60 * 1000)
+          results.push({ ok: false, reason: 'DAILY_LIMIT', ms: Date.now() - started })
+          break
+        }
+        if (saved.status === 200 || saved.status === 201) {
+          captured += 1
+          results.push({ productId: offer.productId ?? null, ok: true, ms: Date.now() - started })
+        } else {
+          failed += 1
+          results.push({
+            productId: offer.productId ?? null,
+            ok: false,
+            reason: saved.body?.message || `HTTP ${saved.status}`,
+            ms: Date.now() - started,
+          })
+        }
+        await sleep(1_000)
       }
     } catch (error) {
       failed += 1
       results.push({
-        productId: item.productId,
         ok: false,
         reason: error instanceof Error ? error.message : String(error),
         ms: Date.now() - started,
@@ -274,7 +292,7 @@ async function collectOnce() {
     } finally {
       if (tabId !== null) await chrome.tabs.remove(tabId).catch(() => undefined)
     }
-    await sleep(5_000)
+    await sleep(3_000)
   }
 
   await chrome.storage.local.set({
