@@ -150,9 +150,9 @@ VITE_EXTENSION_STORE_URL=https://chromewebstore.google.com/detail/<slug>/<id>
 Com a variável preenchida, o modal do Mercado Livre troca "Baixar extensão (.zip)" por
 **"Instalar extensão"** apontando para a loja. Sem ela, continua o ZIP de teste.
 
-## 11) Build da LOJA (0.3.1, sem POC) e chave pública
+## 11) Build da LOJA para a PRÓXIMA versão (só se houver bug/melhoria) e chave pública
 
-O ZIP de teste do front mantém a página POC. Para a loja, gere o pacote limpo:
+A **0.3.0 aprovada é a versão atual** — não suba outra sem bug/melhoria. O ZIP de teste do front mantém a página POC. Quando precisar de uma nova versão, gere o pacote limpo:
 
 ```bash
 cd FRONT
