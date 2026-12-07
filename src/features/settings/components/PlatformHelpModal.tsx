@@ -9,6 +9,7 @@ import Modal from '../../../components/ui/Modal.tsx'
 import SendProductModal from '../../products/components/SendProductModal.tsx'
 import ProductResultRow from '../../products/components/ProductResultRow.tsx'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
+import { EXTENSION_STORE_URL } from '../../../constants/extension.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import type {
   AutomationLevel,
@@ -105,6 +106,33 @@ export default function PlatformHelpModal({ open, onClose, name, capability, acc
                   )
                 })}
               </ul>
+            ) : null}
+            {capability?.marketplace === 'mercadolivre' ? (
+              <div className="mt-2 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-[11px] leading-relaxed text-ink">
+                <p className="font-semibold">Preço do ML: use a extensão</p>
+                <p className="mt-0.5 text-muted">
+                  A API do Mercado Livre não entrega o preço de anúncio de terceiros. A extensão captura até 2
+                  produtos por vez enquanto o navegador estiver aberto.
+                </p>
+                <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
+                  <a
+                    href={EXTENSION_STORE_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-primary hover:underline"
+                  >
+                    Instalar extensão (Chrome Web Store) ↗
+                  </a>
+                  <a
+                    href="/instalar-extensao.html"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-muted hover:underline"
+                  >
+                    Como instalar
+                  </a>
+                </div>
+              </div>
             ) : null}
             <div className="mt-2 flex gap-2">
               <InputField
