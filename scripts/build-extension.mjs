@@ -12,7 +12,11 @@ import { join, relative, sep } from 'node:path'
 const ROOT = process.cwd()
 const SOURCE = join(ROOT, 'extension', 'mercadolivre')
 const OUT_DIR = join(ROOT, 'public', 'downloads')
-const OUT_FILE = join(OUT_DIR, 'vupia-extensao-mercadolivre.zip')
+const STORE_BUILD = process.argv.includes('--store')
+const OUT_FILE = join(
+  OUT_DIR,
+  STORE_BUILD ? 'vupia-extensao-mercadolivre-store.zip' : 'vupia-extensao-mercadolivre.zip',
+)
 
 function walk(directory, base = directory) {
   const files = []
@@ -107,15 +111,54 @@ function buildZip(files) {
   return Buffer.concat([...localParts, centralBuffer, end])
 }
 
+/**
+ * Build da LOJA (0.3.1): remove a página/botão de diagnóstico POC. O ZIP do
+ * front continua com o POC para testes internos.
+ */
+function transformStoreFiles(files) {
+  return files
+    .filter((file) => !['options.html', 'options.js'].includes(file.name))
+    .map((file) => {
+      if (file.name === 'manifest.json') {
+        const manifest = JSON.parse(file.data.toString('utf8'))
+        manifest.version = '0.3.1'
+        delete manifest.options_ui
+        return { ...file, data: Buffer.from(JSON.stringify(manifest, null, 2) + '\n') }
+      }
+      if (file.name === 'popup.html') {
+        const html = file.data
+          .toString('utf8')
+          .replace(/^\s*<button id="open-poc"[^\n]*\n/m, '')
+        return { ...file, data: Buffer.from(html) }
+      }
+      if (file.name === 'popup.js') {
+        const js = file.data
+          .toString('utf8')
+          .replace(
+            /document\.getElementById\('open-poc'\)\.addEventListener\('click', \(\) => \{\n\s*chrome\.runtime\.openOptionsPage\(\)\n\}\)\n?/,
+            '',
+          )
+        return { ...file, data: Buffer.from(js) }
+      }
+      if (file.name === 'README.txt') {
+        const text = file.data.toString('utf8').split('\nTeste de coleta (POC)')[0]
+        return { ...file, data: Buffer.from(text) }
+      }
+      return file
+    })
+}
+
 if (!statSync(SOURCE, { throwIfNoEntry: false })) {
   console.error(`Pasta não encontrada: ${SOURCE}`)
   process.exit(1)
 }
 
-const files = walk(SOURCE).sort((a, b) => a.name.localeCompare(b.name))
+const walked = walk(SOURCE).sort((a, b) => a.name.localeCompare(b.name))
+const files = STORE_BUILD ? transformStoreFiles(walked) : walked
 mkdirSync(OUT_DIR, { recursive: true })
 const zip = buildZip(files)
 writeFileSync(OUT_FILE, zip)
 console.log(
-  `Extensão empacotada: ${relative(ROOT, OUT_FILE)} (${(zip.length / 1024).toFixed(0)} KB, ${files.length} arquivos)`,
+  `Extensão ${STORE_BUILD ? 'da LOJA (0.3.1, sem POC)' : 'de teste'} empacotada: ` +
+    `${relative(ROOT, OUT_FILE)} (${(zip.length / 1024).toFixed(0)} KB, ${files.length} arquivos)`,
 )

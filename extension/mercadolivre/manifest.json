@@ -47,5 +47,6 @@
   "options_ui": {
     "page": "options.html",
     "open_in_tab": true
-  }
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnVrtArCY5y1viJ1fPF6SZeW7p5di5pK1ucyZlUd6bSCQliucZFCM31dPNrbauGjpO1vuZzjPxC9rONNiPprPErAdcqRDpxdRQqiAZxN23qdwHpoixCZ7Zu+26qPdrOozA2SuE35BKGhIXBpMfZTxiH7cKWB/IiL/3vbhuVVSQIcwoYGV5rywRxeIDVsnjWspwcNplvMc814wdC/Y1FbmUcdzyD8WkV+tYpVwkT/yuH5yZ4HmttpGJK9SFe3FlHcrSPZRZ95kRfqr7dZ+xme+8oOpfpynx34MJxEu4lF0mrouIOLLSKSt3vANXk4gNNd8t+cxjbVJmpQkQsF0g8bYBQIDAQAB"
 }
