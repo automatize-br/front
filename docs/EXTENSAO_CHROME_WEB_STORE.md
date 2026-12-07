@@ -177,5 +177,5 @@ Assim o login/armazenamento continuam os mesmos ao trocar de uma para a outra.
 
 `https://chromewebstore.google.com/detail/vupia-%E2%80%94-captura-mercado-l/ijagbjccnjcnkknjajncmehkpnkilkdf`
 
-O front usa essa URL como fallback (`EXTENSION_STORE_URL` em `PlatformsPage.tsx`);
+O front usa essa URL como fallback (`EXTENSION_STORE_URL` em `src/constants/extension.ts`);
 `VITE_EXTENSION_STORE_URL` pode sobrescrever no build.
