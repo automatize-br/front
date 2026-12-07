@@ -10,6 +10,7 @@ import SendProductModal from '../../products/components/SendProductModal.tsx'
 import ProductResultRow from '../../products/components/ProductResultRow.tsx'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
 import { EXTENSION_STORE_URL } from '../../../constants/extension.ts'
+import { ML_GUIDE_URL } from '../../../constants/guides.ts'
 import { toApiError } from '../../../services/apiClient.ts'
 import type {
   AutomationLevel,
@@ -130,6 +131,14 @@ export default function PlatformHelpModal({ open, onClose, name, capability, acc
                     className="font-medium text-muted hover:underline"
                   >
                     Como instalar
+                  </a>
+                  <a
+                    href={ML_GUIDE_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-primary hover:underline"
+                  >
+                    Guia completo: das chaves da API até a automação ↗
                   </a>
                 </div>
               </div>
