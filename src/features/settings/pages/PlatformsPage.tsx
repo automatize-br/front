@@ -41,6 +41,7 @@ import Tooltip from '../../../components/ui/Tooltip.tsx'
 import NetworkCard from '../components/NetworkCard.tsx'
 import PlatformHelpModal from '../components/PlatformHelpModal.tsx'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
+import { EXTENSION_STORE_URL } from '../../../constants/extension.ts'
 import { planApi } from '../../../services/planApi.ts'
 import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
@@ -423,10 +424,6 @@ interface PlatformAdminControls {
   onMoveUp?: () => void
   onMoveDown?: () => void
 }
-
-/** URL pública da extensão na Chrome Web Store (não listada). */
-const EXTENSION_STORE_URL =
-  'https://chromewebstore.google.com/detail/vupia-%E2%80%94-captura-mercado-l/ijagbjccnjcnkknjajncmehkpnkilkdf'
 
 interface PlatformCardProps {
   config: PlatformConfig
