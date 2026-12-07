@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { CheckCircle2, ExternalLink, Play, Search } from 'lucide-react'
 
 import Button from '../../../components/ui/Button.tsx'
+import { ML_GUIDE_URL } from '../../../constants/guides.ts'
 
 interface Step {
   title: string
@@ -76,6 +77,10 @@ const modules: Module[] = [
                 url: 'https://www.mercadolivre.com.br/l/afiliados-home?isSparkleRedirect=true#variant_sparkle/mlb-afiliados=268300&origin=sparkle',
               },
             ],
+          },
+          {
+            title: 'Siga o guia completo: das chaves da API até a oferta automática.',
+            links: [{ label: 'guia-mercado-livre.html', url: ML_GUIDE_URL }],
           },
         ],
       },

@@ -173,6 +173,15 @@ Assim o login/armazenamento continuam os mesmos ao trocar de uma para a outra.
 > Ao adicionar a chave, uma instalação antiga "sem chave" passa a ter outro ID.
 > Nesse caso, remova a extensão antiga, carregue a nova pasta e faça login de novo.
 
+## 11.1) Guia completo para o cliente
+
+`https://app.vupia.com.br/guia-mercado-livre.html` — passo a passo (com telas
+ilustradas) das chaves da API no DevCenter, Tag/Código, autorização OAuth,
+extensão, automação e primeira oferta. Versão em PDF:
+`https://app.vupia.com.br/downloads/guia-mercado-livre.pdf` (gerada da própria
+página). Linkado na ajuda/modal do Mercado Livre, no modal de plataformas e nas
+aulas de integração.
+
 ## 12) URL pública aprovada
 
 `https://chromewebstore.google.com/detail/vupia-%E2%80%94-captura-mercado-l/ijagbjccnjcnkknjajncmehkpnkilkdf`

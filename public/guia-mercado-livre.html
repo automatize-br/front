@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guia completo: Mercado Livre até a oferta automática — Vupia</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --pink: #e91e63;
+        --ink: #18181b;
+        --muted: #52525b;
+        --line: #e4e4e7;
+        --soft: #fafafa;
+        --ml: #ffe600;
+        --ml-ink: #2d3277;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--soft);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+        line-height: 1.65;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      header.top { background: #fff; border-bottom: 1px solid var(--line); padding: 14px 20px; position: sticky; top: 0; z-index: 10; }
+      header.top .wrap { max-width: 900px; margin: 0 auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      header.top strong { color: var(--pink); font-size: 20px; letter-spacing: -0.3px; }
+      header.top span { color: var(--muted); font-size: 13px; }
+      header.top .actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+      main { max-width: 900px; margin: 0 auto; background: #fff; padding: 32px 24px 64px; }
+      h1 { font-size: 28px; line-height: 1.2; margin: 4px 0 8px; letter-spacing: -0.6px; }
+      h2 { font-size: 20px; margin: 36px 0 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+      h2 .num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 999px; background: var(--pink); color: #fff; font-size: 14px; margin-right: 8px; vertical-align: 2px; }
+      h3 { font-size: 15px; margin: 22px 0 6px; }
+      p, li { color: var(--ink); }
+      .muted { color: var(--muted); }
+      .lead { font-size: 15px; color: var(--muted); }
+      ol, ul { padding-left: 22px; }
+      li { margin: 6px 0; }
+      a { color: var(--pink); }
+      code { background: #f4f4f5; border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; font-size: 13px; }
+      .btn { display: inline-block; margin: 6px 0; background: var(--pink); color: #fff; text-decoration: none; font-weight: 700; padding: 11px 18px; border-radius: 999px; font-size: 14px; border: 0; cursor: pointer; }
+      .btn.light { background: #fff; color: var(--pink); border: 1px solid var(--pink); }
+      .note, .warn, .ok { border-radius: 12px; padding: 13px 15px; font-size: 14px; margin: 14px 0; }
+      .note { border: 1px solid #bfdbfe; background: #eff6ff; color: #1e3a8a; }
+      .warn { border: 1px solid #fde68a; background: #fffbeb; color: #92400e; }
+      .ok { border: 1px solid #bbf7d0; background: #f0fdf4; color: #166534; }
+      .internal { display: inline-block; background: #18181b; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; vertical-align: 2px; }
+      .steps { counter-reset: step; list-style: none; padding-left: 0; }
+      .steps > li { counter-increment: step; position: relative; padding-left: 40px; margin: 16px 0; }
+      .steps > li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 999px; background: #fce7f3; color: var(--pink); font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+      .toc { background: var(--soft); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin: 20px 0; }
+      .toc ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 26px; font-size: 14px; }
+      .toc li { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+      .toc-n { flex: none; width: 16px; text-align: right; font-weight: 700; color: var(--pink); font-variant-numeric: tabular-nums; }
+      .toc a { color: var(--ink); text-decoration: none; }
+      .toc a:hover { color: var(--pink); }
+
+      /* ── mock de tela (ilustração) ─────────────────────────────────────── */
+      figure.shot { margin: 16px 0 6px; }
+      .mock { border: 1px solid #d4d4d8; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 6px 18px rgba(24, 24, 27, 0.06); }
+      .mock-bar { display: flex; align-items: center; gap: 6px; background: #f4f4f5; border-bottom: 1px solid var(--line); padding: 8px 10px; }
+      .mock-bar i { width: 9px; height: 9px; border-radius: 50%; background: #d4d4d8; display: block; }
+      .mock-url { margin-left: 8px; flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .mock-body { padding: 16px 18px 18px; }
+      .mock-ml { background: var(--ml); padding: 8px 16px; display: flex; align-items: center; gap: 8px; }
+      .mock-ml b { color: var(--ml-ink); font-size: 14px; letter-spacing: -0.2px; }
+      .mock-ml .pill { margin-left: auto; background: rgba(45, 50, 119, 0.12); color: var(--ml-ink); font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+      .mock-title { font-weight: 700; font-size: 15px; margin: 0 0 2px; }
+      .mock-sub { font-size: 12px; color: var(--muted); margin: 0 0 14px; }
+      .grid2 { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+      .field { font-size: 12px; color: #3f3f46; min-width: 0; }
+      .field > span { display: block; font-weight: 600; margin-bottom: 4px; font-size: 12px; }
+      .field > div { border: 1px solid #d4d4d8; border-radius: 6px; padding: 7px 9px; background: #fff; font-size: 12px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .field > div.tall { font-family: inherit; white-space: normal; font-size: 12px; color: var(--muted); min-height: 42px; }
+      .field > div.empty { color: #a1a1aa; }
+      .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+      .tag { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 600; color: #3f3f46; background: #fff; }
+      .tag.on { border-color: var(--pink); background: #fdf2f8; color: var(--pink); }
+      .tag.green { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
+      .tag.amber { border-color: #fde68a; background: #fffbeb; color: #92400e; }
+      .btn-s { display: inline-block; background: var(--pink); color: #fff; border-radius: 6px; padding: 7px 12px; font-size: 12px; font-weight: 700; }
+      .btn-s.gray { background: #fff; color: #3f3f46; border: 1px solid #d4d4d8; }
+      .btn-s.blue { background: #3483fa; }
+      .btn-s.yellow { background: var(--ml); color: var(--ml-ink); border: 1px solid rgba(45, 50, 119, 0.25); }
+      .checks { display: grid; gap: 6px; margin-top: 12px; font-size: 12px; }
+      .check { display: flex; gap: 8px; align-items: flex-start; color: #3f3f46; }
+      .check i { width: 15px; height: 15px; border-radius: 4px; border: 1px solid #a1a1aa; flex: none; margin-top: 2px; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 10px; color: #fff; }
+      .check i.on { background: var(--pink); border-color: var(--pink); }
+      .check i.on::after { content: '✓'; }
+      .side { display: grid; grid-template-columns: 150px 1fr; gap: 14px; }
+      .side .menu { border-right: 1px solid var(--line); padding-right: 10px; font-size: 12px; color: var(--muted); }
+      .side .menu b { display: block; color: var(--pink); font-size: 13px; margin-bottom: 10px; }
+      .side .menu span { display: block; padding: 4px 8px; border-radius: 6px; margin-bottom: 2px; }
+      .side .menu span.on { background: #fdf2f8; color: var(--pink); font-weight: 600; }
+      .split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .cell { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 12px; }
+      .cell b { display: block; font-size: 12px; margin-bottom: 2px; }
+      .cell.green { border-color: #bbf7d0; background: #f0fdf4; }
+      .cell.amber { border-color: #fde68a; background: #fffbeb; }
+      figcaption { font-size: 11.5px; color: var(--muted); margin-top: 12px; }
+      figcaption em { font-style: normal; color: #b45309; font-weight: 600; }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 12px 0; }
+      th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+      th { background: var(--soft); font-size: 12px; text-transform: uppercase; letter-spacing: 0.3px; color: var(--muted); }
+      .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #f4f4f5; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 0 5px; font-size: 12px; }
+      .flow { display: grid; gap: 8px; margin: 16px 0; }
+      .flow .f-item { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+      .flow .f-item b { color: var(--pink); flex: none; }
+      .flow .f-item span { color: #3f3f46; font-size: 12.5px; }
+      footer.page { max-width: 900px; margin: 0 auto; padding: 16px 24px 48px; color: var(--muted); font-size: 12px; }
+      @media (max-width: 640px) {
+        table { display: block; overflow-x: auto; }
+        table th, table td { white-space: normal; }
+        .toc ul { grid-template-columns: 1fr; }
+        .grid2, .split { grid-template-columns: 1fr; }
+        .side { grid-template-columns: 1fr; }
+        .side .menu { border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 8px; }
+        .side .menu span { display: inline-block; }
+      }
+      @media print {
+        header.top { position: static; }
+        header.top .actions, .screen-only { display: none !important; }
+        body { background: #fff; }
+        main { padding: 0; max-width: none; }
+        h2 { break-after: avoid; }
+        figure.shot, .note, .warn, .ok, table { break-inside: avoid; }
+        a { color: var(--ink); text-decoration: underline; }
+        .mock { box-shadow: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap">
+        <strong>Vupia</strong>
+        <span>Guia do Mercado Livre — das chaves da API até a oferta automática</span>
+        <div class="actions">
+          <a class="btn light screen-only" href="/downloads/guia-mercado-livre.pdf" download>Baixar PDF</a>
+          <a class="btn" href="/instalar-extensao.html">Instalar extensão</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <h1>Guia completo: Mercado Livre até a oferta automática</h1>
+      <p class="lead">
+        Este guia cobre <strong>todo o caminho</strong>: criar a aplicação e obter as chaves da API do Mercado Livre,
+        conectar a sua conta de afiliado, autorizar a API oficial, instalar a extensão de captura, criar a automação
+        e conferir a primeira oferta enviada.
+      </p>
+
+      <div class="note">
+        <strong>Como usar:</strong> a <strong>Parte 1</strong> é técnica e feita <strong>uma única vez pela equipe
+        Vupia</strong> (dono do aplicativo no Mercado Livre). O cliente começa na <strong>Parte 2</strong>. As telas
+        abaixo são <strong>ilustrativas</strong> — os nomes dos campos, botões e endereços são exatamente os reais,
+        mas o visual do Mercado Livre e da Vupia pode mudar com o tempo.
+      </div>
+
+      <div class="toc">
+        <strong>Sumário</strong>
+        <ul>
+          <li><span class="toc-n">0</span><a href="#fluxo">Visão geral do fluxo</a></li>
+          <li><span class="toc-n">1</span><a href="#parte1">Criar o app e obter as chaves (API)</a></li>
+          <li><span class="toc-n">2</span><a href="#parte2">Conectar Tag e Código (afiliado)</a></li>
+          <li><span class="toc-n">3</span><a href="#parte3">Autorizar a API oficial (OAuth)</a></li>
+          <li><span class="toc-n">4</span><a href="#parte4">Instalar a extensão de captura</a></li>
+          <li><span class="toc-n">5</span><a href="#parte5">Criar a automação com Mercado Livre</a></li>
+          <li><span class="toc-n">6</span><a href="#parte6">Primeira captura e primeira oferta</a></li>
+          <li><span class="toc-n">7</span><a href="#parte7">Checklist final</a></li>
+          <li><span class="toc-n">8</span><a href="#parte8">Problemas comuns</a></li>
+          <li><span class="toc-n">9</span><a href="#parte9">Privacidade e limites</a></li>
+        </ul>
+      </div>
+
+      <!-- ================================================================ -->
+      <h2 id="fluxo"><span class="num">0</span>Visão geral do fluxo</h2>
+      <div class="flow">
+        <div class="f-item"><b>1</b><div>Aplicativo no Mercado Livre Developers + <strong>App ID / Secret</strong> <span>· uma vez, pela Vupia</span></div></div>
+        <div class="f-item"><b>2</b><div><strong>Tag + Código</strong> de afiliado salvos em Plataformas <span>· por cliente</span></div></div>
+        <div class="f-item"><b>3</b><div><strong>Autorizar a API oficial</strong> (OAuth) com a conta administradora do ML <span>· por cliente</span></div></div>
+        <div class="f-item"><b>4</b><div><strong>Extensão</strong> instalada e logada na conta Vupia <span>· captura os preços</span></div></div>
+        <div class="f-item"><b>5</b><div><strong>Automação</strong> com o Mercado Livre, categorias, horário e grupo <span>· Ofertas → Programação → Destinos</span></div></div>
+        <div class="f-item"><b>6</b><div><strong>Captura + envio</strong>: 2 preços por rodada e as ofertas entram no rodízio normal <span>· WhatsApp</span></div></div>
+      </div>
+
+      <!-- ================================================================ -->
+      <h2 id="parte1"><span class="num">1</span>Criar o app e obter as chaves da API <span class="internal">Equipe Vupia</span></h2>
+      <p class="muted">
+        Esta parte é feita <strong>uma única vez</strong> pelo dono do aplicativo da Vupia. O cliente <strong>não</strong>
+        cria aplicação nem recebe essas chaves — ele apenas autoriza o app da Vupia na Parte 3.
+      </p>
+
+      <h3>1.1 Acessar o DevCenter</h3>
+      <ul>
+        <li>Entre em <a href="https://developers.mercadolivre.com.br/" target="_blank" rel="noreferrer">developers.mercadolivre.com.br</a> com a conta <strong>administradora</strong> do Mercado Livre.</li>
+        <li>Abra <strong>“Minhas aplicações”</strong> (DevCenter).</li>
+        <li>Selecione o aplicativo existente da Vupia (ID <code>6170023767341415</code>) ou clique em <strong>“Criar aplicação”</strong> se for um ambiente novo.</li>
+      </ul>
+
+      <figure class="shot">
+        <div class="mock">
+          <div class="mock-bar"><i></i><i></i><i></i><span class="mock-url">https://developers.mercadolivre.com.br/devcenter</span></div>
+          <div class="mock-ml"><b>Mercado Livre Developers</b><span class="pill">DevCenter</span></div>
+          <div class="mock-body">
+            <p class="mock-title">Criar aplicação</p>
+            <p class="mock-sub">Os dados podem ser alterados depois, nas configurações do aplicativo.</p>
+            <div class="grid2">
+              <div class="field"><span>Nome</span><div>Scrap de produtos</div></div>
+              <div class="field"><span>Descrição</span><div>Leitura de catálogo para ofertas</div></div>
+            </div>
+            <div class="row"><span class="btn-s yellow">Criar aplicação</span><span class="btn-s gray">Cancelar</span></div>
+          </div>
+        </div>
+        <figcaption>Ilustração 1 — tela de criação do aplicativo no DevCenter. <em>Imagem ilustrativa.</em></figcaption>
+      </figure>
+
+      <h3>1.2 Configurar as URLs de callback (Redirect URI)</h3>
+      <p>Na aba do aplicativo, abra <strong>“URLs de callback”</strong> e cadastre exatamente:</p>
+      <p><code>https://app.vupia.com.br/oauth/mercadolivre</code></p>
+      <div class="warn">
+        <strong>Precisa ser exata:</strong> HTTPS, sem barra no final e sem parâmetros. Se o callback cair na página
+        de vendas ou der erro de <code>redirect_uri</code>, é porque este endereço está diferente no DevCenter.
+        O redirecionamento acontece no <strong>front</strong> (<code>app.vupia.com.br</code>), nunca direto na API.
+      </div>
+
+      <figure class="shot">
+        <div class="mock">
+          <div class="mock-bar"><i></i><i></i><i></i><span class="mock-url">https://developers.mercadolivre.com.br/devcenter/app/6170023767341415</span></div>
+          <div class="mock-ml"><b>Scrap de produtos</b><span class="pill">App ID 6170023767341415</span></div>
+          <div class="mock-body">
+            <p class="mock-title">URLs de callback</p>
+            <p class="mock-sub">Endereços que o Mercado Livre pode redirecionar após a autorização.</p>
+            <div class="field"><span>Redirect URI</span><div>https://app.vupia.com.br/oauth/mercadolivre</div></div>
+            <div class="row"><span class="btn-s yellow">Salvar</span><span class="tag green">URL válida</span></div>
+          </div>
+        </div>
+        <figcaption>Ilustração 2 — cadastro da URL de callback (a mesma do <code>.env</code> da API). <em>Imagem ilustrativa.</em></figcaption>
+      </figure>
+
+      <h3>1.3 Liberar as permissões funcionais</h3>
+      <p>Na aba de <strong>permissões/configurações</strong> do aplicativo, habilite como <strong>Somente leitura</strong>:</p>
+      <ul>
+        <li><strong>Publicação e sincronização</strong> — libera <code>/products/search</code> e <code>/products/{id}</code> (é o que a busca usa).</li>
+        <li><strong>Métricas do negócio</strong> — libera destaques e tendências (opcional).</li>
+        <li><strong>Promoções, cupons e descontos</strong> — opcional.</li>
+      </ul>
+      <div class="warn">
+        Sem “Publicação e sincronização” em leitura, a API responde
+        <code>403 PA_UNAUTHORIZED_RESULT_FROM_POLICIES</code> e nenhuma oferta do ML é encontrada, mesmo com a conta
+        autorizada. Depois de mudar, <strong>refaça a autorização</strong> (Parte 3).
+      </div>
+
+      <figure class="shot">
+        <div class="mock">
+          <div class="mock-bar"><i></i><i></i><i></i><span class="mock-url">https://developers.mercadolivre.com.br/devcenter/app/6170023767341415/permissoes</span></div>
+          <div class="mock-ml"><b>Permissões funcionais</b><span class="pill">Somente leitura</span></div>
+          <div class="mock-body">
+            <div class="checks">
+              <div class="check"><i class="on"></i><div><strong>Publicação e sincronização</strong> — Somente leitura (GET)</div></div>
+              <div class="check"><i class="on"></i><div><strong>Métricas do negócio</strong> — Somente leitura</div></div>
+              <div class="check"><i></i><div><strong>Promoções, cupons e descontos</strong> — opcional</div></div>
+            </div>
+            <div class="row"><span class="btn-s yellow">Salvar alterações</span></div>
+          </div>
+        </div>
+        <figcaption>Ilustração 3 — permissões de leitura que liberam a busca de catálogo. <em>Imagem ilustrativa.</em></figcaption>
+      </figure>
+
+      <h3>1.4 Copiar o App ID e o Secret</h3>
+      <p>
+        Em <strong>“Credenciais”</strong> (ou “Chaves da aplicação”) ficam o <strong>App ID</strong> (Client ID) e o
+        <strong>Secret Key</strong> (Client Secret).
+      </p>
+      <ul>
+        <li>O <strong>App ID</strong> é público (identifica o app).</li>
+        <li>O <strong>Secret</strong> é a senha do aplicativo: <strong>nunca</strong> compartilhe, cole em ticket/chat
+          ou versione no Git.</li>
+        <li>Se o Secret vazar ou for perdido, use <strong>“Regenerar”</strong> e atualize o ambiente da API.</li>
+      </ul>
+
+      <figure class="shot">
+        <div class="mock">
+          <div class="mock-bar"><i></i><i></i><i></i><span class="mock-url">https://developers.mercadolivre.com.br/devcenter/app/6170023767341415/credenciais</span></div>
+          <div class="mock-ml"><b>Credenciais da aplicação</b><span class="pill">Produção</span></div>
+          <div class="mock-body">
+            <div class="grid2">
+              <div class="field"><span>App ID (Client ID)</span><div>6170023767341415</div></div>
+              <div class="field"><span>Secret Key (Client Secret)</span><div>••••••••••••••••••••••••••••</div></div>
+            </div>
+            <div class="row"><span class="btn-s gray">Copiar App ID</span><span class="btn-s gray">Copiar Secret</span><span class="btn-s yellow">Regenerar Secret</span></div>
+          </div>
+        </div>
+        <figcaption>Ilustração 4 — App ID e Secret Key. O Secret aparece completo só na criação/regeneração. <em>Imagem ilustrativa.</em></figcaption>
+      </figure>
+
+      <h3>1.5 Onde as chaves são configuradas na Vupia</h3>
+      <p>No <code>.env</code> da <strong>API</strong> de produção:</p>
+      <div class="field" style="margin: 10px 0">
+        <div class="tall" style="font-family: ui-monospace, monospace; white-space: pre; overflow-x: auto">MERCADOLIVRE_CLIENT_ID=6170023767341415
+MERCADOLIVRE_CLIENT_SECRET=••••••••••••••••••••••
+MERCADOLIVRE_OAUTH_REDIRECT_URI=https://app.vupia.com.br/oauth/mercadolivre
+APP_URL=https://app.vupia.com.br</div>
+      </div>
+      <p class="muted">Depois de alterar, reinicie a API (<code>pm2 restart vupia-api</code>) e refaça a autorização dos clientes que já estavam conectados.</p>
+
+      <div class="ok">
+        <strong>Fim da parte técnica.</strong> Com o app criado, o callback cadastrado e as permissões de leitura
+        ligadas, o cliente já pode seguir da Parte 2 em diante.
+      </div>
+
+      <!-- ================================================================ -->
+      <h2 id="parte2"><span class="num">2</span>Conectar Tag e Código (conta de afiliado)</h2>
+      <p>
+        A <strong>Tag</strong> e o <strong>Código</strong> são o que assinam os seus links de afiliado
+        (<code>matt_word</code> e <code>matt_tool</code>). Sem eles, a Vupia encontra a oferta mas não consegue gerar
+        o seu link.
+      </p>
+
+      <h3>2.1 Onde encontrar a Tag e o Código</h3>
+      <ol class="steps">
+        <li>Entre no <a href="https://www.mercadolivre.com.br/l/afiliados-home" target="_blank" rel="noreferrer">programa de afiliados do Mercado Livre</a> com a sua conta.</li>
+        <li>Abra a área de <strong>links/conta</strong> do afiliado.</li>
+        <li>Copie a <strong>Tag</strong> (identificação que aparece nos links) e o <strong>Código</strong> de afiliado.</li>
+      </ol>
+
+      <figure class="shot">
+        <div class="mock">
+          <div class="mock-bar"><i></i><i></i><i></i><span class="mock-url">https://www.mercadolivre.com.br/afiliados</span></div>
+          <div class="mock-ml"><b>Mercado Livre Afiliados</b><span class="pill">Minha conta</span></div>
+          <div class="mock-body">
+            <p class="mock-title">Seus dados de afiliado</p>
+            <p class="mock-sub">Use a Tag e o Código nos links divulgados.</p>
+            <div class="grid2">
+              <div class="field"><span>Tag (matt_word)</span><div>sualoja</div></div>
+              <div class="field"><span>Código (matt_tool)</span><div>12345678</div></div>
+            </div>
+            <div class="row"><span class="tag">Exemplo de link</span><span class="tag on">mercadolivre.com.br/...?matt_word=sualoja&amp;matt_tool=12345678</span></div>
+          </div>
+        </div>
+        <figcaption>Ilustração 5 — painel de afiliado com a Tag e o Código. <em>Imagem ilustrativa.</em></figcaption>
+      </figure>
+
+      <h3>2.2 Salvar na Vupia</h3>
+      <ol class="steps">
+        <li>No menu, abra <strong>Plataformas</strong>.</li>
+        <li>Clique no card <strong>Mercado Livre</strong>.</li>
+        <li>Preencha <strong>“Tag Mercado Livre”</strong> e <strong>“Código do Mercado Livre”</strong>.</li>
+        <li>Clique em <strong>Salvar</strong>. O card passa a mostrar <strong>“Conectada”</strong> e o passo 1 concluído.</li>
+      </ol>
+      <p class="muted">
+        Atalho: se você tiver um link de afiliado completo, cole no campo de link do card — a Vupia extrai a Tag e o
+        Código automaticamente.
+      </p>
+
+      <figure class="shot">
+        <div class="mock">
+          <div class="mock-bar"><i></i><i></i><i></i><span class="mock-url">https://app.vupia.com.br/platforms</span></div>
+          <div class="mock-body">
+            <div class="side">
+              <div class="menu"><b>Vupia</b><span>Dashboard</span><span>Produtos</span><span class="on">Plataformas</span><span>Ofertas automáticas</span></div>
+              <div>
+                <p class="mock-title">Mercado Livre</p>
+                <p class="mock-sub">Conecte sua Tag/Código e autorize a API oficial para receber ofertas.</p>
+                <div class="grid2">
+                  <div class="field"><span>Tag Mercado Livre</span><div>sualoja</div></div>
+                  <div class="field"><span>Código do Mercado Livre</span><div>••••••••</div></div>
+                </div>
+                <div class="row"><span class="btn-s">Salvar</span><span class="tag green">Conectada</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figcaption>Ilustração 6 — card do Mercado Livre com Tag e Código salvos. <em>Imagem ilustrativa.</em></figcaption>
+      </figure>
+
+      <div class="note">
+        <strong>Tag/Código não é senha.</strong> Não use a senha da sua conta do Mercado Livre em nenhum campo da
+        Vupia. O login do ML só acontece na tela oficial dele, na Parte 3.
+      </div>
+
+      <!-- ================================================================ -->
+      <h2 id="parte3"><span class="num">3</span>Autorizar a API oficial (OAuth)</h2>
+      <p>
+        O Mercado Livre exige que <strong>cada conta autorize o aplicativo</strong> para liberar a busca. Sem esse
+        passo, a busca responde <code>403</code> e <strong>nenhuma oferta do ML é encontrada</strong>.
+      </p>
+
+      <h3>3.1 Iniciar a autorização</h3>
+      <ol class="steps">
+        <li>No card do Mercado Livre, clique em <strong>“Autorizar API oficial”</strong> (o botão libera depois de
+          salvar a Tag e o Código).</li>
+        <li>Você será levado ao site do Mercado Livre. Entre com a conta <strong>administradora</strong> da conta de
+          afiliado (não use operador).</li>
+        <li>Confira o aplicativo <strong>“Scrap de produtos”</strong> e clique em <strong>“Autorizar”</strong>.</li>
+        <li>O ML devolve para <code>https://app.vupia.com.br/oauth/mercadolivre</code> e a Vupia volta para
+          <strong>Plataformas</strong> com o selo <strong>“API autorizada”</strong>.</li>
+      </ol>
+
+      <figure class="shot">
+        <div class="mock">
+          <div class="mock-bar"><i></i><i></i><i></i><span class="mock-url">https://auth.mercadolivre.com.br/authorization?response_type=code&amp;client_id=6170023767341415</span></div>
+          <div class="mock-ml"><b>Mercado Livre</b><span class="pill">Autorização</span></div>
+          <div class="mock-body">
+            <p class="mock-title">Autorizar “Scrap de produtos”</p>
+            <p class="mock-sub">Esta aplicação poderá ler o catálogo público e os seus dados de afiliado.</p>
+            <div class="checks">
+              <div class="check"><i class="on"></i><div>Ler catálogo e produtos</div></div>
+              <div class="check"><i class="on"></i><div>Ler métricas e destaques</div></div>
+            </div>
+            <div class="row"><span class="btn-s blue">Autorizar</span><span class="btn-s gray">Cancelar</span></div>
+          </div>
+        </div>
+        <figcaption>Ilustração 7 — tela de consentimento do Mercado Livre. <em>Imagem ilustrativa.</em></figcaption>
+      </figure>
+
+      <h3>3.2 O que acontece depois</h3>
+      <ul>
+        <li>A Vupia guarda os tokens <strong>criptografados</strong>, um por cliente, e renova automaticamente
+          (a cada 6 horas).</li>
+        <li>A autorização é <strong>por cliente</strong>: a sua não vale para outra conta.</li>
+        <li>Para revogar, use <strong>“Remover autorização”</strong> no card. A busca do ML para até autorizar de novo.</li>
+      </ul>
+
+      <div class="warn">
+        <strong>Authorization pendente?</strong> Se o card não ficar “API autorizada”, refaça o clique. Sessão de
+        autorização expirada, outra aba ou armazenamento do navegador limpo fazem o <code>state</code> não conferir —
+        é só recomeçar.
+      </div>
+
+      <!-- ================================================================ -->
+      <h2 id="parte4"><span class="num">4</span>Instalar a extensão de captura</h2>
+      <p>
+        A API oficial do Mercado Livre não entrega o <strong>preço</strong> de anúncios de terceiros para aplicativos
+        não certificados. Por isso a Vupia captura os preços pela <strong>extensão no seu navegador</strong>, usando
+        a sessão do ML que você já tem aberta.
+      </p>
+
+      <h3>4.1 Instalar pela Chrome Web Store</h3>
+      <ol class="steps">
+        <li>Abra a página da extensão:
+          <a href="https://chromewebstore.google.com/detail/vupia-%E2%80%94-captura-mercado-l/ijagbjccnjcnkknjajncmehkpnkilkdf" target="_blank" rel="noreferrer">Vupia — Captura Mercado Livre</a>.</li>
+        <li>Clique em <strong>“Usar no Chrome”</strong> e confirme a instalação.</li>
+        <li>Fixe o ícone da Vupia na barra do navegador.</li>
+        <li>Clique no ícone e entre com o <strong>e-mail e senha da Vupia</strong> (não é a senha do Mercado Livre).</li>
+        <li>Deixe o navegador aberto e logado no Mercado Livre.</li>
+      </ol>
+
+      <figure class="shot">
+        <div class="mock">
+          <div class="mock-bar"><i></i><i></i><i></i><span class="mock-url">chrome-extension://ijagbjccnjcnkknjajncmehkpnkilkdf/popup.html</span></div>
+          <div class="mock-body">
+            <p class="mock-title">Vupia — Captura Mercado Livre</p>
+            <p class="mock-sub">Conectado como voce@email.com</p>
+            <div class="split">
+              <div class="cell green"><b>Coleta automática</b>Ativa</div>
+              <div class="cell"><b>Hoje</b>2 de 10 capturas</div>
+            </div>
+            <div class="row"><span class="btn-s">Coletar agora</span><span class="btn-s gray">Pausar</span></div>
+          </div>
+        </div>
+        <figcaption>Ilustração 8 — popup da extensão conectada, com o botão “Coletar agora”. <em>Imagem ilustrativa.</em></figcaption>
+      </figure>
+
+      <h3>4.2 Limites da captura (importante)</h3>
+      <table>
+        <tr><th>Regra</th><th>Valor</th></tr>
+        <tr><td>Produtos por rodada</td><td><strong>2</strong>, do nicho menos capturado (o nicho muda a cada rodada)</td></tr>
+        <tr><td>Intervalo entre rodadas</td><td><strong>15 minutos</strong></td></tr>
+        <tr><td>Validade do preço capturado</td><td>12 horas</td></tr>
+        <tr><td>Limite diário de capturas</td><td>Plano inicial <strong>10</strong> · intermediário <strong>20</strong> · topo <strong>25</strong></td></tr>
+        <tr><td>Desafio/verificação do ML</td><td>coleta pausada por <strong>1 hora</strong></td></tr>
+      </table>
+      <p class="muted">
+        Capturas <strong>não consomem</strong> a sua cota de envios. O navegador precisa estar aberto para a coleta
+        rodar; o envio das ofertas continua mesmo com ele fechado.
+      </p>
+
+      <!-- ================================================================ -->
+      <h2 id="parte5"><span class="num">5</span>Criar a automação com Mercado Livre</h2>
+      <p>
+        No menu, abra <strong>Ofertas automáticas</strong> → aba <strong>“Nova automação”</strong>. O assistente tem
+        três etapas: <strong>Ofertas → Programação → Destinos</strong>.
+      </p>
+
+      <h3>5.1 Etapa 1 — Ofertas</h3>
+      <ol class="steps">
+        <li>Dê um <strong>nome</strong> à automação (ex.: “ML — Eletrônicos e Celulares”).</li>
+        <li>Em <strong>Plataformas</strong>, marque <strong>Mercado Livre</strong>. Se nenhuma estiver marcada, a
+          automação usa todas as afiliadas.</li>
+        <li>Em <strong>Categorias</strong>, selecione os nichos. Use a busca e os refinamentos. O limite de categorias
+          é o do seu plano.</li>
+        <li>Ajuste <strong>ofertas por categoria</strong> e o critério de escolha (se aparecer na tela).</li>
+      </ol>
+
+      <figure class="shot">
+        <div class="mock">
+          <div class="mock-bar"><i></i><i></i><i></i><span class="mock-url">https://app.vupia.com.br/auto-offers</span></div>
+          <div class="mock-body">
+            <div class="row" style="margin: 0 0 10px; font-size: 12px; color: #71717a">
+              <span class="tag on">1 Ofertas</span><span class="tag">2 Programação</span><span class="tag">3 Destinos</span>
+            </div>
+            <p class="mock-title">Nova automação</p>
+            <div class="field" style="margin-bottom: 12px"><span>Nome da automação</span><div>ML — Eletrônicos e Celulares</div></div>
+            <p style="font-size: 12px; font-weight: 700; margin: 10px 0 4px">Plataformas</p>
+            <div class="row" style="margin-top: 0">
+              <span class="tag on">✓ Mercado Livre</span><span class="tag">Shopee</span><span class="tag">Amazon</span>
+            </div>
+            <p style="font-size: 12px; font-weight: 700; margin: 12px 0 4px">Categorias</p>
+            <div class="row" style="margin-top: 0">
+              <span class="tag on">Eletrônicos</span><span class="tag on">Celulares</span><span class="tag">Informática</span><span class="tag">Games</span>
+            </div>
+          </div>
+        </div>
+        <figcaption>Ilustração 9 — etapa 1 com o Mercado Livre e os nichos marcados. <em>Imagem ilustrativa.</em></figcaption>
+      </figure>
+
+      <h3>5.2 Etapa 2 — Programação</h3>
+      <ul>
+        <li><strong>Horário de início e término</strong> da janela de envio (fuso de Brasília).</li>
+        <li><strong>Dias da semana</strong> e datas de início/fim (opcional).</li>
+        <li><strong>Intervalo mínimo e máximo</strong> entre envios, dentro do que o seu plano permite.</li>
+        <li><strong>Ofertas por dia por grupo</strong> (opcional) — é <em>limite de envio</em>, não de captura.</li>
+      </ul>
+      <p class="muted">A captura do ML funciona mesmo fora da janela; a janela vale para os disparos no WhatsApp.</p>
+
+      <h3>5.3 Etapa 3 — Destinos</h3>
+      <ul>
+        <li>Escolha a <strong>conta de WhatsApp</strong> conectada.</li>
+        <li>Selecione o <strong>grupo</strong> (ou grupos) que vai receber as ofertas.</li>
+        <li>Escolha o <strong>template</strong>, a rotação, o formato da mensagem e a menção.</li>
+        <li>Revise o resumo e clique em <strong>salvar/criar</strong>. A automação já começa ativa dentro da janela.</li>
+      </ul>
+
+      <div class="note">
+        <strong>Só o Mercado Livre?</strong> Tudo bem — a automação funciona só com ele. Mas a fila de captura só
+        considera automações <strong>habilitadas com o ML marcado</strong>. Sem isso, o popup da extensão mostra que
+        não há nada para capturar.
+      </div>
+
+      <!-- ================================================================ -->
+      <h2 id="parte6"><span class="num">6</span>Primeira captura e primeira oferta</h2>
+
+      <h3>6.1 Capturar os primeiros preços</h3>
+      <ol class="steps">
+        <li>Abra o popup da extensão e clique em <strong>“Coletar agora”</strong>.</li>
+        <li>Aguarde cerca de 1 minuto. A extensão abre a listagem do nicho em abas ocultas e fecha sozinha.</li>
+        <li>O esperado é <strong>“2 capturado(s), 0 falha(s)”</strong> e o contador <strong>“hoje 2/…”.</strong></li>
+        <li>Se aparecer desafio do ML, a coleta pausa por 1 hora e volta sozinha.</li>
+      </ol>
+
+      <figure class="shot">
+        <div class="mock">
+          <div class="mock-bar"><i></i><i></i><i></i><span class="mock-url">chrome-extension://ijagbjccnjcnkknjajncmehkpnkilkdf/popup.html</span></div>
+          <div class="mock-body">
+            <p class="mock-title">Coleta concluída</p>
+            <p class="mock-sub">2 capturado(s), 0 falha(s) · hoje 2 de 25</p>
+            <div class="split">
+              <div class="cell green"><b>Última coleta</b>agora</div>
+              <div class="cell"><b>Próxima automática</b>em 15 min</div>
+            </div>
+            <div class="row"><span class="btn-s">Coletar agora</span></div>
+          </div>
+        </div>
+        <figcaption>Ilustração 10 — retorno de uma coleta bem-sucedida (2/2). <em>Imagem ilustrativa.</em></figcaption>
+      </figure>
+
+      <h3>6.2 O ciclo da automação</h3>
+      <p>
+        Na janela configurada, o motor busca ofertas, usa os <strong>preços capturados</strong>, gera o seu link de
+        afiliado e envia ao grupo pelo template. Acompanhe em <strong>Minhas automações</strong> e no histórico de
+        envios.
+      </p>
+
+      <h3>6.3 Avisos que podem aparecer</h3>
+      <table>
+        <tr><th>Aviso</th><th>O que significa</th><th>O que fazer</th></tr>
+        <tr>
+          <td><code>SEARCH_ML_CAPTURE_PENDING</code></td>
+          <td>Ainda não há preço fresco do ML para o nicho; o ciclo foi adiado.</td>
+          <td>Deixe a extensão coletar (ou clique em “Coletar agora”) e aguarde o próximo ciclo.</td>
+        </tr>
+        <tr>
+          <td><code>CONFIG_PLATFORM_UNAVAILABLE</code></td>
+          <td>A plataforma está temporariamente fora do catálogo ativo da Vupia.</td>
+          <td>Nada a fazer: a automação continua ativa e tenta de novo em ~30 min.</td>
+        </tr>
+        <tr>
+          <td><code>CONFIG_EXCEEDS_PLAN</code></td>
+          <td>A configuração passou do que o seu plano permite.</td>
+          <td>Ajuste categorias/frequência ou faça upgrade. A automação fica pausada até ajustar.</td>
+        </tr>
+        <tr>
+          <td><code>SEARCH_API_NOT_AUTHORIZED</code></td>
+          <td>A conta não autorizou a API oficial (ou a autorização foi removida).</td>
+          <td>Plataformas → Mercado Livre → “Autorizar API oficial”.</td>
+        </tr>
+      </table>
+
+      <!-- ================================================================ -->
+      <h2 id="parte7"><span class="num">7</span>Checklist final</h2>
+      <ul>
+        <li>☐ App no DevCenter com callback <code>https://app.vupia.com.br/oauth/mercadolivre</code> (equipe Vupia).</li>
+        <li>☐ Permissões de leitura ligadas e autorização refeita.</li>
+        <li>☐ Tag e Código salvos no card do Mercado Livre.</li>
+        <li>☐ Selo <strong>“API autorizada”</strong> no card.</li>
+        <li>☐ Extensão instalada pela Chrome Web Store e logada na conta Vupia.</li>
+        <li>☐ Navegador aberto e logado no Mercado Livre.</li>
+        <li>☐ Automação <strong>com o ML marcado</strong>, categorias, janela e grupo definidos.</li>
+        <li>☐ “Coletar agora” retornando <strong>2/2</strong>.</li>
+        <li>☐ Primeira oferta enviada no grupo dentro da janela.</li>
+      </ul>
+
+      <!-- ================================================================ -->
+      <h2 id="parte8"><span class="num">8</span>Problemas comuns</h2>
+      <table>
+        <tr><th>Sintoma</th><th>Causa provável</th><th>Ação</th></tr>
+        <tr>
+          <td>Fila vazia / “Adicione o Mercado Livre a uma automação”</td>
+          <td>Nenhuma automação habilitada com o ML marcado</td>
+          <td>Edite a automação e marque Mercado Livre nas plataformas.</td>
+        </tr>
+        <tr>
+          <td>“Nenhuma oferta nova com preço na listagem”</td>
+          <td>Todas as ofertas daquela página já foram capturadas no dia</td>
+          <td>Normal: a próxima rodada usa outra página/nicho. Se persistir, avise o suporte.</td>
+        </tr>
+        <tr>
+          <td>403 <code>PA_UNAUTHORIZED_RESULT_FROM_POLICIES</code></td>
+          <td>Permissão funcional desligada no app</td>
+          <td>Ligar “Publicação e sincronização” (leitura) no DevCenter e reautorizar.</td>
+        </tr>
+        <tr>
+          <td>“Sessão de autorização não confere”</td>
+          <td><code>state</code> expirado/outra aba</td>
+          <td>Clique em “Autorizar API oficial” de novo.</td>
+        </tr>
+        <tr>
+          <td>Página de vendas após autorizar</td>
+          <td>Callback diferente no DevCenter</td>
+          <td>Corrigir a URL de callback (Parte 1.2).</td>
+        </tr>
+        <tr>
+          <td>“Limite diário de capturas atingido”</td>
+          <td>Teto de capturas do plano</td>
+          <td>Volta após a meia-noite (Brasília). Envios continuam com os preços já capturados.</td>
+        </tr>
+        <tr>
+          <td>Extensão pede login toda hora</td>
+          <td>Você removeu/reinstalou a extensão (o armazenamento é apagado)</td>
+          <td>Entre novamente com a conta Vupia.</td>
+        </tr>
+      </table>
+
+      <!-- ================================================================ -->
+      <h2 id="parte9"><span class="num">9</span>Privacidade e limites</h2>
+      <ul>
+        <li>A extensão <strong>não pede e não guarda a senha do Mercado Livre</strong>. Ela usa a sessão do navegador
+          e guarda apenas o token da sua conta Vupia.</li>
+        <li>A leitura acontece só quando a coleta roda ou quando você clica em “Enviar para Vupia”.</li>
+        <li>Os preços capturados valem <strong>12 horas</strong> e são usados apenas nas suas ofertas.</li>
+        <li>Política completa: <a href="/privacidade-extensao.html">privacidade da extensão</a>.</li>
+      </ul>
+
+      <div class="ok" style="margin-top: 26px">
+        <strong>Tudo pronto.</strong> Daqui para frente é automático: a extensão captura 2 preços por rodada, a
+        automação monta as ofertas com o <strong>seu link</strong> e envia no grupo dentro da janela configurada.
+      </div>
+
+      <p class="muted screen-only" style="margin-top: 22px">
+        Precisa do arquivo para enviar ao cliente? Use o botão <strong>“Salvar em PDF”</strong> no topo.
+      </p>
+    </main>
+
+    <footer class="page">
+      Vupia — Guia do Mercado Livre. Dúvidas: <a href="https://app.vupia.com.br/tutoriais">tutoriais</a>.
+    </footer>
+  </body>
+</html>
