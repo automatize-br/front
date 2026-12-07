@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:extension": "node scripts/build-extension.mjs",
+    "build:extension:store": "node scripts/build-extension.mjs --store",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",

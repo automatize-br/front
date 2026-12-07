@@ -424,6 +424,10 @@ interface PlatformAdminControls {
   onMoveDown?: () => void
 }
 
+/** URL pública da extensão na Chrome Web Store (não listada). */
+const EXTENSION_STORE_URL =
+  'https://chromewebstore.google.com/detail/vupia-%E2%80%94-captura-mercado-l/ijagbjccnjcnkknjajncmehkpnkilkdf'
+
 interface PlatformCardProps {
   config: PlatformConfig
   account: IMarketplaceAccountView | undefined
@@ -662,7 +666,7 @@ function PlatformCard({
   const soon = !account && (loadingCapabilities || !capability)
   // Quando a extensão estiver publicada, o botão do modal aponta para a loja;
   // sem a variável, mantém o ZIP de teste.
-  const extensionStoreUrl = (import.meta.env.VITE_EXTENSION_STORE_URL ?? '').trim()
+  const extensionStoreUrl = (import.meta.env.VITE_EXTENSION_STORE_URL ?? '').trim() || EXTENSION_STORE_URL
   // "Conectada" escondia credencial incompleta: na Shopee (busca só por API) o
   // App ID sem a Senha da API deixava o card verde e a automação sem ofertas.
   // OAuth do Mercado Livre pendente: o card NÃO pode dizer só "Conectada" —

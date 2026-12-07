@@ -138,3 +138,38 @@ Os arquivos ficam em `FRONT/public/downloads/store/` e, após o deploy, também 
 
 Na aba **Privacidade**, informe a política:
 `https://app.vupia.com.br/privacidade-extensao.html`.
+
+## 10) Depois de aprovada — botão "Instalar extensão"
+
+Defina no ambiente do FRONT:
+
+```env
+VITE_EXTENSION_STORE_URL=https://chromewebstore.google.com/detail/<slug>/<id>
+```
+
+Com a variável preenchida, o modal do Mercado Livre troca "Baixar extensão (.zip)" por
+**"Instalar extensão"** apontando para a loja. Sem ela, continua o ZIP de teste.
+
+## 11) Build da LOJA para a PRÓXIMA versão (só se houver bug/melhoria) e chave pública
+
+A **0.3.0 aprovada é a versão atual** — não suba outra sem bug/melhoria. O ZIP de teste do front mantém a página POC. Quando precisar de uma nova versão, gere o pacote limpo:
+
+```bash
+cd FRONT
+npm run build:extension:store
+# public/downloads/vupia-extensao-mercadolivre-store.zip (0.3.1, sem options/POC)
+```
+
+O `manifest.json` inclui a **chave pública** da extensão, o que fixa o ID
+`ijagbjccnjcnkknjajncmehkpnkilkdf` tanto na instalação por ZIP quanto na loja.
+Assim o login/armazenamento continuam os mesmos ao trocar de uma para a outra.
+
+> Ao adicionar a chave, uma instalação antiga "sem chave" passa a ter outro ID.
+> Nesse caso, remova a extensão antiga, carregue a nova pasta e faça login de novo.
+
+## 12) URL pública aprovada
+
+`https://chromewebstore.google.com/detail/vupia-%E2%80%94-captura-mercado-l/ijagbjccnjcnkknjajncmehkpnkilkdf`
+
+O front usa essa URL como fallback (`EXTENSION_STORE_URL` em `PlatformsPage.tsx`);
+`VITE_EXTENSION_STORE_URL` pode sobrescrever no build.
