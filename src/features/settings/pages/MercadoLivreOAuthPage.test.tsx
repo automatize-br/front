@@ -8,7 +8,7 @@ import { marketplaceApi } from '../../../services/marketplaceApi.ts'
 // ============================================================================
 // TESTES — retorno do OAuth do Mercado Livre no FRONT.
 // O ML redireciona para /oauth/mercadolivre?code&state; a página captura o
-// código e envia para a API (nunca redireciona para api.vupia.com.br).
+// código e envia para a API (nunca redireciona para api-scrapping.vupia.com.br).
 // ============================================================================
 
 vi.mock('../../../services/marketplaceApi.ts', () => ({
@@ -54,7 +54,7 @@ describe('MercadoLivreOAuthPage', () => {
 
     expect(connect).toHaveBeenCalledWith('TG-123', 'state-1')
     expect(container.textContent).toContain('Mercado Livre autorizado')
-    expect(container.textContent).not.toContain('api.vupia.com.br')
+    expect(container.textContent).not.toContain('api-scrapping.vupia.com.br')
     unmount()
   })
 
