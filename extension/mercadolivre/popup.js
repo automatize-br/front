@@ -1,9 +1,6 @@
-const DEFAULT_API = 'https://api-scrapping.vupia.com.br/api/v1'
-
 const statusEl = document.getElementById('status')
 const loginView = document.getElementById('login-view')
 const connectedView = document.getElementById('connected-view')
-const apiInput = document.getElementById('apiBaseUrl')
 const emailInput = document.getElementById('email')
 const passwordInput = document.getElementById('password')
 const loginButton = document.getElementById('login')
@@ -95,8 +92,7 @@ function send(message) {
 }
 
 async function load() {
-  const state = await chrome.storage.local.get(['apiBaseUrl', 'accessToken', 'email'])
-  apiInput.value = state.apiBaseUrl || DEFAULT_API
+  const state = await chrome.storage.local.get(['accessToken', 'email'])
   if (state.accessToken) showConnected(state.email)
   else showLogin()
 }
@@ -113,7 +109,6 @@ loginView.addEventListener('submit', async (event) => {
   setStatus('Entrando…')
   const response = await send({
     type: 'vupia:login',
-    apiBaseUrl: apiInput.value.trim(),
     email,
     password,
   })
