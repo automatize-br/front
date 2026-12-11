@@ -332,7 +332,11 @@ async function pauseCollector(reason, ms = CHALLENGE_PAUSE_MS) {
 
 async function collectOnce() {
   const state = await readConfig()
-  if (!state.accessToken) return { ok: false, code: 'AUTH', error: 'Faça login na extensão.' }
+  // Só exige login quando NÃO há nem access nem refresh token. Com refresh
+  // token, o apiRequest renova sozinho (inclusive após restaurar o backup).
+  if (!state.accessToken && !state.refreshToken) {
+    return { ok: false, code: 'AUTH', error: 'Faça login na extensão.' }
+  }
   if (state.collectorEnabled === false) {
     return { ok: false, code: 'PAUSED', error: 'Coleta automática pausada.' }
   }
@@ -474,7 +478,7 @@ async function collectorStatus() {
   const status = await apiRequest('/platforms/mercadolivre/capture/status').catch(() => null)
   return {
     ok: true,
-    connected: Boolean(state.accessToken),
+    connected: Boolean(state.accessToken || state.refreshToken),
     email: state.email || null,
     enabled: state.collectorEnabled !== false,
     pausedUntil: Number(state.collectorPausedUntil) || 0,
