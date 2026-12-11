@@ -88,11 +88,22 @@ async function clearSessionBackup() {
   }
 }
 
-/** Sessão recusada pelo servidor: invalida as cópias para NÃO restaurar token morto. */
-async function markSessionInvalid() {
+/**
+ * Sessão recusada pelo servidor: invalida as cópias para NÃO restaurar token
+ * morto. `expectedEpoch` + janela de graça evitam que uma requisição ANTIGA
+ * (alarme/captura em voo) derrube um login recém-feito.
+ */
+async function markSessionInvalid(expectedEpoch) {
+  if (expectedEpoch !== sessionEpoch) return false
+  if (Date.now() - sessionStartedAt < LOGIN_GRACE_MS) return false
   sessionEpoch += 1
   await clearSessionBackup()
-  await chrome.storage.local.set({ sessionMustLogin: true })
+  await chrome.storage.local.set({
+    accessToken: '',
+    refreshToken: '',
+    sessionMustLogin: true,
+  })
+  return true
 }
 
 async function restoreSessionIfNeeded() {
@@ -152,6 +163,7 @@ async function login(message) {
   }
   const user = body.data.user || {}
   sessionEpoch += 1
+  sessionStartedAt = Date.now()
   await chrome.storage.local.remove('sessionMustLogin').catch(() => undefined)
   await chrome.storage.local.set({
     apiBaseUrl: base,
@@ -162,6 +174,10 @@ async function login(message) {
     collectorPausedUntil: 0,
   })
   await writeSessionBackup()
+  const persisted = await chrome.storage.local.get(['accessToken', 'refreshToken'])
+  if (!persisted.accessToken || !persisted.refreshToken) {
+    return { ok: false, error: 'Não foi possível salvar a sessão neste navegador. Verifique se a extensão pode usar o armazenamento local.' }
+  }
   void ensureCollectorAlarm()
   void collectOnce().catch(() => undefined)
   return { ok: true, email: user.email || message.email }
@@ -171,6 +187,10 @@ let refreshInFlight = null
 // Invalida refreshes em voo quando o usuário LOGA ou SAI (evita o refresh
 // antigo regravar a sessão depois do logout).
 let sessionEpoch = 0
+// Janela após o login em que uma falha de token NÃO desloga (a sessão acabou
+// de ser criada; uma resposta atrasada da sessão antiga não pode vencê-la).
+let sessionStartedAt = 0
+const LOGIN_GRACE_MS = 15_000
 
 /**
  * Renova a sessão. Retorna `{ token, rejected }`:
@@ -252,6 +272,7 @@ async function apiRequest(path, options = {}) {
 }
 
 async function capture(payload) {
+  const epochAtStart = sessionEpoch
   const result = await apiRequest('/products', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -263,8 +284,10 @@ async function capture(payload) {
   }
   if (result.status === 401) {
     if (result.refreshRejected) {
-      await markSessionInvalid()
-      await chrome.storage.local.set({ accessToken: '', refreshToken: '' })
+      const invalidated = await markSessionInvalid(epochAtStart)
+      if (!invalidated) {
+        return { ok: false, code: 'AUTH_TRANSIENT', error: 'Sessão sendo validada. Tente de novo em instantes.' }
+      }
     }
     return { ok: false, code: 'AUTH', error: 'Sessão expirada. Faça login de novo.' }
   }
@@ -332,6 +355,7 @@ async function pauseCollector(reason, ms = CHALLENGE_PAUSE_MS) {
 }
 
 async function collectOnce() {
+  const epochAtStart = sessionEpoch
   const state = await readConfig()
   // Só exige login quando NÃO há nem access nem refresh token. Com refresh
   // token, o apiRequest renova sozinho (inclusive após restaurar o backup).
