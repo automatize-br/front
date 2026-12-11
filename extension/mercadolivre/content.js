@@ -234,9 +234,18 @@
 
   function isChallengePage() {
     if (/account-verification/i.test(location.href)) return true
+    if (
+      document.querySelector(
+        '#account-verification, form[action*="account-verification"], [data-testid="account-verification"]',
+      )
+    ) {
+      return true
+    }
     const text = document.body?.innerText || ''
-    return /Para continuar, acesse sua conta|verifique que você não é um robô|Digite os caracteres/i.test(
-      text,
+    const title = document.title || ''
+    return /Para continuar|verifique que você não é um robô|Digite os caracteres|account-verification/i.test(
+      `${title}
+${text}`,
     )
   }
 

@@ -8,6 +8,11 @@
 //
 // NUNCA usa senha/cookies do Mercado Livre: apenas a sessão já existente no
 // navegador para ler a página que o próprio usuário abriria.
+//
+// IMPORTANTE — LOGIN DA EXTENSÃO ≠ LOGIN DO APP:
+// esta sessão vive APENAS no chrome.storage.local/session da extensão e é
+// criada pelo popup dela. O login de app.vupia.com.br usa o storage/cookies
+// daquele site e NÃO autentica a extensão (e vice-versa).
 // ============================================================================
 
 const DEFAULT_API = 'https://api-scrapping.vupia.com.br/api/v1'
@@ -53,6 +58,7 @@ function sessionSnapshot(state) {
     accessToken: String(state.accessToken || ''),
     refreshToken: String(state.refreshToken || ''),
     email: state.email || null,
+    sessionSource: 'extension',
     collectorEnabled: state.collectorEnabled !== false,
     collectorPausedUntil: Number(state.collectorPausedUntil) || 0,
     savedAt: Date.now(),
@@ -191,6 +197,7 @@ async function login(message) {
     accessToken: body.data.accessToken,
     refreshToken: body.data.refreshToken,
     email: user.email || message.email,
+    sessionSource: 'extension',
     collectorEnabled: true,
     collectorPausedUntil: 0,
   })
@@ -361,16 +368,24 @@ function normalizeUrl(url) {
 }
 
 async function extractListFrom(tabId) {
-  for (let attempt = 0; attempt < 5; attempt += 1) {
+  let last = null
+  // A listagem do ML renderiza os cards via JS DEPOIS do `status=complete`.
+  // Responder `offers: []` cedo demais virava NO_OFFERS falso e queimava a
+  // rodada. Insiste enquanto não houver card (ou desafio), até ~10s.
+  for (let attempt = 0; attempt < 8; attempt += 1) {
     try {
       const response = await chrome.tabs.sendMessage(tabId, { type: 'vupia:extract-list' })
-      if (response) return response
+      if (response) {
+        last = response
+        const offers = Array.isArray(response.offers) ? response.offers : []
+        if (response.challenge || offers.length > 0) return response
+      }
     } catch {
       // content script ainda não pronto
     }
     await sleep(1200)
   }
-  return null
+  return last
 }
 
 async function pauseCollector(reason, ms = CHALLENGE_PAUSE_MS) {
