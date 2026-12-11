@@ -151,6 +151,21 @@ async function requestJson(url, options) {
   return { status: response.status, body }
 }
 
+/** Confirma no servidor se o token ATUAL do storage ainda vale. */
+async function verifyCurrentSession() {
+  const state = await chrome.storage.local.get(['accessToken'])
+  const token = String(state.accessToken || '')
+  if (!token) return false
+  try {
+    const { status } = await requestJson(`${normalizeBase()}/user/me`, {
+      headers: { authorization: `Bearer ${token}` },
+    })
+    return status === 200
+  } catch {
+    return false
+  }
+}
+
 async function login(message) {
   const base = normalizeBase()
   const { status, body } = await requestJson(`${base}/user/login`, {
@@ -284,6 +299,11 @@ async function capture(payload) {
   }
   if (result.status === 401) {
     if (result.refreshRejected) {
+      // Antes de deslogar, confirma o token ATUAL: uma resposta atrasada da
+      // sessão antiga não pode invalidar um login recém-feito.
+      if (await verifyCurrentSession()) {
+        return { ok: false, code: 'AUTH_TRANSIENT', error: 'Sessão renovada. Tente de novo em instantes.' }
+      }
       const invalidated = await markSessionInvalid(epochAtStart)
       if (!invalidated) {
         return { ok: false, code: 'AUTH_TRANSIENT', error: 'Sessão sendo validada. Tente de novo em instantes.' }
