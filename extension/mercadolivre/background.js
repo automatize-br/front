@@ -90,6 +90,7 @@ async function clearSessionBackup() {
 
 /** Sessão recusada pelo servidor: invalida as cópias para NÃO restaurar token morto. */
 async function markSessionInvalid() {
+  sessionEpoch += 1
   await clearSessionBackup()
   await chrome.storage.local.set({ sessionMustLogin: true })
 }
