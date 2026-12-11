@@ -1,3 +1,58 @@
+// BACKUP da sessão no navegador (localStorage + sessionStorage do popup).
+// O `chrome.storage.local` é a fonte primária; se ele for limpo por uma
+// atualização/reinstalação, a sessão é restaurada daqui sem pedir login de novo.
+const WINDOW_BACKUP_KEY = 'vupia.sessionBackup'
+
+function readWindowBackup() {
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    try {
+      const raw = storage.getItem(WINDOW_BACKUP_KEY)
+      if (!raw) continue
+      const parsed = JSON.parse(raw)
+      if (parsed && typeof parsed === 'object' && parsed.refreshToken) return parsed
+    } catch {
+      // storage indisponível/corrompido — tenta o próximo
+    }
+  }
+  return null
+}
+
+function writeWindowBackup(snapshot) {
+  if (!snapshot?.refreshToken) return
+  const payload = JSON.stringify(snapshot)
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    try {
+      storage.setItem(WINDOW_BACKUP_KEY, payload)
+    } catch {
+      // modo privado/armazenamento bloqueado — o backup do chrome.storage cobre
+    }
+  }
+}
+
+function clearWindowBackup() {
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    try {
+      storage.removeItem(WINDOW_BACKUP_KEY)
+    } catch {
+      // ignora
+    }
+  }
+}
+
+async function mirrorBackupFromChrome() {
+  const state = await chrome.storage.local.get(['vupiaSessionBackup'])
+  if (state.vupiaSessionBackup?.refreshToken) writeWindowBackup(state.vupiaSessionBackup)
+}
+
+// Enquanto o popup está aberto, acompanha as renovações feitas pelo service
+// worker para o backup do navegador nunca ficar com o refresh token antigo.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes.vupiaSessionBackup) return
+  const snapshot = changes.vupiaSessionBackup.newValue
+  if (snapshot?.refreshToken) writeWindowBackup(snapshot)
+  else clearWindowBackup()
+})
+
 const statusEl = document.getElementById('status')
 const loginView = document.getElementById('login-view')
 const connectedView = document.getElementById('connected-view')
@@ -93,9 +148,51 @@ function send(message) {
 }
 
 async function load() {
-  const state = await chrome.storage.local.get(['accessToken', 'email'])
-  if (state.accessToken) showConnected(state.email)
-  else showLogin()
+  const state = await chrome.storage.local.get([
+    'accessToken',
+    'refreshToken',
+    'email',
+    'sessionMustLogin',
+  ])
+
+  // Sessão recusada pelo servidor: não ressuscita token morto do backup.
+  if (state.sessionMustLogin === true) {
+    clearWindowBackup()
+    showLogin()
+    return
+  }
+
+  if (state.accessToken || state.refreshToken) {
+    if (state.refreshToken) {
+      const snapshot = {
+        apiBaseUrl: 'https://api-scrapping.vupia.com.br/api/v1',
+        accessToken: state.accessToken || '',
+        refreshToken: state.refreshToken,
+        email: state.email || null,
+        savedAt: Date.now(),
+      }
+      await chrome.storage.local.set({ vupiaSessionBackup: snapshot })
+      writeWindowBackup(snapshot)
+    } else {
+      void mirrorBackupFromChrome()
+    }
+    showConnected(state.email)
+    return
+  }
+
+  const backup = readWindowBackup()
+  if (backup?.refreshToken) {
+    await chrome.storage.local.set({
+      accessToken: backup.accessToken || '',
+      refreshToken: backup.refreshToken,
+      email: backup.email || null,
+    })
+    await chrome.storage.local.remove('sessionMustLogin').catch(() => undefined)
+    showConnected(backup.email)
+    return
+  }
+
+  showLogin()
 }
 
 loginView.addEventListener('submit', async (event) => {
@@ -116,6 +213,7 @@ loginView.addEventListener('submit', async (event) => {
   loginButton.disabled = false
   if (response?.ok) {
     passwordInput.value = ''
+    await mirrorBackupFromChrome()
     showConnected(response.email)
     void refreshCollectorStatus()
   } else {
@@ -125,6 +223,7 @@ loginView.addEventListener('submit', async (event) => {
 
 logoutButton.addEventListener('click', async () => {
   await send({ type: 'vupia:logout' })
+  clearWindowBackup()
   showLogin()
   setStatus('Você saiu da extensão.')
 })
