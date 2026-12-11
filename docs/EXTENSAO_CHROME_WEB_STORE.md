@@ -157,15 +157,16 @@ abria a página de PRODUTO de catálogo (`/p/MLB...`), que muitas vezes está se
 oferta/preço; agora abre a **listagem** do nicho (`lista.mercadolivre.com.br`),
 que só mostra anúncios disponíveis com preço, e captura 2 ofertas novas por rodada
 (a API manda os permalinks já capturados para pular). Publique a 0.3.1 na loja
-para os usuários receberem a correção. A **0.3.2** (este build) remove o campo de
-API do popup: o endereço fica fixo no código e não aparece mais para o usuário.
+para os usuários receberem a correção. A **0.3.2** removeu o campo de API do popup (endereço fixo no código). A **0.3.3**
+(este build) corrige o deslogue: ignora o host legado salvo e serializa o refresh
+de token (dois refreshes concorrentes revogavam todas as sessões no backend).
 O ZIP de teste do front mantém a página POC.
 Gere o pacote limpo com:
 
 ```bash
 cd FRONT
 npm run build:extension:store
-# public/downloads/vupia-extensao-mercadolivre-store.zip (0.3.2, sem options/POC)
+# public/downloads/vupia-extensao-mercadolivre-store.zip (0.3.3, sem options/POC)
 ```
 
 O `manifest.json` inclui a **chave pública** da extensão, o que fixa o ID
