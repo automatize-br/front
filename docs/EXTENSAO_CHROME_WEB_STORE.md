@@ -152,7 +152,7 @@ Com a variável preenchida, o modal do Mercado Livre troca "Baixar extensão (.z
 
 ## 11) Build da LOJA para a PRÓXIMA versão (só se houver bug/melhoria) e chave pública
 
-A **0.3.3 é a versão publicada** (10/12/2026); a **0.3.4** (este build) adiciona backup de sessão. A **0.3.1** corrigiu o coletor: antes ele
+A **0.3.4 é a versão publicada** (10/12/2026). A **0.3.1** corrigiu o coletor: antes ele
 abria a página de PRODUTO de catálogo (`/p/MLB...`), que muitas vezes está sem
 oferta/preço; agora abre a **listagem** do nicho (`lista.mercadolivre.com.br`),
 que só mostra anúncios disponíveis com preço, e captura 2 ofertas novas por rodada
