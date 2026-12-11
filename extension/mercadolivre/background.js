@@ -14,8 +14,14 @@ const DEFAULT_API = 'https://api-scrapping.vupia.com.br/api/v1'
 const COLLECT_ALARM = 'vupia:ml-collect'
 const COLLECT_INTERVAL_MINUTES = 15
 const CHALLENGE_PAUSE_MS = 60 * 60 * 1000
+// BACKUP da sessão: além do chrome.storage.local (primário), uma cópia no
+// chrome.storage.session (sobrevive a reinícios do service worker) e no
+// localStorage do popup (sobrevive a limpeza do storage da extensão).
+const SESSION_BACKUP_KEY = 'vupiaSessionBackup'
+const SESSION_MIRROR_KEY = 'vupiaSessionMirror'
 
 async function readConfig() {
+  await restoreSessionIfNeeded()
   return chrome.storage.local.get([
     'apiBaseUrl',
     'accessToken',
@@ -41,6 +47,98 @@ async function migrateStoredApiBase() {
   }
 }
 
+function sessionSnapshot(state) {
+  return {
+    apiBaseUrl: DEFAULT_API,
+    accessToken: String(state.accessToken || ''),
+    refreshToken: String(state.refreshToken || ''),
+    email: state.email || null,
+    collectorEnabled: state.collectorEnabled !== false,
+    collectorPausedUntil: Number(state.collectorPausedUntil) || 0,
+    savedAt: Date.now(),
+  }
+}
+
+/** Grava a cópia da sessão no storage.local (backup) e no storage.session. */
+async function writeSessionBackup(extra = {}) {
+  const state = await chrome.storage.local.get([
+    'accessToken',
+    'refreshToken',
+    'email',
+    'collectorEnabled',
+    'collectorPausedUntil',
+  ])
+  const snapshot = { ...sessionSnapshot(state), ...extra }
+  if (!snapshot.accessToken && !snapshot.refreshToken) return
+  await chrome.storage.local.set({ [SESSION_BACKUP_KEY]: snapshot })
+  if (chrome.storage.session) {
+    await chrome.storage.session.set({ [SESSION_MIRROR_KEY]: snapshot }).catch(() => undefined)
+  }
+}
+
+/**
+ * Restaura a sessão se o storage primário estiver vazio/parcial:
+ *   chrome.storage.local → backup no storage.local → espelho no storage.session.
+ * Nunca restaura depois de um LOGOUT explícito (o logout apaga as cópias).
+ */
+async function clearSessionBackup() {
+  await chrome.storage.local.remove(SESSION_BACKUP_KEY).catch(() => undefined)
+  if (chrome.storage.session) {
+    await chrome.storage.session.remove(SESSION_MIRROR_KEY).catch(() => undefined)
+  }
+}
+
+/**
+ * Sessão recusada pelo servidor: invalida as cópias para NÃO restaurar token
+ * morto. `expectedEpoch` + janela de graça evitam que uma requisição ANTIGA
+ * (alarme/captura em voo) derrube um login recém-feito.
+ */
+async function markSessionInvalid(expectedEpoch) {
+  if (expectedEpoch !== sessionEpoch) return false
+  if (Date.now() - sessionStartedAt < LOGIN_GRACE_MS) return false
+  sessionEpoch += 1
+  await clearSessionBackup()
+  await chrome.storage.local.set({
+    accessToken: '',
+    refreshToken: '',
+    sessionMustLogin: true,
+  })
+  return true
+}
+
+async function restoreSessionIfNeeded() {
+  const primary = await chrome.storage.local.get([
+    'accessToken',
+    'refreshToken',
+    'email',
+    'collectorEnabled',
+    'collectorPausedUntil',
+    'sessionMustLogin',
+  ])
+  if (primary.sessionMustLogin === true) return false
+  if (primary.accessToken && primary.refreshToken) return false
+
+  let backup = (await chrome.storage.local.get([SESSION_BACKUP_KEY]))[SESSION_BACKUP_KEY] || null
+  if (!backup?.refreshToken && chrome.storage.session) {
+    backup = (await chrome.storage.session.get([SESSION_MIRROR_KEY]))[SESSION_MIRROR_KEY] || null
+  }
+  if (!backup?.refreshToken) return false
+
+  await chrome.storage.local.set({
+    apiBaseUrl: DEFAULT_API,
+    accessToken: primary.accessToken || backup.accessToken || '',
+    refreshToken: backup.refreshToken,
+    email: primary.email || backup.email || null,
+    collectorEnabled:
+      primary.collectorEnabled !== undefined ? primary.collectorEnabled : backup.collectorEnabled !== false,
+    collectorPausedUntil:
+      primary.collectorPausedUntil !== undefined
+        ? primary.collectorPausedUntil
+        : Number(backup.collectorPausedUntil) || 0,
+  })
+  return true
+}
+
 async function requestJson(url, options) {
   const response = await fetch(url, options)
   const raw = await response.text()
@@ -51,6 +149,27 @@ async function requestJson(url, options) {
     body = null
   }
   return { status: response.status, body }
+}
+
+/**
+ * Confirma no servidor se o token ATUAL do storage ainda vale.
+ * Retorna `true` (vale), `false` (recusado) ou `null` (não deu para saber:
+ * rede/5xx — NÃO desloga nesse caso).
+ */
+async function verifyCurrentSession() {
+  const state = await chrome.storage.local.get(['accessToken'])
+  const token = String(state.accessToken || '')
+  if (!token) return false
+  try {
+    const { status } = await requestJson(`${normalizeBase()}/user/me`, {
+      headers: { authorization: `Bearer ${token}` },
+    })
+    if (status === 200) return true
+    if (status === 401 || status === 403) return false
+    return null
+  } catch {
+    return null
+  }
 }
 
 async function login(message) {
@@ -64,6 +183,9 @@ async function login(message) {
     return { ok: false, error: body?.message || `Falha no login (HTTP ${status}).` }
   }
   const user = body.data.user || {}
+  sessionEpoch += 1
+  sessionStartedAt = Date.now()
+  await chrome.storage.local.remove('sessionMustLogin').catch(() => undefined)
   await chrome.storage.local.set({
     apiBaseUrl: base,
     accessToken: body.data.accessToken,
@@ -72,12 +194,24 @@ async function login(message) {
     collectorEnabled: true,
     collectorPausedUntil: 0,
   })
+  await writeSessionBackup()
+  const persisted = await chrome.storage.local.get(['accessToken', 'refreshToken'])
+  if (!persisted.accessToken || !persisted.refreshToken) {
+    return { ok: false, error: 'Não foi possível salvar a sessão neste navegador. Verifique se a extensão pode usar o armazenamento local.' }
+  }
   void ensureCollectorAlarm()
   void collectOnce().catch(() => undefined)
   return { ok: true, email: user.email || message.email }
 }
 
 let refreshInFlight = null
+// Invalida refreshes em voo quando o usuário LOGA ou SAI (evita o refresh
+// antigo regravar a sessão depois do logout).
+let sessionEpoch = 0
+// Janela após o login em que uma falha de token NÃO desloga (a sessão acabou
+// de ser criada; uma resposta atrasada da sessão antiga não pode vencê-la).
+let sessionStartedAt = 0
+const LOGIN_GRACE_MS = 15_000
 
 /**
  * Renova a sessão. Retorna `{ token, rejected }`:
@@ -95,6 +229,7 @@ async function refreshSession(base) {
     const latest = await chrome.storage.local.get(['refreshToken'])
     const refreshToken = String(latest.refreshToken || '')
     if (!refreshToken) return { token: null, rejected: false }
+    const epoch = sessionEpoch
     try {
       const { status, body } = await requestJson(`${base}/user/refresh`, {
         method: 'POST',
@@ -103,10 +238,12 @@ async function refreshSession(base) {
       })
       if (status === 400 || status === 401) return { token: null, rejected: true }
       if (status !== 200 || !body?.data?.accessToken) return { token: null, rejected: false }
+      if (epoch !== sessionEpoch) return { token: null, rejected: false }
       await chrome.storage.local.set({
         accessToken: body.data.accessToken,
         refreshToken: body.data.refreshToken,
       })
+      await writeSessionBackup()
       return { token: body.data.accessToken, rejected: false }
     } catch {
       return { token: null, rejected: false }
@@ -156,6 +293,7 @@ async function apiRequest(path, options = {}) {
 }
 
 async function capture(payload) {
+  const epochAtStart = sessionEpoch
   const result = await apiRequest('/products', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -167,7 +305,15 @@ async function capture(payload) {
   }
   if (result.status === 401) {
     if (result.refreshRejected) {
-      await chrome.storage.local.set({ accessToken: '', refreshToken: '' })
+      // Antes de deslogar, confirma o token ATUAL: uma resposta atrasada da
+      // sessão antiga não pode invalidar um login recém-feito.
+      if ((await verifyCurrentSession()) !== false) {
+        return { ok: false, code: 'AUTH_TRANSIENT', error: 'Sessão renovada. Tente de novo em instantes.' }
+      }
+      const invalidated = await markSessionInvalid(epochAtStart)
+      if (!invalidated) {
+        return { ok: false, code: 'AUTH_TRANSIENT', error: 'Sessão sendo validada. Tente de novo em instantes.' }
+      }
     }
     return { ok: false, code: 'AUTH', error: 'Sessão expirada. Faça login de novo.' }
   }
@@ -235,8 +381,13 @@ async function pauseCollector(reason, ms = CHALLENGE_PAUSE_MS) {
 }
 
 async function collectOnce() {
+  const epochAtStart = sessionEpoch
   const state = await readConfig()
-  if (!state.accessToken) return { ok: false, code: 'AUTH', error: 'Faça login na extensão.' }
+  // Só exige login quando NÃO há nem access nem refresh token. Com refresh
+  // token, o apiRequest renova sozinho (inclusive após restaurar o backup).
+  if (!state.accessToken && !state.refreshToken) {
+    return { ok: false, code: 'AUTH', error: 'Faça login na extensão.' }
+  }
   if (state.collectorEnabled === false) {
     return { ok: false, code: 'PAUSED', error: 'Coleta automática pausada.' }
   }
@@ -378,7 +529,7 @@ async function collectorStatus() {
   const status = await apiRequest('/platforms/mercadolivre/capture/status').catch(() => null)
   return {
     ok: true,
-    connected: Boolean(state.accessToken),
+    connected: Boolean(state.accessToken || state.refreshToken),
     email: state.email || null,
     enabled: state.collectorEnabled !== false,
     pausedUntil: Number(state.collectorPausedUntil) || 0,
@@ -398,13 +549,16 @@ async function toggleCollector(enabled) {
 
 chrome.runtime.onInstalled.addListener(() => {
   void migrateStoredApiBase()
+  void restoreSessionIfNeeded().then(() => writeSessionBackup())
   void ensureCollectorAlarm()
 })
 chrome.runtime.onStartup.addListener(() => {
   void migrateStoredApiBase()
+  void restoreSessionIfNeeded().then(() => writeSessionBackup())
   void ensureCollectorAlarm()
 })
 void migrateStoredApiBase()
+void restoreSessionIfNeeded().then(() => writeSessionBackup())
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === COLLECT_ALARM) {
     void collectOnce().catch(() => undefined)
@@ -425,6 +579,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true
   }
   if (message?.type === 'vupia:logout') {
+    sessionEpoch += 1
+    if (chrome.storage.session) void chrome.storage.session.remove(SESSION_MIRROR_KEY).catch(() => undefined)
     chrome.storage.local
       .clear()
       .then(() => sendResponse({ ok: true }))
