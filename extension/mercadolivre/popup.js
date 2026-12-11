@@ -46,6 +46,7 @@ function renderCollector(status) {
     NO_PRODUCTS: 'Nenhum produto novo para capturar agora.',
     NO_OFFERS: 'Nenhuma oferta nova com preço na listagem. Tento de novo no próximo ciclo.',
     QUEUE_ERROR: 'Não foi possível consultar a fila agora.',
+    AUTH_TRANSIENT: 'Não consegui validar sua sessão agora. Tento de novo no próximo ciclo.',
     CHALLENGE: 'Coleta pausada após verificação do Mercado Livre.',
     DISABLED: 'Captura do Mercado Livre desativada.',
   }

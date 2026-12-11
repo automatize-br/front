@@ -27,8 +27,18 @@ async function readConfig() {
   ])
 }
 
-function normalizeBase(value) {
-  return String(value || DEFAULT_API).trim().replace(/\/+$/, '')
+// A API é FIXA: o popup não expõe mais o endereço. Instalações antigas podem
+// ter `apiBaseUrl` apontando para o host legado (api.vupia.com.br), que foi
+// desligado — por isso o valor salvo é IGNORADO (migrado no onInstalled/onStartup).
+function normalizeBase() {
+  return DEFAULT_API
+}
+
+async function migrateStoredApiBase() {
+  const { apiBaseUrl } = await chrome.storage.local.get(['apiBaseUrl'])
+  if (apiBaseUrl !== DEFAULT_API) {
+    await chrome.storage.local.set({ apiBaseUrl: DEFAULT_API })
+  }
 }
 
 async function requestJson(url, options) {
@@ -44,7 +54,7 @@ async function requestJson(url, options) {
 }
 
 async function login(message) {
-  const base = normalizeBase(message.apiBaseUrl)
+  const base = normalizeBase()
   const { status, body } = await requestJson(`${base}/user/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -67,25 +77,57 @@ async function login(message) {
   return { ok: true, email: user.email || message.email }
 }
 
-async function refresh(base, refreshToken) {
-  const { status, body } = await requestJson(`${base}/user/refresh`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ refreshToken }),
+let refreshInFlight = null
+
+/**
+ * Renova a sessão. Retorna `{ token, rejected }`:
+ *   • token    → acesso novo (gravado no storage)
+ *   • rejected → 400/401 do servidor: refresh token inválido/reusado (definitivo)
+ *   • nenhum   → falha transitória (rede/5xx): NÃO desloga, tenta no próximo ciclo
+ *
+ * SINGLE-FLIGHT: o alarme, o popup e a captura podem bater 401 ao mesmo tempo.
+ * Dois refreshes concorrentes com o MESMO refresh token fazem o backend
+ * detectar "reuso" e revogar TODAS as sessões — era a causa do deslogue.
+ */
+async function refreshSession(base) {
+  if (refreshInFlight) return refreshInFlight
+  refreshInFlight = (async () => {
+    const latest = await chrome.storage.local.get(['refreshToken'])
+    const refreshToken = String(latest.refreshToken || '')
+    if (!refreshToken) return { token: null, rejected: false }
+    try {
+      const { status, body } = await requestJson(`${base}/user/refresh`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      })
+      if (status === 400 || status === 401) return { token: null, rejected: true }
+      if (status !== 200 || !body?.data?.accessToken) return { token: null, rejected: false }
+      await chrome.storage.local.set({
+        accessToken: body.data.accessToken,
+        refreshToken: body.data.refreshToken,
+      })
+      return { token: body.data.accessToken, rejected: false }
+    } catch {
+      return { token: null, rejected: false }
+    }
+  })().finally(() => {
+    refreshInFlight = null
   })
-  if (status !== 200 || !body?.data?.accessToken) return null
-  await chrome.storage.local.set({
-    accessToken: body.data.accessToken,
-    refreshToken: body.data.refreshToken,
-  })
-  return body.data.accessToken
+  return refreshInFlight
 }
 
 /** GET/POST autenticado com refresh único no 401. */
 async function apiRequest(path, options = {}) {
   const state = await readConfig()
-  const base = normalizeBase(state.apiBaseUrl)
-  if (!state.accessToken) return { status: 401, body: null, auth: false }
+  const base = normalizeBase()
+  let accessToken = String(state.accessToken || '')
+  if (!accessToken && state.refreshToken) {
+    const refreshed = await refreshSession(base)
+    if (refreshed.token) accessToken = refreshed.token
+    else return { status: 401, body: null, auth: false, refreshRejected: refreshed.rejected }
+  }
+  if (!accessToken) return { status: 401, body: null, auth: false }
   const send = (token) =>
     requestJson(`${base}${path}`, {
       ...options,
@@ -94,12 +136,23 @@ async function apiRequest(path, options = {}) {
         authorization: `Bearer ${token}`,
       },
     })
-  let result = await send(state.accessToken)
-  if (result.status === 401 && state.refreshToken) {
-    const token = await refresh(base, state.refreshToken)
-    if (token) result = await send(token)
+  let result = await send(accessToken)
+  let refreshRejected = false
+  if (result.status === 401) {
+    // Outra requisição pode ter renovado enquanto esta estava em voo: usa o
+    // token MAIS NOVO do storage em vez de disparar outro refresh.
+    const latest = await chrome.storage.local.get(['accessToken'])
+    const freshToken = String(latest.accessToken || '')
+    if (freshToken && freshToken !== accessToken) {
+      result = await send(freshToken)
+    }
+    if (result.status === 401) {
+      const refreshed = await refreshSession(base)
+      if (refreshed.token) result = await send(refreshed.token)
+      else refreshRejected = refreshed.rejected
+    }
   }
-  return { ...result, auth: result.status !== 401 }
+  return { ...result, auth: result.status !== 401, refreshRejected }
 }
 
 async function capture(payload) {
@@ -113,6 +166,9 @@ async function capture(payload) {
     return { ok: true, productId: product?.productId ?? null }
   }
   if (result.status === 401) {
+    if (result.refreshRejected) {
+      await chrome.storage.local.set({ accessToken: '', refreshToken: '' })
+    }
     return { ok: false, code: 'AUTH', error: 'Sessão expirada. Faça login de novo.' }
   }
   return {
@@ -190,6 +246,15 @@ async function collectOnce() {
 
   const queue = await apiRequest('/platforms/mercadolivre/capture/queue?limit=2')
   if (queue.status === 401) {
+    // Só desloga quando o refresh foi DEFINITIVAMENTE recusado (ou não existe).
+    // Falha de rede/5xx mantém a sessão e tenta de novo no próximo alarme.
+    if (!queue.refreshRejected && state.refreshToken) {
+      const error = 'Não consegui validar sua sessão agora. Tento de novo no próximo ciclo.'
+      await chrome.storage.local.set({
+        lastCollect: { at: Date.now(), reason: 'AUTH_TRANSIENT', error, captured: 0, failed: 0 },
+      })
+      return { ok: false, code: 'AUTH_TRANSIENT', error }
+    }
     await chrome.storage.local.set({ accessToken: '', refreshToken: '' })
     return { ok: false, code: 'AUTH', error: 'Sessão expirada. Faça login de novo.' }
   }
@@ -332,11 +397,14 @@ async function toggleCollector(enabled) {
 }
 
 chrome.runtime.onInstalled.addListener(() => {
+  void migrateStoredApiBase()
   void ensureCollectorAlarm()
 })
 chrome.runtime.onStartup.addListener(() => {
+  void migrateStoredApiBase()
   void ensureCollectorAlarm()
 })
+void migrateStoredApiBase()
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === COLLECT_ALARM) {
     void collectOnce().catch(() => undefined)
