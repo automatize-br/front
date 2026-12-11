@@ -361,16 +361,24 @@ function normalizeUrl(url) {
 }
 
 async function extractListFrom(tabId) {
-  for (let attempt = 0; attempt < 5; attempt += 1) {
+  let last = null
+  // A listagem do ML renderiza os cards via JS DEPOIS do `status=complete`.
+  // Responder `offers: []` cedo demais virava NO_OFFERS falso e queimava a
+  // rodada. Insiste enquanto não houver card (ou desafio), até ~10s.
+  for (let attempt = 0; attempt < 8; attempt += 1) {
     try {
       const response = await chrome.tabs.sendMessage(tabId, { type: 'vupia:extract-list' })
-      if (response) return response
+      if (response) {
+        last = response
+        const offers = Array.isArray(response.offers) ? response.offers : []
+        if (response.challenge || offers.length > 0) return response
+      }
     } catch {
       // content script ainda não pronto
     }
     await sleep(1200)
   }
-  return null
+  return last
 }
 
 async function pauseCollector(reason, ms = CHALLENGE_PAUSE_MS) {

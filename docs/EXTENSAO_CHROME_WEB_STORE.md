@@ -161,15 +161,16 @@ de API do popup (endereço fixo no código). A **0.3.3** corrigiu o deslogue:
 ignora o host legado salvo e serializa o refresh de token (dois refreshes
 concorrentes revogavam todas as sessões no backend). A **0.3.4** espelhou a sessão no
 `chrome.storage.session` e no `localStorage`/`sessionStorage` do popup, restaurando-a
-sem pedir login de novo; a **0.3.5** adiciona janela de graça/epoch para uma requisição
-antiga não derrubar um login recém-feito. O ZIP de teste do front
+sem pedir login de novo; a **0.3.5** adicionou janela de graça/epoch para uma requisição
+antiga não derrubar um login recém-feito; a **0.3.6** espera os cards da listagem
+renderizarem (evita NO_OFFERS falso) e detecta melhor a página de desafio do ML. O ZIP de teste do front
 mantém a página POC.
 Gere o pacote limpo com:
 
 ```bash
 cd FRONT
 npm run build:extension:store
-# public/downloads/vupia-extensao-mercadolivre-store.zip (0.3.5, sem options/POC)
+# public/downloads/vupia-extensao-mercadolivre-store.zip (0.3.6, sem options/POC)
 ```
 
 O `manifest.json` inclui a **chave pública** da extensão, o que fixa o ID
