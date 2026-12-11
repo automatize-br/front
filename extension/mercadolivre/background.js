@@ -8,6 +8,11 @@
 //
 // NUNCA usa senha/cookies do Mercado Livre: apenas a sessão já existente no
 // navegador para ler a página que o próprio usuário abriria.
+//
+// IMPORTANTE — LOGIN DA EXTENSÃO ≠ LOGIN DO APP:
+// esta sessão vive APENAS no chrome.storage.local/session da extensão e é
+// criada pelo popup dela. O login de app.vupia.com.br usa o storage/cookies
+// daquele site e NÃO autentica a extensão (e vice-versa).
 // ============================================================================
 
 const DEFAULT_API = 'https://api-scrapping.vupia.com.br/api/v1'
@@ -53,6 +58,7 @@ function sessionSnapshot(state) {
     accessToken: String(state.accessToken || ''),
     refreshToken: String(state.refreshToken || ''),
     email: state.email || null,
+    sessionSource: 'extension',
     collectorEnabled: state.collectorEnabled !== false,
     collectorPausedUntil: Number(state.collectorPausedUntil) || 0,
     savedAt: Date.now(),
@@ -191,6 +197,7 @@ async function login(message) {
     accessToken: body.data.accessToken,
     refreshToken: body.data.refreshToken,
     email: user.email || message.email,
+    sessionSource: 'extension',
     collectorEnabled: true,
     collectorPausedUntil: 0,
   })
