@@ -75,7 +75,7 @@
     </header>
     <main>
       <h1>Política de Privacidade — Extensão Vupia para Mercado Livre</h1>
-      <p class="updated">Última atualização: 06 de dezembro de 2026</p>
+      <p class="updated">Última atualização: 12 de dezembro de 2026</p>
 
       <p>
         Esta política descreve como a extensão de navegador <strong>Vupia — Captura Mercado Livre</strong>
@@ -85,14 +85,24 @@
 
       <h2>1. O que a Extensão faz</h2>
       <p>
-        A Extensão adiciona um botão à página de um produto do Mercado Livre. Quando o próprio usuário clica em
-        <strong>“Enviar para Vupia”</strong>, a Extensão lê os dados do produto exibido naquele momento e os envia
-        para a conta do usuário na Plataforma, criando um produto/oferta com o link de afiliado do próprio usuário
-        (Tag/Código configurados na Plataforma).
+        A Extensão envia produtos do Mercado Livre para a conta do usuário na Plataforma, com o link de afiliado
+        do próprio usuário (Tag/Código configurados na Plataforma). Ela funciona de duas formas:
       </p>
+      <ul>
+        <li>
+          <strong>Envio manual:</strong> adiciona um botão à página do produto. Quando o próprio usuário clica em
+          <strong>“Enviar para Vupia”</strong>, a Extensão lê os dados do produto exibido naquele momento e os envia.
+        </li>
+        <li>
+          <strong>Coleta automática (opcional):</strong> com a coleta ativada e o navegador aberto, a Extensão abre
+          a listagem do Mercado Livre já logada no navegador e envia um lote de anúncios disponíveis (título,
+          preço, imagem e link) para a conta do usuário. A coleta pode ser pausada a qualquer momento no ícone da
+          Extensão.
+        </li>
+      </ul>
       <p>
-        A Extensão <strong>não</strong> navega sozinha, <strong>não</strong> coleta histórico de navegação e
-        <strong>não</strong> envia dados sem a ação do usuário.
+        A Extensão <strong>não</strong> coleta histórico de navegação, <strong>não</strong> acessa outras abas e
+        <strong>não</strong> lê páginas fora do Mercado Livre.
       </p>
 
       <h2>2. Dados tratados</h2>
@@ -114,16 +124,16 @@
             <td>Armazenado localmente no navegador (<code>chrome.storage.local</code>), removido ao sair.</td>
           </tr>
           <tr>
-            <td>Dados do produto do Mercado Livre: título, preço, preço original, imagem, URL e identificador</td>
-            <td>Somente ao clicar em “Enviar para Vupia”</td>
+            <td>Dados de produtos do Mercado Livre: título, preço, preço original, imagem, URL e identificador</td>
+            <td>Ao clicar em “Enviar para Vupia” ou quando a coleta automática está ativa</td>
             <td>Criar o produto/oferta na conta do usuário</td>
             <td>Enviado por HTTPS para a Plataforma e armazenado na conta do usuário.</td>
           </tr>
         </tbody>
       </table>
       <p class="muted">
-        A Extensão <strong>não</strong> acessa a senha, os cookies ou a sessão do Mercado Livre do usuário, e
-        <strong>não</strong> lê páginas fora do Mercado Livre.
+        A Extensão <strong>não</strong> lê nem armazena a senha nem os cookies do Mercado Livre; usa apenas a página
+        aberta no navegador já logado pelo usuário, e <strong>não</strong> lê páginas fora do Mercado Livre.
       </p>
 
       <h2>3. Permissões e por que são necessárias</h2>
@@ -133,8 +143,8 @@
           navegador.
         </li>
         <li>
-          <strong>Acesso a <code>https://*.mercadolivre.com.br/*</code></strong>: ler os dados do produto aberto
-          pelo usuário e exibir o botão de captura.
+          <strong>Acesso a <code>https://*.mercadolivre.com.br/*</code></strong>: ler os dados de produto/listagem
+          do Mercado Livre e exibir o botão de captura.
         </li>
         <li>
           <strong>Acesso a <code>https://api-scrapping.vupia.com.br/*</code></strong>: enviar o produto capturado

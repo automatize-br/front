@@ -25,7 +25,7 @@ O ZIP contém `manifest.json`, `background.js`, `content.js`, `popup.html/js`, �
 
 **Nome** (até 45): `Vupia — Captura Mercado Livre`
 **Nome curto**: `Vupia ML`
-**Descrição curta** (até 132): `Envie produtos do Mercado Livre para sua conta Vupia com um clique.`
+**Descrição curta** (até 132): `Envie produtos do Mercado Livre para a sua conta Vupia, manual ou automaticamente.`
 **Categoria**: Productivity (ou Shopping)
 **Idioma**: Português (Brasil)
 **Homepage**: https://app.vupia.com.br
@@ -36,18 +36,19 @@ O ZIP contém `manifest.json`, `background.js`, `content.js`, `popup.html/js`, �
 ```
 A extensão da Vupia conecta a sua conta de afiliado do Mercado Livre à plataforma Vupia.
 
-Como funciona:
-1. Entre com a sua conta Vupia na extensão.
-2. Abra qualquer produto no Mercado Livre.
-3. Clique em "Enviar para Vupia".
+O que faz:
+- Envio manual: abra um produto e clique em "Enviar para Vupia".
+- Coleta automática (opcional): com a coleta ativada e o navegador aberto, a extensão
+  abre a listagem do Mercado Livre já logada e envia um lote de anúncios disponíveis
+  para a Vupia.
 
-A extensão lê apenas os dados do produto que você está visualizando (título, preço,
-imagem e link) e envia para a sua conta na Vupia, criando o produto com o seu link
-de afiliado (Tag/Código já configurados na plataforma).
+Os produtos aparecem em "Produtos" na plataforma, já com o seu link de afiliado
+(Tag/Código configurados em Plataformas).
 
-- Não pede nem armazena a sua senha do Mercado Livre.
-- Não coleta histórico de navegação.
-- Só envia dados quando você clica no botão.
+- Não pede nem armazena a senha do Mercado Livre; usa apenas a sessão já existente
+  no seu navegador.
+- Não coleta histórico de navegação e não acessa outras abas.
+- Você pode pausar a coleta automática a qualquer momento no ícone da extensão.
 - O navegador só precisa estar aberto no momento da captura.
 ```
 
@@ -56,7 +57,7 @@ de afiliado (Tag/Código já configurados na plataforma).
 | Permissão | Justificativa |
 |---|---|
 | `storage` | Guardar o token da conta Vupia no próprio navegador (removido no logout). |
-| `https://*.mercadolivre.com.br/*` | Ler os dados do produto que o usuário abriu e exibir o botão de captura. |
+| `https://*.mercadolivre.com.br/*` | Ler os dados de produto/listagem do Mercado Livre e exibir o botão de captura. |
 | `https://api-scrapping.vupia.com.br/*` | Enviar o produto capturado para a conta Vupia do usuário. |
 
 Não há código remoto, `eval`, `<all_urls>` nem acesso a outros sites.
@@ -65,7 +66,7 @@ Não há código remoto, `eval`, `<all_urls>` nem acesso a outros sites.
 
 - Coleta informações pessoais? **Sim** — e-mail da conta Vupia (login).
 - Coleta informações de autenticação? **Sim** — e-mail/senha usados no login; a senha **não** é armazenada.
-- Coleta conteúdo de sites? **Sim** — dados do produto do Mercado Livre, **somente** quando o usuário clica.
+- Coleta conteúdo de sites? **Sim** — dados de produtos do Mercado Livre, quando o usuário clica em “Enviar para Vupia” ou quando a coleta automática está ativa.
 - Histórico de navegação, localização, finanças, saúde, comunicações: **Não**.
 - Vende dados? **Não**.
 - Usa para fins não relacionados? **Não**.
@@ -83,6 +84,9 @@ Crie um **usuário de teste** com assinatura ativa e informe as credenciais. Exe
 5. O produto é criado na conta de teste (tela Produtos).
 ```
 
+> A coleta automática (listagem) pode ser pausada no popup em **“Pausar”**; o botão
+> manual continua funcionando.
+>
 > O login exige e-mail verificado e assinatura ativa. Sem um usuário de teste válido a
 > revisão pode reprovar por “não funcional”.
 
@@ -118,7 +122,7 @@ disponível apenas para teste interno.
 | Campo | Valor |
 |---|---|
 | Título do pacote | `Vupia — Captura Mercado Livre` |
-| Resumo do pacote | `Envie produtos do Mercado Livre para sua conta Vupia com um clique.` |
+| Resumo do pacote | `Envie produtos do Mercado Livre para a sua conta Vupia, manual ou automaticamente.` |
 | Descrição | usar o texto da seção 2 acima |
 | Categoria | **Produtividade** (ou Compras) |
 | Idioma | **Português (Brasil)** |
@@ -152,19 +156,20 @@ Com a variável preenchida, o modal do Mercado Livre troca "Baixar extensão (.z
 
 ## 11) Build da LOJA para a PRÓXIMA versão (só se houver bug/melhoria) e chave pública
 
-A **0.3.5 é a versão publicada** (11/12/2026). A **0.3.1** corrigiu o coletor: antes ele
+A **0.3.5 é a última versão aprovada**; a **0.3.7** chegou a ser enviada, mas foi
+substituída pela **0.3.8** antes da revisão. A **0.3.1** corrigiu o coletor: antes ele
 abria a página de PRODUTO de catálogo (`/p/MLB...`), que muitas vezes está sem
 oferta/preço; agora abre a **listagem** do nicho (`lista.mercadolivre.com.br`),
-que só mostra anúncios disponíveis com preço, e captura um **lote de ofertas** por
-rodada (a API manda os permalinks já capturados para pular). A **0.3.2** removeu o campo
-de API do popup (endereço fixo no código). A **0.3.3** corrigiu o deslogue:
+que só mostra anúncios disponíveis com preço (a API manda os permalinks já capturados
+para pular). A **0.3.2** removeu o campo de API do popup (endereço fixo no código).
+A **0.3.3** corrigiu o deslogue:
 ignora o host legado salvo e serializa o refresh de token (dois refreshes
 concorrentes revogavam todas as sessões no backend). A **0.3.4** espelhou a sessão no
 `chrome.storage.session` e no `localStorage`/`sessionStorage` do popup, restaurando-a
 sem pedir login de novo; a **0.3.5** adicionou janela de graça/epoch para uma requisição
 antiga não derrubar um login recém-feito; a **0.3.6** espera os cards da listagem
 renderizarem (evita NO_OFFERS falso) e detecta melhor a página de desafio do ML; a
-**0.3.7** captura um LOTE por listagem (antes só 2), reconhece mais variações de card
+**0.3.8** captura um LOTE por listagem (antes só 2), reconhece mais variações de card
 e usa a própria página como oferta quando o ML redireciona a busca para um produto.
 O ZIP de teste do front mantém a página POC.
 Gere o pacote limpo com:
