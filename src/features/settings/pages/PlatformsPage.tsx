@@ -194,50 +194,55 @@ const PLATFORM_CONFIGS: PlatformConfig[] = [
   {
     marketplace: 'amazon',
     name: 'Amazon',
-    description: 'Gere links com seu ID de Afiliado e, com a Creators API, busque ofertas oficiais aqui dentro.',
-    linkExtract: true,
-    // Creators API: mesmo fluxo da Shopee — credenciais no card + "Testar API"
-    // (busca real). Sem elas, os links continuam sendo gerados pela Tag e a
-    // coleta de ofertas cai no navegador.
+    description: 'Conecte o ID de Afiliado e as credenciais da Creators API para buscar ofertas oficiais da Amazon.',
+    // A Amazon NÃO tem login por senha nem API key simples para afiliados: a
+    // busca oficial usa OAuth2 (Credential ID + Secret) e só funciona para
+    // conta elegível. Não usamos extração por link para não prometer um
+    // caminho que a Amazon recusa.
     apiVerify: true,
     icon: ShoppingCart,
     iconClass: 'bg-info text-primary',
     info:
-      'A Creators API (sucessora da PA-API 5) é OPCIONAL: habilita a busca de ofertas pela API oficial. ' +
-      'Ela exige conta de associado com 10 vendas qualificadas nos últimos 30 dias — o acesso é suspenso ' +
-      'após 30 dias corridos sem vendas e volta cerca de 2 dias após o envio de uma nova venda.',
+      'A Creators API (sucessora da PA-API 5) é o ÚNICO caminho para buscar ofertas da Amazon dentro do app — ' +
+      'não existe login por senha nem API key simples para afiliados. Ela usa Credential ID + Credential Secret (OAuth2) ' +
+      'e exige conta de associado com aceite final e 10 vendas qualificadas nos últimos 30 dias. ' +
+      'Sem essa elegibilidade a Amazon responde 403 (AssociateNotEligible) e fica fora da busca automática.',
     fields: [
       {
         name: 'tag',
         label: 'Id de Afiliado Amazon',
         placeholder: 'Ex: automatize-20',
         helper: 'Sua Tag do Amazon Associados. É ela que identifica seus links (obrigatória).',
-        tip: 'Use a Tag da MESMA conta Amazon em que você criou as credenciais da API.',
+        tip: 'Use a Tag da MESMA conta Amazon que criou a credencial da Creators API.',
       },
       {
         name: 'accessKey',
         label: 'Credential ID (Creators API)',
-        placeholder: 'Cole o Credential ID gerado no Creators API',
-        optional: true,
+        placeholder: 'Ex: amzn1.application-oa2-client.xxxxxxxx',
         helper:
-          'Habilita a BUSCA pela API oficial. Gere em Associates Central → Ferramentas → Creators API → Create Credential.',
+          'Associates Central → Ferramentas → Creators API → Create Application → Add New Credential. ' +
+          'O Credential ID começa com amzn1.application-oa2-client.',
         helpLink: {
           label: 'Documentação da Creators API',
           href: 'https://affiliate-program.amazon.com/creatorsapi/docs',
         },
         tip:
-          'Use "Testar API" para validar antes de salvar. Se a conta ainda não tiver 10 vendas em 30 dias, ' +
-          'a API responde "não elegível" — nesse caso a coleta por navegador continua funcionando.',
-        section: 'Credenciais da API (busca)',
+          'Use "Testar API" para validar. Se a conta ainda não tiver 10 vendas em 30 dias, a API responde 403 ' +
+          'AssociateNotEligible — não é erro da chave; é a regra de elegibilidade da Amazon.',
+        section: 'Credenciais da API (obrigatórias para buscar)',
       },
       {
         name: 'secretKey',
         label: 'Credential Secret (Creators API)',
-        placeholder: 'Cole o Secret exibido na criação da credencial',
+        placeholder: 'Ex: amzn1.oa2-cs.v1.xxxxxxxx',
         secret: true,
-        optional: true,
-        helper: 'O Secret aparece UMA única vez, na criação da credencial. Guarde-o com segurança.',
-        tip: 'Não é a senha da sua conta Amazon. Se perder, crie uma nova credencial no Creators API.',
+        helper:
+          'O Secret aparece UMA única vez, na criação da credencial (começa com amzn1.oa2-cs.v1). ' +
+          'Não é a senha da sua conta Amazon.',
+        tip:
+          'Se o teste retornar invalid_client: confira o Credential ID/Secret e a versão da credencial (Brasil = 3.1, ' +
+          'endpoint api.amazon.com). Se a Amazon emitiu um Secret malformado, crie uma nova credencial; não fique ' +
+          'regenerando várias seguidas.',
       },
     ],
   },
@@ -614,10 +619,22 @@ function PlatformCard({
         toast.success(`API ativa — ${result.offers} oferta(s), ${avg}.`)
         // Verificação automática pós-salvar: fecha o modal quando a API responde.
         setOpen(false)
-      } else {
-        // NÃO fecha: o cliente precisa ver o motivo (credencial recusada/incompleta).
-        toast.error(result.error?.message ?? 'A API não respondeu como esperado.')
+        return
       }
+      // Amazon: a conta pode ter chaves válidas e ainda não cumprir a regra de
+      // elegibilidade (10 vendas/30 dias). Não é erro de preenchimento — o
+      // cliente precisa saber que a plataforma fica fora da busca até lá.
+      const message = result.error?.message ?? ''
+      if (config.marketplace === 'amazon' && /AssociateNotEligible|10 vendas|elegibilidade/i.test(message)) {
+        toast.warning(
+          'Chaves aceitas, mas a conta ainda não é elegível à Creators API (10 vendas em 30 dias). ' +
+            'A Amazon fica fora da busca automática até a Amazon liberar o acesso.',
+        )
+        setOpen(false)
+        return
+      }
+      // NÃO fecha: o cliente precisa ver o motivo (credencial recusada/incompleta).
+      toast.error(result.error?.message ?? 'A API não respondeu como esperado.')
     },
     onError: (error) => toast.error(toApiError(error).message),
   })
