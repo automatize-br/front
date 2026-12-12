@@ -3,7 +3,7 @@
   "name": "Vupia — Captura Mercado Livre",
   "short_name": "Vupia ML",
   "version": "0.3.8",
-  "description": "Envie produtos do Mercado Livre para a sua conta Vupia com um clique.",
+  "description": "Envie produtos do Mercado Livre para a sua conta Vupia, manual ou automaticamente.",
   "homepage_url": "https://app.vupia.com.br",
   "permissions": [
     "storage",
