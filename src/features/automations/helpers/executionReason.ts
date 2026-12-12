@@ -67,7 +67,7 @@ const REASON_BY_CODE: Record<string, ExecutionDescription> = {
     title: 'Mercado Livre aguardando captura',
     detail:
       'O Mercado Livre não entrega preço pela API. Mantenha o navegador aberto com a extensão conectada: ' +
-      'ela captura 2 produtos por vez. As outras plataformas continuam normalmente no rodízio.',
+      'ela captura um lote de ofertas por listagem. As outras plataformas continuam normalmente no rodízio.',
   },
   NO_ELIGIBLE_PRODUCTS: {
     tone: 'warning',

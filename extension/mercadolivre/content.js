@@ -1,9 +1,10 @@
 // ============================================================================
 // Vupia — captura assistida do Mercado Livre.
 //
-// Roda na página do produto (já logada no ML do usuário) e envia título, preço,
-// imagem e URL para a API. Nenhuma senha do ML é lida/armazenada: só o token da
-// plataforma Vupia (configurado no popup da extensão).
+// Roda na página do produto (já logada no ML do usuário) e na LISTAGEM do
+// Mercado Livre: envia título, preço, imagem e URL para a API. Nenhuma senha
+// do ML é lida/armazenada: só o token da plataforma Vupia (configurado no
+// popup da extensão).
 // ============================================================================
 
 (() => {
@@ -197,15 +198,23 @@
 
   /** Ofertas da LISTAGEM (search): só anúncios disponíveis, com preço. */
   function extractList() {
-    const cards = [...document.querySelectorAll('div.poly-card, li.ui-search-layout__item')]
+    const cards = [
+      ...document.querySelectorAll(
+        'div.poly-card, li.ui-search-layout__item, div.ui-search-result, .ui-search-result__wrapper',
+      ),
+    ]
     const offers = []
     const seen = new Set()
     for (const card of cards) {
-      const title = (card.querySelector('h2, .poly-component__title, .ui-search-item__title')?.textContent || '')
+      const title = (
+        card.querySelector(
+          'h2, .poly-component__title, .ui-search-item__title, .poly-component__title-wrapper',
+        )?.textContent || ''
+      )
         .replace(/\s+/g, ' ')
         .trim()
       const linkEl = card.querySelector(
-        'a.poly-component__title, a[href*="/p/"], a[href*="produto.mercadolivre"], a',
+        'a.poly-component__title, a.ui-search-link, a[href*="/p/"], a[href*="produto.mercadolivre"], a[href*="click1.mercadolivre"], a',
       )
       const link = linkEl?.href || ''
       const amount = card.querySelector(
@@ -216,8 +225,9 @@
       const clean = link.split('#')[0].split('?')[0]
       if (seen.has(clean)) continue
       seen.add(clean)
-      const image = card.querySelector('img')?.src || null
-      const idMatch = link.match(/(MLB-?\d+|MLBU\d+)/i)
+      const imgEl = card.querySelector('img')
+      const image = imgEl?.src || imgEl?.getAttribute('data-src') || null
+      const idMatch = clean.match(/(MLB-?\d+|MLBU\d+)/i) || link.match(/(MLB-?\d+|MLBU\d+)/i)
       offers.push({
         title,
         price,
@@ -225,11 +235,33 @@
         image,
         productId: idMatch ? idMatch[1].replace(/-/g, '').toUpperCase() : null,
       })
-      // Coleta até 25 cards: a API manda os permalinks já capturados e o
-      // background escolhe as 2 primeiras ofertas novas.
-      if (offers.length >= 25) break
+      // Lê até 50 cards (uma página inteira). A API manda os permalinks já
+      // capturados e o background escolhe o lote de ofertas NOVAS.
+      if (offers.length >= 50) break
     }
     return offers
+  }
+
+  /**
+   * Página de PRODUTO/catálogo (o ML às vezes redireciona a busca para `/p/...`).
+   * Sem cards de listagem a rodada queimava com NO_OFFERS mesmo com o preço
+   * visível; aqui a página vira UMA oferta válida.
+   */
+  function offerFromProductPage() {
+    const payload = extract()
+    if (!payload.currentPrice || !payload.originalUrl) return []
+    const idMatch =
+      payload.originalUrl.match(/(MLB-?\d+|MLBU\d+)/i) ||
+      location.href.match(/(MLB-?\d+|MLBU\d+)/i)
+    return [
+      {
+        title: payload.title,
+        price: payload.currentPrice,
+        permalink: payload.originalUrl,
+        image: payload.images?.[0] ?? null,
+        productId: idMatch ? idMatch[1].replace(/-/g, '').toUpperCase() : null,
+      },
+    ]
   }
 
   function isChallengePage() {
@@ -252,9 +284,14 @@ ${text}`,
   // Usado pela página de teste (options.html) para extrair sem clique.
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message?.type === 'vupia:extract-list') {
+      let offers = extractList()
+      // O ML pode redirecionar a listagem para uma página de PRODUTO/catálogo.
+      // Sem cards, a própria página ainda vale uma oferta (antes virava
+      // NO_OFFERS e a rodada era perdida).
+      if (offers.length === 0) offers = offerFromProductPage()
       sendResponse({
-        ok: true,
-        offers: extractList(),
+        ok: offers.length > 0,
+        offers,
         challenge: isChallengePage(),
         url: location.href,
       })

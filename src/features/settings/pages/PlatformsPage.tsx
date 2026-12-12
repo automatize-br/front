@@ -1137,7 +1137,7 @@ function PlatformCard({
               </p>
               <p className="mt-2 text-[11px] leading-relaxed text-warning">
                 O Mercado Livre restringe consultas automatizadas pela própria plataforma. Para manter o serviço
-                estável e evitar bloqueios, a captura do ML é limitada a <strong>2 produtos por vez</strong>
+                estável e evitar bloqueios, a captura do ML é feita em <strong>lotes</strong>, respeitando o limite diário do seu plano
                 {mlCaptureLimit > 0 ? (
                   <> (seu plano permite até <strong>{mlCaptureLimit} capturas por dia</strong>)</>
                 ) : null}.

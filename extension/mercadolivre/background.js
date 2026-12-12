@@ -3,8 +3,9 @@
 //
 // 1) Login na conta Vupia (token no chrome.storage.local; senha não é salva).
 // 2) Captura MANUAL: botão "Enviar para Vupia" na página do produto.
-// 3) Coleta AUTOMÁTICA: alarme a cada 15 min busca 2 produtos na API, abre
-//    abas ocultas, extrai preço e envia. Para no primeiro desafio do ML.
+// 3) Coleta AUTOMÁTICA: alarme a cada 15 min busca um LOTE de ofertas na API,
+//    abre a listagem em aba oculta, extrai preço e envia. Para no primeiro
+//    desafio do ML.
 //
 // NUNCA usa senha/cookies do Mercado Livre: apenas a sessão já existente no
 // navegador para ler a página que o próprio usuário abriria.
@@ -471,7 +472,10 @@ async function collectOnce() {
       const skip = new Set(
         (Array.isArray(item.skipPermalinks) ? item.skipPermalinks : []).map(normalizeUrl),
       )
-      const maxOffers = Math.max(1, Math.min(2, Number(item.maxOffers) || 2))
+      // LOTE por listagem: a página de busca não tem "produto principal", então
+      // pegamos várias ofertas novas de uma vez. O teto real é o saldo diário
+      // do plano (`maxOffers`), com limite de segurança de 10 por rodada.
+      const maxOffers = Math.max(1, Math.min(10, Number(item.maxOffers) || 5))
       const offers = (Array.isArray(list.offers) ? list.offers : [])
         .filter((offer) => offer?.permalink && !skip.has(normalizeUrl(offer.permalink)))
         .slice(0, maxOffers)
