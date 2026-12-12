@@ -152,19 +152,20 @@ Com a variável preenchida, o modal do Mercado Livre troca "Baixar extensão (.z
 
 ## 11) Build da LOJA para a PRÓXIMA versão (só se houver bug/melhoria) e chave pública
 
-A **0.3.5 é a versão publicada** (11/12/2026). A **0.3.1** corrigiu o coletor: antes ele
+A **0.3.5 é a última versão aprovada**; a **0.3.7** chegou a ser enviada, mas foi
+substituída pela **0.3.8** antes da revisão. A **0.3.1** corrigiu o coletor: antes ele
 abria a página de PRODUTO de catálogo (`/p/MLB...`), que muitas vezes está sem
 oferta/preço; agora abre a **listagem** do nicho (`lista.mercadolivre.com.br`),
-que só mostra anúncios disponíveis com preço, e captura um **lote de ofertas** por
-rodada (a API manda os permalinks já capturados para pular). A **0.3.2** removeu o campo
-de API do popup (endereço fixo no código). A **0.3.3** corrigiu o deslogue:
+que só mostra anúncios disponíveis com preço (a API manda os permalinks já capturados
+para pular). A **0.3.2** removeu o campo de API do popup (endereço fixo no código).
+A **0.3.3** corrigiu o deslogue:
 ignora o host legado salvo e serializa o refresh de token (dois refreshes
 concorrentes revogavam todas as sessões no backend). A **0.3.4** espelhou a sessão no
 `chrome.storage.session` e no `localStorage`/`sessionStorage` do popup, restaurando-a
 sem pedir login de novo; a **0.3.5** adicionou janela de graça/epoch para uma requisição
 antiga não derrubar um login recém-feito; a **0.3.6** espera os cards da listagem
 renderizarem (evita NO_OFFERS falso) e detecta melhor a página de desafio do ML; a
-**0.3.7** captura um LOTE por listagem (antes só 2), reconhece mais variações de card
+**0.3.8** captura um LOTE por listagem (antes só 2), reconhece mais variações de card
 e usa a própria página como oferta quando o ML redireciona a busca para um produto.
 O ZIP de teste do front mantém a página POC.
 Gere o pacote limpo com:
