@@ -481,7 +481,14 @@ async function collectOnce() {
         .slice(0, maxOffers)
       if (offers.length === 0) {
         failed += 1
-        results.push({ ok: false, reason: 'NO_OFFERS', ms: Date.now() - started })
+        results.push({
+          ok: false,
+          reason: 'NO_OFFERS',
+          // Diagnóstico (popup): URL final aberta e nº de cards encontrados.
+          // 0 cards = listagem vazia/desafio; cards sem preço = seletor mudou.
+          probe: { url: list.url || item.searchUrl, cards: list.cards ?? null },
+          ms: Date.now() - started,
+        })
         continue
       }
       for (const offer of offers) {
