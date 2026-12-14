@@ -196,6 +196,66 @@
     })
   }
 
+  /** URL de imagem REAL do card (o ML usa lazy-load: `src` pode ser data:). */
+  function imageFrom(card) {
+    const img =
+      card.querySelector('img.poly-component__picture') ||
+      card.querySelector('.poly-component__picture-container img') ||
+      card.querySelector('img')
+    if (!img) return null
+    const srcset = (value) => {
+      if (!value) return null
+      const urls = String(value)
+        .split(',')
+        .map((part) => part.trim().split(/\s+/)[0])
+        .filter((url) => /^https?:\/\//i.test(url))
+      return urls.length > 0 ? urls[urls.length - 1] : null
+    }
+    const candidates = [
+      img.getAttribute('data-src'),
+      img.getAttribute('src'),
+      srcset(img.getAttribute('data-srcset')),
+      srcset(img.getAttribute('srcset')),
+    ]
+    for (const candidate of candidates) {
+      // `data:`/`blob:` (placeholder de lazy-load) não serve para o disparo.
+      if (candidate && /^https?:\/\//i.test(candidate)) return candidate
+    }
+    return null
+  }
+
+  /** Link de ENCAMINHAMENTO/afiliado (`click1`, `/sec/`, `meli.la`): não é o produto. */
+  function isWrapperLink(href) {
+    return /click1\.mercadolivre|mercadolivre\.com\/sec\/|meli\.la/i.test(href)
+  }
+
+  function isProductLink(href) {
+    return /MLB-?\d+|MLBU\d+|\/p\/MLB/i.test(href) && !isWrapperLink(href)
+  }
+
+  /**
+   * Link do anúncio no card. Prioriza o link DIRETO do produto: o card do ML
+   * pode trazer também o link de rastreio `click1.ml.../count?matt_*` (que só
+   * abre para quem tem a sessão) — capturá-lo fazia a oferta sair com uma URL
+   * de contagem crua no disparo, sem encurtar.
+   */
+  function linkFrom(card) {
+    const anchors = [...card.querySelectorAll('a[href]')]
+    const direct =
+      anchors.find(
+        (anchor) =>
+          /produto\.mercadolivre|mercadolivre\.com\.br\/.+\/p\/MLB|MLB-?\d+/i.test(anchor.href) &&
+          isProductLink(anchor.href),
+      ) ||
+      anchors.find(
+        (anchor) =>
+          /a\.poly-component__title|ui-search-link|poly-component__picture/i.test(anchor.className) &&
+          !isWrapperLink(anchor.href),
+      ) ||
+      anchors.find((anchor) => /mercadolivre/i.test(anchor.hostname) && !isWrapperLink(anchor.href))
+    return direct?.href || anchors.find((anchor) => isWrapperLink(anchor.href))?.href || ''
+  }
+
   /** Ofertas da LISTAGEM (search): só anúncios disponíveis, com preço. */
   function extractList() {
     const cards = [
@@ -208,32 +268,34 @@
     for (const card of cards) {
       const title = (
         card.querySelector(
-          'h2, .poly-component__title, .ui-search-item__title, .poly-component__title-wrapper',
+          'h2.poly-component__title, .poly-component__title, .ui-search-item__title, h2',
         )?.textContent || ''
       )
         .replace(/\s+/g, ' ')
         .trim()
-      const linkEl = card.querySelector(
-        'a.poly-component__title, a.ui-search-link, a[href*="/p/"], a[href*="produto.mercadolivre"], a[href*="click1.mercadolivre"], a',
-      )
-      const link = linkEl?.href || ''
-      const amount = card.querySelector(
-        '.poly-price__current .andes-money-amount, [data-testid="price-part"] .andes-money-amount, .andes-money-amount',
-      )
+      const link = linkFrom(card)
+      const amount =
+        card.querySelector('.poly-price__current .andes-money-amount') ||
+        card.querySelector('[data-testid="price-part"] .andes-money-amount') ||
+        card.querySelector('.andes-money-amount')
       const price = amountFrom(amount)
       if (!title || !link || !price) continue
       const clean = link.split('#')[0].split('?')[0]
-      if (seen.has(clean)) continue
-      seen.add(clean)
-      const imgEl = card.querySelector('img')
-      const image = imgEl?.src || imgEl?.getAttribute('data-src') || null
+      // Só sobrou link de rastreio (`click1.../count`, `/sec/…`): não é o
+      // anúncio e não abre para terceiros — capturar isso só gerava disparo
+      // com URL de contagem crua.
+      if (isWrapperLink(clean)) continue
       const idMatch = clean.match(/(MLB-?\d+|MLBU\d+)/i) || link.match(/(MLB-?\d+|MLBU\d+)/i)
+      const productId = idMatch ? idMatch[1].replace(/-/g, '').toUpperCase() : null
+      const key = productId || clean
+      if (seen.has(key)) continue
+      seen.add(key)
       offers.push({
         title,
         price,
         permalink: clean,
-        image,
-        productId: idMatch ? idMatch[1].replace(/-/g, '').toUpperCase() : null,
+        image: imageFrom(card),
+        productId,
       })
       // Lê até 50 cards (uma página inteira). A API manda os permalinks já
       // capturados e o background escolhe o lote de ofertas NOVAS.
@@ -294,6 +356,11 @@ ${text}`,
         offers,
         challenge: isChallengePage(),
         url: location.href,
+        // Diagnóstico: quantos cards a página tinha (0 = listagem vazia/desafio;
+        // cards sem preço = seletor do card mudou).
+        cards: document.querySelectorAll(
+          'div.poly-card, li.ui-search-layout__item, div.ui-search-result',
+        ).length,
       })
       return true
     }

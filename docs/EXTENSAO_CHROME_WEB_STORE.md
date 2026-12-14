@@ -171,13 +171,19 @@ antiga não derrubar um login recém-feito; a **0.3.6** espera os cards da lista
 renderizarem (evita NO_OFFERS falso) e detecta melhor a página de desafio do ML; a
 **0.3.8** captura um LOTE por listagem (antes só 2), reconhece mais variações de card
 e usa a própria página como oferta quando o ML redireciona a busca para um produto.
+A **0.3.9** corrige três falhas vistas em produção: (1) o termo da listagem vai
+como **slug** (`eletronicos`, sem acento/`%`), então a busca não abre mais vazia;
+(2) o card prioriza o **link direto do produto** e ignora o enlace de rastreio
+`click1.ml.../count` (que não encurtava e saía cru no disparo); (3) a **imagem**
+do card usa `data-src`/`srcset` (o `src` costuma ser placeholder de lazy-load),
+então a oferta volta a sair com foto.
 O ZIP de teste do front mantém a página POC.
 Gere o pacote limpo com:
 
 ```bash
 cd FRONT
 npm run build:extension:store
-# public/downloads/vupia-extensao-mercadolivre-store.zip (0.3.6, sem options/POC)
+# public/downloads/vupia-extensao-mercadolivre-store.zip (0.3.9, sem options/POC)
 ```
 
 O `manifest.json` inclui a **chave pública** da extensão, o que fixa o ID

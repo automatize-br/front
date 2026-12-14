@@ -112,8 +112,9 @@ function buildZip(files) {
 }
 
 /**
- * Build da LOJA (0.3.8): remove a página/botão de diagnóstico POC. O ZIP do
- * front continua com o POC para testes internos.
+ * Build da LOJA: remove a página/botão de diagnóstico POC. O ZIP do front
+ * continua com o POC para testes internos. A VERSÃO vem do manifest de origem
+ * (antes era fixa aqui e o ZIP saía com número velho).
  */
 function transformStoreFiles(files) {
   return files
@@ -121,7 +122,6 @@ function transformStoreFiles(files) {
     .map((file) => {
       if (file.name === 'manifest.json') {
         const manifest = JSON.parse(file.data.toString('utf8'))
-        manifest.version = '0.3.8'
         delete manifest.options_ui
         return { ...file, data: Buffer.from(JSON.stringify(manifest, null, 2) + '\n') }
       }
@@ -159,6 +159,6 @@ mkdirSync(OUT_DIR, { recursive: true })
 const zip = buildZip(files)
 writeFileSync(OUT_FILE, zip)
 console.log(
-  `Extensão ${STORE_BUILD ? 'da LOJA (0.3.8, sem POC)' : 'de teste'} empacotada: ` +
+  `Extensão ${STORE_BUILD ? 'da LOJA (sem POC)' : 'de teste'} empacotada: ` +
     `${relative(ROOT, OUT_FILE)} (${(zip.length / 1024).toFixed(0)} KB, ${files.length} arquivos)`,
 )

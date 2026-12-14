@@ -107,6 +107,17 @@ function renderCollector(status) {
   }
   if (last && (last.captured ?? 0) === 0 && last.reason) {
     collectorStatus.textContent = reasons[last.reason] || 'Nenhum produto para capturar agora.'
+    // Diagnóstico curto da última listagem (ajuda o suporte a saber se o ML
+    // abriu vazia/desafio ou se os cards mudaram de layout).
+    const probe = Array.isArray(last.results)
+      ? last.results.find((result) => result?.probe)?.probe
+      : null
+    if (last.reason === 'NO_OFFERS' && probe) {
+      const cards = probe.cards === null || probe.cards === undefined ? '?' : probe.cards
+      collectorStatus.textContent += ` (${cards} card(s) na listagem)`
+      // Passe o mouse para ver a URL final que a extensão abriu (diagnóstico).
+      if (probe.url) collectorStatus.title = String(probe.url)
+    }
     return
   }
   const lastText =
