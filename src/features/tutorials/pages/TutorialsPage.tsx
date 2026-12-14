@@ -64,11 +64,17 @@ const modules: Module[] = [
     lessons: [
       {
         id: 11,
-        title: 'Como fazer integração com o Mercado Livre',
-        seconds: 315,
-        youtubeId: 'xN6-hU1_Zt8',
-        description: 'Conecte suas ofertas do Mercado Livre à Vupia.',
+        title: 'Como instalar a extensão do Mercado Livre',
+        seconds: 248,
+        // Vídeo oficial da extensão (substituiu o tutorial antigo de integração).
+        youtubeId: 'q3cbIxkaaVo',
+        description:
+          'Instale a extensão da Vupia, entre com a sua conta e conecte suas ofertas do Mercado Livre à plataforma.',
         steps: [
+          {
+            title: 'Instale a extensão e entre com a sua conta Vupia.',
+            links: [{ label: 'instalar-extensao.html', url: '/instalar-extensao.html' }],
+          },
           {
             title: 'Acesse o Portal de Afiliados do Mercado Livre e faça login.',
             links: [

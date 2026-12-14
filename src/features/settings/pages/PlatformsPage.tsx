@@ -42,7 +42,7 @@ import NetworkCard from '../components/NetworkCard.tsx'
 import PlatformHelpModal from '../components/PlatformHelpModal.tsx'
 import { marketplaceApi } from '../../../services/marketplaceApi.ts'
 import { EXTENSION_STORE_URL } from '../../../constants/extension.ts'
-import { ML_GUIDE_URL } from '../../../constants/guides.ts'
+import { ML_GUIDE_URL, ML_TUTORIAL_VIDEO_URL } from '../../../constants/guides.ts'
 import { planApi } from '../../../services/planApi.ts'
 import { adminApi } from '../../../services/adminApi.ts'
 import { toApiError } from '../../../services/apiClient.ts'
@@ -1168,6 +1168,14 @@ function PlatformCard({
                 className="mt-2 ml-3 inline-block text-xs font-medium text-primary hover:underline"
               >
                 Como instalar (passo a passo)
+              </a>
+              <a
+                href={ML_TUTORIAL_VIDEO_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 ml-3 inline-block text-xs font-semibold text-primary hover:underline"
+              >
+                Tutorial em vídeo: como configurar o Mercado Livre ↗
               </a>
               <a
                 href={ML_GUIDE_URL}
