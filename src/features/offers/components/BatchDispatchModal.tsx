@@ -111,7 +111,7 @@ export default function BatchDispatchModal({
   const [accountId, setAccountId] = useState('')
   const [templateIds, setTemplateIds] = useState<string[]>([])
   const [templateRotation, setTemplateRotation] = useState<TemplateRotation>('sequence')
-  const [sendFormat, setSendFormat] = useState<SendFormat>('image')
+  const [sendFormat, setSendFormat] = useState<SendFormat>('link_preview')
   const [mode, setMode] = useState<TargetMode>('all')
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([])
   const [mentionAll, setMentionAll] = useState(false)

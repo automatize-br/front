@@ -21,7 +21,7 @@ export default function AutoOfferTemplatesModal({ autoOffer, open, onClose }: Au
   const queryClient = useQueryClient()
   const [templateIds, setTemplateIds] = useState<string[]>((autoOffer.templateIds ?? []).slice(0, 10))
   const [rotation, setRotation] = useState<TemplateRotation>(autoOffer.templateRotation ?? 'sequence')
-  const [sendFormat, setSendFormat] = useState<SendFormat>(autoOffer.sendFormat ?? 'image')
+  const [sendFormat, setSendFormat] = useState<SendFormat>(autoOffer.sendFormat ?? 'link_preview')
   const { data: templates } = useQuery({ queryKey: ['templates'], queryFn: templateApi.getAll })
 
   const save = useMutation({
