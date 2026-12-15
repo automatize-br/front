@@ -40,7 +40,7 @@ export default function SendProductModal({ product, onClose }: { product: IProdu
   const [mentionAll, setMentionAll] = useState(false)
   const [postToGroupStatus, setPostToGroupStatus] = useState(false)
   const [couponId, setCouponId] = useState<string | null | undefined>(undefined)
-  const [sendFormat, setSendFormat] = useState<SendFormat>('image')
+  const [sendFormat, setSendFormat] = useState<SendFormat>('link_preview')
   const [eligibility, setEligibility] = useState<IMessageTargetPreview | null>(null)
   const [quotaError, setQuotaError] = useState<QuotaErrorDetails | null>(null)
   const [minDateTime] = useState(() =>

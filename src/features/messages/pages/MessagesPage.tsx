@@ -115,7 +115,7 @@ export default function MessagesPage() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [mentionAll, setMentionAll] = useState(false)
   const [postToGroupStatus, setPostToGroupStatus] = useState(false)
-  const [sendFormat, setSendFormat] = useState<SendFormat>('image')
+  const [sendFormat, setSendFormat] = useState<SendFormat>('link_preview')
 
   // Consome o texto de divulgação uma única vez e limpa o state da rota.
   useEffect(() => {
@@ -273,7 +273,7 @@ export default function MessagesPage() {
     setCustomValues({})
     setMentionAll(false)
     setPostToGroupStatus(false)
-    setSendFormat('image')
+    setSendFormat('link_preview')
     setCouponId(undefined)
     setCouponOnlyId('')
   }
