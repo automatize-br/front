@@ -156,7 +156,14 @@ export default function WebScrappingPage() {
       })
       setHasMore(items.length >= PAGE_SIZE)
       if (variables.page === 1 && items.length === 0) {
-        toast.info('Nenhuma oferta encontrada para este termo agora.')
+        // O catálogo oficial do ML não devolve preço de anúncio de terceiro para
+        // app não certificado; a busca pode ter achado produtos, mas sem oferta
+        // com preço. Dizer "nenhuma oferta" escondia a causa real.
+        toast.info(
+          variables.marketplace === 'mercadolivre'
+            ? 'O Mercado Livre não retornou ofertas com preço pela API agora. Para capturar preços do ML, mantenha a extensão conectada — a coleta e o envio manual pela extensão preenchem suas ofertas.'
+            : 'Nenhuma oferta encontrada para este termo agora.',
+        )
       }
     },
     onError: (error) => toast.error(toApiError(error).message),
