@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 // ============================================================================
 
 const source = readFileSync(
-  join(process.cwd(), 'extension', 'mercadolivre', 'content.js'),
+  join(process.cwd(), '..', 'extension', 'mercadolivre', 'content.js'),
   'utf8',
 )
 

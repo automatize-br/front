@@ -1,5 +1,6 @@
 // ============================================================================
-// Empacota a extensão (extension/mercadolivre) em public/downloads/*.zip.
+// Empacota a extensão (../extension/mercadolivre) em public/downloads/*.zip.
+// A pasta da extensão fica FORA do repositório (../extension) para não inflar o repo.
 // ZIP "store" (sem compressão) gerado sem dependência externa — os arquivos são
 // pequenos e o download precisa ser um ZIP válido para "Carregar sem compactação".
 //
@@ -10,7 +11,7 @@ import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'n
 import { join, relative, sep } from 'node:path'
 
 const ROOT = process.cwd()
-const SOURCE = join(ROOT, 'extension', 'mercadolivre')
+const SOURCE = join(ROOT, '..', 'extension', 'mercadolivre')
 const OUT_DIR = join(ROOT, 'public', 'downloads')
 const STORE_BUILD = process.argv.includes('--store')
 const OUT_FILE = join(
