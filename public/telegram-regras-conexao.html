@@ -448,6 +448,54 @@
         margin-top: 2px;
       }
 
+      .tutorial-grid {
+        display: grid;
+        gap: 16px;
+        margin: 16px 0 6px;
+      }
+
+      figure.shot {
+        margin: 0;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+
+      figure.shot img {
+        display: block;
+        width: 100%;
+        height: auto;
+        background: #0e1621;
+      }
+
+      figure.shot figcaption {
+        padding: 11px 14px;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .part-title {
+        margin: 22px 0 4px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+        font-size: 17px;
+      }
+
+      .part-title:first-of-type {
+        border-top: 0;
+        padding-top: 0;
+      }
+
+      .inline-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        margin-top: 8px;
+        font-size: 13.5px;
+      }
+
       footer {
         margin-top: 26px;
         text-align: center;
@@ -569,32 +617,132 @@
 
       <section class="card" id="passo-a-passo">
         <h2><span class="num">2</span> Passo a passo para conectar</h2>
+        <p class="lead">
+          A conexão tem duas partes: primeiro você cria o bot no <strong>@BotFather</strong> (dentro do próprio
+          Telegram) e copia o token; depois conecta esse token no painel administrativo da Vupia.
+        </p>
+
+        <div class="note">
+          <strong>Onde NÃO pegar o token</strong>
+          O endereço <code>https://api.telegram.org/bot&lt;token&gt;/...</code> é o que a <em>nossa API</em> usa
+          internamente depois de conectado. Ele <strong>não é uma página para abrir</strong> e não entrega token.
+          O site <code>core.telegram.org</code> é documentação técnica (MTProto/Bot API) e também não cria bots.
+          O token vem do chat do <strong>@BotFather</strong> dentro do Telegram.
+        </div>
+
+        <h3 class="part-title">Parte A — Criar o bot no @BotFather (passo a passo com imagens)</h3>
+        <div class="inline-links">
+          <span><strong>Abrir direto:</strong></span>
+          <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">https://t.me/BotFather</a>
+          <a href="https://web.telegram.org/k/#@BotFather" target="_blank" rel="noopener noreferrer">Telegram Web</a>
+          <a href="https://desktop.telegram.org/" target="_blank" rel="noopener noreferrer">Desktop</a>
+          <a href="https://play.google.com/store/apps/details?id=org.telegram.messenger" target="_blank" rel="noopener noreferrer">Android</a>
+          <a href="https://apps.apple.com/app/telegram-messenger/id686449807" target="_blank" rel="noopener noreferrer">iPhone</a>
+        </div>
+
         <ol class="steps">
           <li>
-            <strong>Crie o bot no Telegram</strong>
+            <strong>Abra o Telegram e procure @BotFather</strong>
             <span>
-              Acesse o <strong>@BotFather</strong>:
-              <a href="https://web.telegram.org/k/#@BotFather" target="_blank" rel="noopener noreferrer">Telegram Web</a>
-              (<code>https://web.telegram.org/k/#@BotFather</code> · alternativa
-              <a href="https://web.telegram.org/a/" target="_blank" rel="noopener noreferrer">https://web.telegram.org/a/</a>),
-              <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">https://t.me/BotFather</a>,
-              <a href="https://desktop.telegram.org/" target="_blank" rel="noopener noreferrer">Desktop</a>
-              (<code>https://desktop.telegram.org/</code>),
-              <a href="https://play.google.com/store/apps/details?id=org.telegram.messenger" target="_blank" rel="noopener noreferrer">Android</a>
-              ou
-              <a href="https://apps.apple.com/app/telegram-messenger/id686449807" target="_blank" rel="noopener noreferrer">iPhone</a>.
-              Envie <code>/newbot</code>, escolha nome e um @username terminado em <code>bot</code>. Guarde o token no
-              formato <code>123456789:AAH...</code>. Comandos úteis: <code>/mybots</code>, <code>/token</code>,
-              <code>/setprivacy</code> e <code>/setjoingroups</code>.
+              No <strong>Telegram Desktop</strong>, feche o painel de Configurações clicando no <strong>X</strong>
+              (canto superior direito) e digite <code>@BotFather</code> no campo de busca (canto superior esquerdo).
+              Clique no resultado <strong>BotFather</strong> com <strong>selo azul de verificado</strong> e
+              <code>@BotFather</code> exatamente.
             </span>
+            <div class="tutorial-grid">
+              <figure class="shot">
+                <img src="/telegram-tutorial/01-buscar-botfather.svg" alt="Tela do Telegram Desktop com a busca por @BotFather e o resultado oficial destacado" loading="lazy" />
+                <figcaption>Busque por <code>@BotFather</code> e abra a conversa oficial.</figcaption>
+              </figure>
+              <figure class="shot">
+                <img src="/telegram-tutorial/01b-resultados-botfather.svg" alt="Vários resultados de busca parecidos com BotFather; somente o primeiro com selo azul e @BotFather deve ser clicado" loading="lazy" />
+                <figcaption>
+                  A busca pode mostrar vários resultados parecidos. Use somente o primeiro, com selo azul e
+                  <code>@BotFather</code>. Se preferir, abra o link oficial <code>https://t.me/BotFather</code>.
+                </figcaption>
+              </figure>
+            </div>
           </li>
+          <li>
+            <strong>Clique em Iniciar / Start</strong>
+            <span>
+              Na conversa com o BotFather, clique no botão <strong>Iniciar</strong> (ou <strong>Start</strong>) ou
+              envie <code>/start</code>. Depois o bot mostra as opções para criar e gerenciar bots.
+            </span>
+            <div class="tutorial-grid">
+              <figure class="shot">
+                <img src="/telegram-tutorial/02-iniciar-botfather.svg" alt="Conversa do BotFather com o botão Iniciar destacado" loading="lazy" />
+                <figcaption>Primeiro contato: clique em <strong>Iniciar</strong>.</figcaption>
+              </figure>
+            </div>
+          </li>
+          <li>
+            <strong>Envie <code>/newbot</code></strong>
+            <span>
+              Digite <code>/newbot</code> e envie. O BotFather responde pedindo o nome do bot.
+            </span>
+            <div class="tutorial-grid">
+              <figure class="shot">
+                <img src="/telegram-tutorial/03-enviar-newbot.svg" alt="Mensagem /newbot enviada ao BotFather e pergunta pedindo o nome do bot" loading="lazy" />
+                <figcaption>O comando <code>/newbot</code> inicia a criação.</figcaption>
+              </figure>
+            </div>
+          </li>
+          <li>
+            <strong>Escolha o nome e o @username</strong>
+            <span>
+              Envie um <strong>nome</strong> qualquer (ex.: <code>Ofertas Vupia</code>). Depois o BotFather pede um
+              <strong>@username</strong> terminado em <code>bot</code> (ex.: <code>vupia_ofertas_bot</code>). Se já
+              existir, ele pede para escolher outro.
+            </span>
+            <div class="tutorial-grid">
+              <figure class="shot">
+                <img src="/telegram-tutorial/04-nome-username.svg" alt="Conversa escolhendo nome Ofertas Vupia e username vupia_ofertas_bot" loading="lazy" />
+                <figcaption>Nome é livre; o username precisa terminar em <code>bot</code>.</figcaption>
+              </figure>
+            </div>
+          </li>
+          <li>
+            <strong>Copie o token do bot</strong>
+            <span>
+              No final o BotFather responde com <em>“Use this token to access the HTTP API:”</em> seguido do
+              <strong>token</strong> no formato <code>123456789:AAH...</code> (números, dois-pontos e letras).
+              Copie a linha inteira. <strong>Nunca compartilhe</strong> esse token — ele é o segredo do bot. Se
+              perder, envie <code>/token</code> ao BotFather.
+            </span>
+            <div class="tutorial-grid">
+              <figure class="shot">
+                <img src="/telegram-tutorial/05-copiar-token.svg" alt="Resposta do BotFather com o token usando numeros, dois-pontos e letras destacado" loading="lazy" />
+                <figcaption>
+                  Esse token será colado em <em>Administração → Telegram</em>. O endereço
+                  <code>api.telegram.org/bot&lt;token&gt;/...</code> é uso interno da API, não uma página para abrir.
+                </figcaption>
+              </figure>
+            </div>
+          </li>
+        </ol>
+
+        <div class="ok">
+          <strong>Outros comandos úteis no @BotFather</strong>
+          <code>/mybots</code> (gerenciar bots), <code>/token</code> (ver/gerar token), <code>/setprivacy</code>
+          (Privacy Mode) e <code>/setjoingroups</code> (permitir entrar em grupos).
+        </div>
+
+        <h3 class="part-title">Parte B — Conectar na Vupia e configurar os envios</h3>
+        <ol class="steps" start="6">
           <li>
             <strong>Conecte o bot na Vupia</strong>
             <span>
-              Em <em>Administração → Telegram</em>, clique em <strong>Conectar bot</strong>, cole o token e informe um
-              nome de exibição (opcional). O token é validado via <code>getMe</code>, cifrado no banco e nunca é
-              exibido de volta.
+              Em <em>Administração → Telegram</em>, clique em <strong>Conectar bot</strong>, cole o token que o
+              BotFather entregou e informe um nome de exibição (opcional). Clique em <strong>Validar e conectar</strong>.
+              O token é validado via <code>getMe</code>, cifrado no banco e nunca é exibido de volta.
             </span>
+            <div class="tutorial-grid">
+              <figure class="shot">
+                <img src="/telegram-tutorial/06-conectar-no-painel.svg" alt="Tela Administracao Telegram com campo de token e botao Conectar bot" loading="lazy" />
+                <figcaption>Cole o token no painel administrativo do Telegram.</figcaption>
+              </figure>
+            </div>
           </li>
           <li>
             <strong>Registre o webhook</strong>
@@ -623,8 +771,10 @@
           <li>
             <strong>Ative e envie</strong>
             <span>
-              Na lista de chats, ative <strong>Receber ofertas</strong> nos destinos desejados. Use o painel de
-              <strong>Envios</strong> para <em>Verificar limites</em> e fazer o envio manual.
+              Na lista de chats, ative <strong>Receber ofertas</strong> nos destinos desejados: as
+              <strong>Ofertas Automáticas</strong> passam a enviar cada oferta também para esses chats do Telegram
+              (além do WhatsApp), respeitando os mesmos limites/teto global. Para uma mensagem avulsa use o painel
+              <strong>Envio manual</strong> (<em>Verificar limites</em> → <em>Enviar</em>).
             </span>
           </li>
         </ol>
