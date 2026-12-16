@@ -371,6 +371,27 @@ function normalizeUrl(url) {
   }
 }
 
+/**
+ * Título com cara de livro/revista/dicionário. Fora do nicho Livros a
+ * listagem do ML pode devolver livros (ex.: busca "games" → "The Hunger
+ * Games"); a extensão descarta esses itens antes de capturar. O domínio
+ * oficial (`MLB-BOOKS`) já é filtrado na API; isto protege o fallback de
+ * listagem e candidatos antigos.
+ */
+function isLikelyBookTitle(title) {
+  const normalized = String(title || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+  return /(livro|livros|revista|revistas|gibi|gibis|dicionario|dicionarios|apostila|apostilas|enciclopedia|enciclopedias)\b/.test(
+    normalized,
+  )
+}
+
+function allowsBookTitles(item) {
+  return item?.selectionId === 'livros'
+}
+
 async function extractListFrom(tabId) {
   let last = null
   // A listagem do ML renderiza os cards via JS DEPOIS do `status=complete`.
@@ -417,7 +438,12 @@ async function extractProductFrom(tabId) {
  */
 async function collectProductCandidates(item, skip, maxOffers) {
   const candidates = (Array.isArray(item.candidates) ? item.candidates : [])
-    .filter((candidate) => candidate && typeof candidate.permalink === 'string')
+    .filter(
+      (candidate) =>
+        candidate &&
+        typeof candidate.permalink === 'string' &&
+        (allowsBookTitles(item) || !isLikelyBookTitle(candidate.title)),
+    )
     .slice(0, 30)
   const outcome = { offers: [], challenge: false, checked: 0, probe: null }
   if (candidates.length === 0) return outcome
@@ -449,8 +475,10 @@ async function collectProductCandidates(item, skip, maxOffers) {
         // Nunca aceita host/link de rastreio ou publicidade como produto.
         if (/click1\.mercadolivre|publicidade\.mercadolivre|\/mclics\/|\/sec\/|\/social\/|meli\.la/i.test(permalink)) continue
         if (!/MLB-?\d+|MLBU\d+|\/p\/MLB|\/up\/MLBU/i.test(permalink)) continue
+        const offerTitle = payload.title || candidate.title || ''
+        if (!allowsBookTitles(item) && isLikelyBookTitle(offerTitle)) continue
         outcome.offers.push({
-          title: payload.title || candidate.title || '',
+          title: offerTitle,
           price: payload.currentPrice,
           permalink,
           image: payload.images?.[0] ?? candidate.image ?? null,
@@ -495,7 +523,12 @@ async function collectListingOffers(item, skip, maxOffers) {
     // pegamos várias ofertas novas de uma vez. O teto real é o saldo diário
     // do plano (`maxOffers`), com limite de segurança de 10 por rodada.
     outcome.offers = (Array.isArray(list.offers) ? list.offers : [])
-      .filter((offer) => offer?.permalink && !skip.has(normalizeUrl(offer.permalink)))
+      .filter(
+        (offer) =>
+          offer?.permalink &&
+          !skip.has(normalizeUrl(offer.permalink)) &&
+          (allowsBookTitles(item) || !isLikelyBookTitle(offer.title)),
+      )
       .slice(0, maxOffers)
     return outcome
   } finally {
