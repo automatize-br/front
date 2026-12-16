@@ -395,7 +395,7 @@ export default function TelegramPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-bold text-ink">Telegram</h2>
+            <h1 className="text-2xl font-bold text-ink">Telegram</h1>
             <Badge variant="info">
               <ShieldCheck className="size-3.5" aria-hidden /> Admin-only
             </Badge>

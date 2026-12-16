@@ -50,7 +50,7 @@
   <rect x="390" y="460" width="650" height="52" rx="14" fill="#1d2a37" stroke="#f5b84b" stroke-width="2"/>
   <circle cx="418" cy="486" r="15" fill="#f5b84b"/>
   <text x="418" y="492" text-anchor="middle" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" font-weight="800" fill="#17212b">5</text>
-  <text x="444" y="492" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" font-weight="600" fill="#fff">Esse e o token que voce cola em Administracao &gt; Telegram</text>
+  <text x="444" y="492" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" font-weight="600" fill="#fff">Esse e o token que voce cola em Conexoes &gt; Telegram</text>
 
   <rect x="390" y="530" width="650" height="50" rx="12" fill="#1d2a37"/>
   <text x="414" y="560" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="14" fill="#e8eef5">api.telegram.org/bot&lt;token&gt;/... e usado pela API da Vupia. Nao e uma pagina para abrir.</text>
