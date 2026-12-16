@@ -536,10 +536,12 @@
             </p>
           </div>
           <div class="mini">
-            <h4>Um bot por administrador</h4>
+            <h4>Um bot por administrador (BYO)</h4>
             <p>
               O administrador cria o próprio bot no <strong>@BotFather</strong> e conecta o token na tela
-              <em>Administração → Telegram</em>. O mesmo bot não pode ficar ativo em duas contas.
+              <em>Administração → Telegram</em>. O mesmo bot não pode ficar ativo em duas contas. Na Fase 2, cada
+              cliente conectará o próprio bot: um bot único da plataforma concentraria os limites oficiais (1 msg/s por
+              chat, 20/min por grupo) e a reputação de todos, batendo no teto rapidamente.
             </p>
           </div>
           <div class="mini">
@@ -571,8 +573,19 @@
           <li>
             <strong>Crie o bot no Telegram</strong>
             <span>
-              Fale com <strong>@BotFather</strong> → envie <code>/newbot</code>, escolha nome e um @username terminado em
-              <code>bot</code>. Guarde o token no formato <code>123456789:AAH...</code>.
+              Acesse o <strong>@BotFather</strong>:
+              <a href="https://web.telegram.org/k/#@BotFather" target="_blank" rel="noopener noreferrer">Telegram Web</a>
+              (<code>https://web.telegram.org/k/#@BotFather</code> · alternativa
+              <a href="https://web.telegram.org/a/" target="_blank" rel="noopener noreferrer">https://web.telegram.org/a/</a>),
+              <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">https://t.me/BotFather</a>,
+              <a href="https://desktop.telegram.org/" target="_blank" rel="noopener noreferrer">Desktop</a>
+              (<code>https://desktop.telegram.org/</code>),
+              <a href="https://play.google.com/store/apps/details?id=org.telegram.messenger" target="_blank" rel="noopener noreferrer">Android</a>
+              ou
+              <a href="https://apps.apple.com/app/telegram-messenger/id686449807" target="_blank" rel="noopener noreferrer">iPhone</a>.
+              Envie <code>/newbot</code>, escolha nome e um @username terminado em <code>bot</code>. Guarde o token no
+              formato <code>123456789:AAH...</code>. Comandos úteis: <code>/mybots</code>, <code>/token</code>,
+              <code>/setprivacy</code> e <code>/setjoingroups</code>.
             </span>
           </li>
           <li>
