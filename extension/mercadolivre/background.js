@@ -305,7 +305,10 @@ async function capture(payload) {
   const result = await apiRequest('/products', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(payload),
+    // Envio manual da extensão salva como oferta FAVORITA ("Minhas ofertas").
+    // Antes ia sem `favorite` e o produto só aparecia em Produtos/Explorar,
+    // embora a extensão dissesse que tinha sido enviado.
+    body: JSON.stringify({ ...(payload || {}), favorite: true }),
   })
   if (result.status === 200 || result.status === 201) {
     const product = result.body?.data
@@ -389,6 +392,117 @@ async function extractListFrom(tabId) {
   return last
 }
 
+/** Extrai UM produto (PDP/catálogo) da aba aberta; insiste enquanto o ML renderiza. */
+async function extractProductFrom(tabId) {
+  let last = null
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    try {
+      const response = await chrome.tabs.sendMessage(tabId, { type: 'vupia:extract' })
+      if (response) {
+        last = response
+        if (response.challenge || response.ok) return response
+      }
+    } catch {
+      // content script ainda não pronto
+    }
+    await sleep(900)
+  }
+  return last
+}
+
+/**
+ * Coleta pelos CANDIDATOS DA API OFICIAL: abre cada produto do catálogo,
+ * valida que ele realmente tem oferta/preço (produto indisponível é pulado) e
+ * guarda o preço lido da página. Evita depender de listagem por tag.
+ */
+async function collectProductCandidates(item, skip, maxOffers) {
+  const candidates = (Array.isArray(item.candidates) ? item.candidates : [])
+    .filter((candidate) => candidate && typeof candidate.permalink === 'string')
+    .slice(0, 30)
+  const outcome = { offers: [], challenge: false, checked: 0, probe: null }
+  if (candidates.length === 0) return outcome
+  let tabId = null
+  try {
+    const tab = await chrome.tabs.create({ url: 'about:blank', active: false })
+    tabId = tab.id
+    for (const candidate of candidates) {
+      if (outcome.offers.length >= maxOffers) break
+      if (skip.has(normalizeUrl(candidate.permalink))) continue
+      outcome.checked += 1
+      const startedProduct = Date.now()
+      outcome.probe = { mode: 'products', url: candidate.permalink, checked: outcome.checked, cards: null }
+      try {
+        await chrome.tabs.update(tabId, { url: candidate.permalink })
+        const complete = await waitForComplete(tabId, 25_000)
+        if (!complete) continue
+        await sleep(1_500)
+        const product = await extractProductFrom(tabId)
+        if (!product) continue
+        if (product.challenge) {
+          outcome.challenge = true
+          break
+        }
+        const payload = product.payload
+        if (!product.ok || !payload?.currentPrice || !payload?.originalUrl) continue
+        const permalink = String(payload.originalUrl).split('#')[0].split('?')[0]
+        if (!permalink || skip.has(normalizeUrl(permalink))) continue
+        // Nunca aceita host/link de rastreio ou publicidade como produto.
+        if (/click1\.mercadolivre|publicidade\.mercadolivre|\/mclics\/|\/sec\/|\/social\/|meli\.la/i.test(permalink)) continue
+        if (!/MLB-?\d+|MLBU\d+|\/p\/MLB|\/up\/MLBU/i.test(permalink)) continue
+        outcome.offers.push({
+          title: payload.title || candidate.title || '',
+          price: payload.currentPrice,
+          permalink,
+          image: payload.images?.[0] ?? candidate.image ?? null,
+          productId: candidate.productId || payload.externalProductId || null,
+        })
+        outcome.probe.url = payload.originalUrl
+        outcome.probe.ok = true
+        outcome.probe.ms = Date.now() - startedProduct
+      } catch {
+        // Um produto indisponível/timeout não derruba o lote inteiro.
+      }
+      await sleep(900)
+    }
+  } finally {
+    if (tabId !== null) await chrome.tabs.remove(tabId).catch(() => undefined)
+  }
+  return outcome
+}
+
+/** Fallback: lote de ofertas lido de UMA listagem pública do ML. */
+async function collectListingOffers(item, skip, maxOffers) {
+  const outcome = { offers: [], challenge: false, checked: 0, probe: null }
+  let tabId = null
+  try {
+    const tab = await chrome.tabs.create({ url: item.searchUrl, active: false })
+    tabId = tab.id
+    const complete = await waitForComplete(tabId, 25_000)
+    if (!complete) throw new Error('timeout ao carregar a listagem')
+    await sleep(2_500)
+    const list = await extractListFrom(tabId)
+    if (!list) throw new Error('content script não respondeu na listagem')
+    outcome.probe = {
+      mode: 'listing',
+      url: list.url || item.searchUrl,
+      cards: list.cards ?? null,
+    }
+    if (list.challenge) {
+      outcome.challenge = true
+      return outcome
+    }
+    // LOTE por listagem: a página de busca não tem "produto principal", então
+    // pegamos várias ofertas novas de uma vez. O teto real é o saldo diário
+    // do plano (`maxOffers`), com limite de segurança de 10 por rodada.
+    outcome.offers = (Array.isArray(list.offers) ? list.offers : [])
+      .filter((offer) => offer?.permalink && !skip.has(normalizeUrl(offer.permalink)))
+      .slice(0, maxOffers)
+    return outcome
+  } finally {
+    if (tabId !== null) await chrome.tabs.remove(tabId).catch(() => undefined)
+  }
+}
+
 async function pauseCollector(reason, ms = CHALLENGE_PAUSE_MS) {
   await chrome.storage.local.set({
     collectorPausedUntil: Date.now() + ms,
@@ -454,44 +568,60 @@ async function collectOnce() {
   let failed = 0
   const results = []
   for (const item of items) {
-    let tabId = null
     const started = Date.now()
     try {
-      const tab = await chrome.tabs.create({ url: item.searchUrl, active: false })
-      tabId = tab.id
-      const complete = await waitForComplete(tabId, 25_000)
-      if (!complete) throw new Error('timeout ao carregar a listagem')
-      await sleep(2_500)
-      const list = await extractListFrom(tabId)
-      if (!list) throw new Error('content script não respondeu na listagem')
-      if (list.challenge) {
+      const skip = new Set(
+        (Array.isArray(item.skipPermalinks) ? item.skipPermalinks : []).map(normalizeUrl),
+      )
+      const maxOffers = Math.max(1, Math.min(10, Number(item.maxOffers) || 5))
+
+      // 1) Preferência: produtos do catálogo oficial (validados no navegador).
+      let collected = null
+      if (Array.isArray(item.candidates) && item.candidates.length > 0) {
+        collected = await collectProductCandidates(item, skip, maxOffers)
+      }
+      // 2) Sem ofertas válidas (ou extensão antiga/sem candidatos): listagem.
+      if (!collected || (!collected.challenge && collected.offers.length === 0)) {
+        const candidateProbe = collected?.probe
+        const listing = await collectListingOffers(item, skip, maxOffers)
+        if (listing.challenge) {
+          collected = listing
+        } else if (listing.offers.length > 0) {
+          collected = listing
+        } else {
+          collected = {
+            ...listing,
+            checked: collected?.checked ?? 0,
+            // Mantém o diagnóstico dos dois caminhos (produtos verificados e
+            // cards da listagem) para o suporte ver onde parou.
+            probe: {
+              ...(listing.probe || {}),
+              ...(candidateProbe ? { checked: candidateProbe.checked ?? 0 } : {}),
+            },
+          }
+        }
+      }
+
+      if (collected?.challenge) {
         await pauseCollector('CHALLENGE')
         results.push({ ok: false, challenge: true, ms: Date.now() - started })
         break
       }
-      const skip = new Set(
-        (Array.isArray(item.skipPermalinks) ? item.skipPermalinks : []).map(normalizeUrl),
-      )
-      // LOTE por listagem: a página de busca não tem "produto principal", então
-      // pegamos várias ofertas novas de uma vez. O teto real é o saldo diário
-      // do plano (`maxOffers`), com limite de segurança de 10 por rodada.
-      const maxOffers = Math.max(1, Math.min(10, Number(item.maxOffers) || 5))
-      const offers = (Array.isArray(list.offers) ? list.offers : [])
-        .filter((offer) => offer?.permalink && !skip.has(normalizeUrl(offer.permalink)))
-        .slice(0, maxOffers)
-      if (offers.length === 0) {
+      if (!collected || collected.offers.length === 0) {
         failed += 1
         results.push({
           ok: false,
           reason: 'NO_OFFERS',
-          // Diagnóstico (popup): URL final aberta e nº de cards encontrados.
-          // 0 cards = listagem vazia/desafio; cards sem preço = seletor mudou.
-          probe: { url: list.url || item.searchUrl, cards: list.cards ?? null },
+          // Diagnóstico (popup): URL final aberta, nº de cards e produtos
+          // verificados. 0 cards = listagem vazia/desafio; cards sem preço =
+          // seletor mudou; checked > 0 = catálogo sem oferta disponível.
+          probe: collected?.probe ?? null,
           ms: Date.now() - started,
         })
+        await sleep(3_000)
         continue
       }
-      for (const offer of offers) {
+      for (const offer of collected.offers) {
         const saved = await apiRequest('/platforms/mercadolivre/capture', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
@@ -531,8 +661,6 @@ async function collectOnce() {
         reason: error instanceof Error ? error.message : String(error),
         ms: Date.now() - started,
       })
-    } finally {
-      if (tabId !== null) await chrome.tabs.remove(tabId).catch(() => undefined)
     }
     await sleep(3_000)
   }

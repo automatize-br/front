@@ -184,7 +184,7 @@
         return
       }
       if (response?.ok) {
-        setStatus('Enviado ✓ Veja em Produtos.', 'ok')
+        setStatus('Enviado ✓ Veja em Minhas ofertas.', 'ok')
         setTimeout(() => setStatus('', ''), 4000)
         return
       }
@@ -224,13 +224,29 @@
     return null
   }
 
-  /** Link de ENCAMINHAMENTO/afiliado (`click1`, `/sec/`, `meli.la`): não é o produto. */
+  /**
+   * Link de ENCAMINHAMENTO/afiliado/publicidade (`click1`, `publicidade`,
+   * `/mclics/`, `/sec/`, `meli.la`): não é o produto. Cards patrocinados do ML
+   * trazem `publicidade.mercadolivre.com.br/` (raiz) e isso virava oferta com
+   * link quebrado no grupo.
+   */
   function isWrapperLink(href) {
-    return /click1\.mercadolivre|mercadolivre\.com\/sec\/|meli\.la/i.test(href)
+    return /click1\.mercadolivre|publicidade\.mercadolivre|\/mclics\/|\/sec\/|\/social\/|meli\.la/i.test(
+      String(href || ''),
+    )
   }
 
   function isProductLink(href) {
-    return /MLB-?\d+|MLBU\d+|\/p\/MLB/i.test(href) && !isWrapperLink(href)
+    try {
+      const url = new URL(href)
+      if (!/(^|\.)mercadolivre\.com(\.br)?$/i.test(url.hostname)) return false
+      if (isWrapperLink(href)) return false
+      const path = url.pathname.replace(/\/+$/, '')
+      if (!path) return false
+      return /MLB-?\d+|MLBU\d+|\/p\/MLB|\/up\/MLBU/i.test(path)
+    } catch {
+      return false
+    }
   }
 
   /**
@@ -244,16 +260,18 @@
     const direct =
       anchors.find(
         (anchor) =>
-          /produto\.mercadolivre|mercadolivre\.com\.br\/.+\/p\/MLB|MLB-?\d+/i.test(anchor.href) &&
+          /produto\.mercadolivre|mercadolivre\.com\.br\/.+\/p\/MLB|\/up\/MLBU/i.test(anchor.href) &&
           isProductLink(anchor.href),
       ) ||
       anchors.find(
         (anchor) =>
           /a\.poly-component__title|ui-search-link|poly-component__picture/i.test(anchor.className) &&
-          !isWrapperLink(anchor.href),
+          isProductLink(anchor.href),
       ) ||
-      anchors.find((anchor) => /mercadolivre/i.test(anchor.hostname) && !isWrapperLink(anchor.href))
-    return direct?.href || anchors.find((anchor) => isWrapperLink(anchor.href))?.href || ''
+      anchors.find((anchor) => isProductLink(anchor.href))
+    // Sem link DIRETO de produto, descarta o card: nunca devolve link de
+    // rastreio/publicidade como se fosse o anúncio.
+    return direct?.href || ''
   }
 
   /** Ofertas da LISTAGEM (search): só anúncios disponíveis, com preço. */
@@ -312,6 +330,7 @@
   function offerFromProductPage() {
     const payload = extract()
     if (!payload.currentPrice || !payload.originalUrl) return []
+    if (!isProductLink(payload.originalUrl) && !isProductLink(location.href)) return []
     const idMatch =
       payload.originalUrl.match(/(MLB-?\d+|MLBU\d+)/i) ||
       location.href.match(/(MLB-?\d+|MLBU\d+)/i)

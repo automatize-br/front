@@ -113,8 +113,14 @@ function renderCollector(status) {
       ? last.results.find((result) => result?.probe)?.probe
       : null
     if (last.reason === 'NO_OFFERS' && probe) {
-      const cards = probe.cards === null || probe.cards === undefined ? '?' : probe.cards
-      collectorStatus.textContent += ` (${cards} card(s) na listagem)`
+      if (probe.cards !== null && probe.cards !== undefined) {
+        collectorStatus.textContent += ` (${probe.cards} card(s) na listagem)`
+      } else if (probe.checked !== null && probe.checked !== undefined) {
+        collectorStatus.textContent += ` (${probe.checked} produto(s) verificado(s) no catálogo)`
+      }
+      if (probe.checked !== null && probe.checked !== undefined && probe.cards !== null && probe.cards !== undefined) {
+        collectorStatus.textContent += ` · ${probe.checked} produto(s) do catálogo`
+      }
       // Passe o mouse para ver a URL final que a extensão abriu (diagnóstico).
       if (probe.url) collectorStatus.title = String(probe.url)
     }

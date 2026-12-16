@@ -4,13 +4,14 @@ Vupia — Extensão de Captura do Mercado Livre
 O que faz
 ---------
 Envia produtos do Mercado Livre para a sua conta Vupia. O produto aparece em
-"Produtos" na plataforma, já com o seu link de afiliado (Tag/Código
-configurados em Plataformas).
+"Minhas ofertas" (e em "Produtos") na plataforma, já com o seu link de
+afiliado (Tag/Código configurados em Plataformas).
 
 - Envio manual: abra um produto e clique em "Enviar para Vupia".
 - Coleta automática (opcional): com a coleta ativada e o navegador aberto, a
-  extensão abre a listagem do Mercado Livre já logada e envia um lote de
-  anúncios disponíveis para a sua conta.
+  extensão valida os produtos do catálogo do Mercado Livre já logado e envia um
+  lote de anúncios disponíveis para a sua conta (ou usa a listagem quando não
+  há catálogo disponível).
 
 Não guarda a senha do Mercado Livre. A extensão usa a sessão que já existe no
 seu navegador e guarda apenas o seu token da Vupia. Ela não lê histórico de
@@ -29,7 +30,7 @@ Como usar
 Envio manual:
 1. Abra um produto no Mercado Livre (você precisa estar logado no ML).
 2. Clique no botão rosa "Enviar para Vupia" no canto inferior direito.
-3. Aguarde "Enviado ✓". O produto aparece em Produtos na plataforma.
+3. Aguarde "Enviado ✓". O produto aparece em Minhas ofertas e em Produtos.
 
 Coleta automática (opcional):
 1. Clique no ícone da Vupia e deixe a coleta ativada.
