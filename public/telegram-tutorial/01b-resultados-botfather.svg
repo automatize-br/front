@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 620" width="1100" height="620" role="img" aria-label="Resultado correto do @BotFather na busca do Telegram">
+  <rect width="1100" height="620" fill="#0e1621"/>
+  <rect x="20" y="18" width="1060" height="584" rx="18" fill="#0b1118" stroke="#243241"/>
+  <rect x="20" y="18" width="1060" height="48" rx="18" fill="#17212b"/>
+  <rect x="20" y="48" width="1060" height="18" fill="#17212b"/>
+  <circle cx="48" cy="42" r="7" fill="#ff5f57"/><circle cx="70" cy="42" r="7" fill="#febc2e"/><circle cx="92" cy="42" r="7" fill="#28c840"/>
+  <text x="118" y="48" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8eef5">Telegram Desktop</text>
+  <text x="46" y="106" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="24" font-weight="800" fill="#ffffff">Qual resultado clicar na busca?</text>
+  <text x="46" y="136" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" fill="#8fa3b8">Clique somente no primeiro: nome BotFather, selo azul de verificado e @BotFather exatamente.</text>
+
+  <rect x="40" y="164" width="440" height="420" rx="14" fill="#17212b" stroke="#243241"/>
+  <rect x="58" y="182" width="404" height="38" rx="19" fill="#242f3d"/>
+  <text x="80" y="207" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="14" fill="#c9d6e2">BotFather</text>
+
+  <!-- official -->
+  <rect x="54" y="236" width="412" height="78" rx="12" fill="#2b5278" stroke="#4fc3f7" stroke-width="2"/>
+  <circle cx="94" cy="275" r="24" fill="#3390ec"/>
+  <text x="94" y="282" text-anchor="middle" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="16" font-weight="800" fill="#fff">BF</text>
+  <text x="130" y="268" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="17" font-weight="700" fill="#fff">BotFather</text>
+  <circle cx="238" cy="262" r="9" fill="#3390ec"/>
+  <path d="M233.5 262 l3 3 l6 -7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="130" y="292" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="14" fill="#d9e8f5">@BotFather</text>
+  <rect x="350" y="255" width="102" height="28" rx="14" fill="#15803d"/>
+  <text x="401" y="274" text-anchor="middle" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="12" font-weight="800" fill="#fff">USE ESTE</text>
+
+  <!-- fakes -->
+  <rect x="54" y="324" width="412" height="64" rx="12" fill="#182533" opacity="0.85"/>
+  <circle cx="94" cy="356" r="20" fill="#3b4d60"/>
+  <text x="130" y="350" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" font-weight="600" fill="#e8eef5">BotFather | Alt</text>
+  <text x="130" y="371" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="13" fill="#8fa3b8">@bfcisapp</text>
+  <rect x="378" y="340" width="74" height="26" rx="13" fill="#7f1d1d"/>
+  <text x="415" y="357" text-anchor="middle" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11" font-weight="800" fill="#fecaca">NAO</text>
+
+  <rect x="54" y="398" width="412" height="64" rx="12" fill="#182533" opacity="0.85"/>
+  <circle cx="94" cy="430" r="20" fill="#3b4d60"/>
+  <text x="130" y="424" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" font-weight="600" fill="#e8eef5">BotFather</text>
+  <text x="130" y="445" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="13" fill="#8fa3b8">@BotFatherrobot</text>
+  <rect x="378" y="414" width="74" height="26" rx="13" fill="#7f1d1d"/>
+  <text x="415" y="431" text-anchor="middle" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11" font-weight="800" fill="#fecaca">NAO</text>
+
+  <rect x="54" y="472" width="412" height="64" rx="12" fill="#182533" opacity="0.85"/>
+  <circle cx="94" cy="504" r="20" fill="#3b4d60"/>
+  <text x="130" y="498" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" font-weight="600" fill="#e8eef5">BotFather</text>
+  <text x="130" y="519" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="13" fill="#8fa3b8">@book_botfather_bot</text>
+  <rect x="378" y="488" width="74" height="26" rx="13" fill="#7f1d1d"/>
+  <text x="415" y="505" text-anchor="middle" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11" font-weight="800" fill="#fecaca">NAO</text>
+
+  <!-- right explanation -->
+  <rect x="520" y="164" width="536" height="150" rx="16" fill="#182533" stroke="#15803d" stroke-width="2"/>
+  <text x="548" y="202" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="17" font-weight="800" fill="#4ade80">O oficial</text>
+  <text x="548" y="232" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" fill="#e8eef5">Nome: BotFather (sem sufixo)</text>
+  <text x="548" y="258" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" fill="#e8eef5">Usuario: @BotFather exatamente</text>
+  <text x="548" y="284" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" fill="#e8eef5">Selo azul de verificado ao lado do nome</text>
+
+  <rect x="520" y="336" width="536" height="176" rx="16" fill="#1d242e" stroke="#b91c1c" stroke-width="2"/>
+  <text x="548" y="374" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="17" font-weight="800" fill="#fca5a5">Nao sao o oficial</text>
+  <text x="548" y="406" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" fill="#e8eef5">Qualquer nome parecido, com outro @usuario,</text>
+  <text x="548" y="430" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" fill="#e8eef5">sem selo azul ou com “| Alt”, “robot” etc.</text>
+  <text x="548" y="466" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" font-weight="700" fill="#f5b84b">Se nao achar o verificado, use o link oficial:</text>
+  <text x="548" y="492" font-family="Consolas,monospace" font-size="17" fill="#fff">https://t.me/BotFather</text>
+
+  <rect x="520" y="534" width="536" height="50" rx="12" fill="#1d2a37"/>
+  <text x="548" y="565" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="14" fill="#e8eef5">O BotFather e uma conta do proprio Telegram, nao um site.</text>
+</svg>
