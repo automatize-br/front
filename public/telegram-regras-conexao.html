@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Telegram — Regras de conexão e envio</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --primary: #c92c62;
+        --primary-soft: rgba(201, 44, 98, 0.1);
+        --bg: #f6f4f7;
+        --surface: #ffffff;
+        --ink: #1c1520;
+        --muted: #6b6272;
+        --line: #e7e0ea;
+        --line-strong: #d5ccd9;
+        --success: #15803d;
+        --success-soft: rgba(21, 128, 61, 0.1);
+        --warning: #b45309;
+        --warning-soft: rgba(180, 83, 9, 0.12);
+        --danger: #b91c1c;
+        --danger-soft: rgba(185, 28, 28, 0.1);
+        --info: #1d4ed8;
+        --info-soft: rgba(29, 78, 216, 0.1);
+        --radius: 14px;
+        --shadow: 0 10px 30px rgba(28, 21, 32, 0.06);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --primary: #e0357a;
+          --primary-soft: rgba(224, 53, 122, 0.14);
+          --bg: #120d15;
+          --surface: #1b1420;
+          --ink: #f4eef6;
+          --muted: #b3a7ba;
+          --line: #2f2436;
+          --line-strong: #43324d;
+          --success: #4ade80;
+          --success-soft: rgba(74, 222, 128, 0.12);
+          --warning: #fbbf24;
+          --warning-soft: rgba(251, 191, 36, 0.14);
+          --danger: #f87171;
+          --danger-soft: rgba(248, 113, 113, 0.14);
+          --info: #93c5fd;
+          --info-soft: rgba(147, 197, 253, 0.14);
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: var(--primary);
+        text-underline-offset: 2px;
+      }
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.9em;
+        background: var(--primary-soft);
+        color: var(--ink);
+        padding: 0.12em 0.38em;
+        border-radius: 6px;
+        word-break: break-word;
+      }
+
+      pre {
+        margin: 0;
+        padding: 14px 16px;
+        border-radius: 10px;
+        background: #1b1420;
+        color: #f4eef6;
+        overflow-x: auto;
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      pre code {
+        background: transparent;
+        padding: 0;
+        color: inherit;
+      }
+
+      .wrap {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 28px 18px 60px;
+      }
+
+      header.hero {
+        background: linear-gradient(135deg, #c92c62 0%, #7c1d4b 100%);
+        color: #fff;
+        border-radius: 20px;
+        padding: 30px 28px;
+        box-shadow: var(--shadow);
+      }
+
+      .hero .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 999px;
+        padding: 5px 12px;
+      }
+
+      .hero h1 {
+        margin: 14px 0 8px;
+        font-size: clamp(24px, 4vw, 34px);
+        line-height: 1.2;
+      }
+
+      .hero p {
+        margin: 0;
+        max-width: 740px;
+        color: rgba(255, 255, 255, 0.9);
+        font-size: 15px;
+      }
+
+      .hero .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 18px;
+      }
+
+      .hero .pill {
+        font-size: 12px;
+        font-weight: 600;
+        background: rgba(0, 0, 0, 0.18);
+        border-radius: 999px;
+        padding: 5px 11px;
+      }
+
+      nav.toc {
+        margin: 20px 0 26px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 16px 18px;
+        box-shadow: var(--shadow);
+      }
+
+      nav.toc strong {
+        display: block;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+
+      nav.toc ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        font-size: 14px;
+      }
+
+      section.card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 24px;
+        margin: 18px 0;
+        box-shadow: var(--shadow);
+      }
+
+      section.card h2 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 6px;
+        font-size: 19px;
+      }
+
+      section.card h2 .num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        flex: 0 0 28px;
+        border-radius: 9px;
+        background: var(--primary-soft);
+        color: var(--primary);
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      section.card h3 {
+        margin: 20px 0 6px;
+        font-size: 15px;
+      }
+
+      section.card p,
+      section.card li {
+        font-size: 14.5px;
+        color: var(--ink);
+      }
+
+      section.card p.lead {
+        color: var(--muted);
+        margin-top: 0;
+      }
+
+      .note,
+      .warn,
+      .ok,
+      .info {
+        border-radius: 12px;
+        padding: 12px 14px;
+        font-size: 13.5px;
+        margin: 12px 0;
+        border: 1px solid transparent;
+      }
+
+      .note {
+        background: var(--primary-soft);
+        border-color: color-mix(in srgb, var(--primary) 25%, transparent);
+      }
+
+      .warn {
+        background: var(--warning-soft);
+        border-color: color-mix(in srgb, var(--warning) 30%, transparent);
+      }
+
+      .ok {
+        background: var(--success-soft);
+        border-color: color-mix(in srgb, var(--success) 30%, transparent);
+      }
+
+      .info {
+        background: var(--info-soft);
+        border-color: color-mix(in srgb, var(--info) 30%, transparent);
+      }
+
+      .note strong,
+      .warn strong,
+      .ok strong,
+      .info strong {
+        display: block;
+        margin-bottom: 2px;
+      }
+
+      .steps {
+        counter-reset: step;
+        list-style: none;
+        padding: 0;
+        margin: 14px 0 0;
+        display: grid;
+        gap: 10px;
+      }
+
+      .steps > li {
+        counter-increment: step;
+        position: relative;
+        padding: 12px 14px 12px 50px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+
+      .steps > li::before {
+        content: counter(step);
+        position: absolute;
+        left: 12px;
+        top: 12px;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--primary);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .steps > li strong {
+        display: block;
+        font-size: 14.5px;
+      }
+
+      .steps > li span {
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+        margin-top: 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13.5px;
+        min-width: 620px;
+      }
+
+      th {
+        text-align: left;
+        font-size: 11.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        background: var(--bg);
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+      }
+
+      td {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+
+      tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 9px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .badge.ok {
+        background: var(--success-soft);
+        color: var(--success);
+        margin: 0;
+        border: 0;
+        padding: 2px 9px;
+      }
+
+      .badge.warn {
+        background: var(--warning-soft);
+        color: var(--warning);
+        margin: 0;
+        border: 0;
+        padding: 2px 9px;
+      }
+
+      .badge.danger {
+        background: var(--danger-soft);
+        color: var(--danger);
+        margin: 0;
+        border: 0;
+        padding: 2px 9px;
+      }
+
+      .badge.info {
+        background: var(--info-soft);
+        color: var(--info);
+        margin: 0;
+        border: 0;
+        padding: 2px 9px;
+      }
+
+      .grid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        margin-top: 12px;
+      }
+
+      .mini {
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 13px 14px;
+      }
+
+      .mini h4 {
+        margin: 0 0 4px;
+        font-size: 13.5px;
+      }
+
+      .mini p {
+        margin: 0;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      .checklist {
+        list-style: none;
+        padding: 0;
+        margin: 12px 0 0;
+        display: grid;
+        gap: 8px;
+      }
+
+      .checklist li {
+        display: flex;
+        gap: 9px;
+        align-items: flex-start;
+        font-size: 14px;
+      }
+
+      .checklist li::before {
+        content: "✓";
+        flex: 0 0 20px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--success-soft);
+        color: var(--success);
+        font-size: 12px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: 2px;
+      }
+
+      footer {
+        margin-top: 26px;
+        text-align: center;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      @media (max-width: 560px) {
+        .wrap {
+          padding: 14px 12px 44px;
+        }
+        header.hero {
+          padding: 22px 18px;
+          border-radius: 16px;
+        }
+        section.card {
+          padding: 18px 16px;
+        }
+      }
+
+      @media print {
+        body {
+          background: #fff;
+        }
+        .wrap {
+          max-width: none;
+          padding: 0;
+        }
+        section.card,
+        nav.toc {
+          box-shadow: none;
+          break-inside: avoid;
+        }
+        a {
+          color: inherit;
+          text-decoration: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="hero">
+        <span class="eyebrow">Vupia · Módulo Telegram</span>
+        <h1>Telegram — Regras de conexão e envio</h1>
+        <p>
+          Documento explicativo do módulo de Telegram (Fase 1): exclusivo para administradores, com
+          <strong>Bot API oficial</strong> do Telegram, integrado às plataformas ativadas no plano do usuário e às
+          mesmas regras de controle do WhatsApp. Usuários comuns não veem este recurso.
+        </p>
+        <div class="meta">
+          <span class="pill">Admin-only</span>
+          <span class="pill">Um bot por administrador</span>
+          <span class="pill">Bot API oficial (HTTPS)</span>
+          <span class="pill">Cota/throttle/gap próprios</span>
+          <span class="pill">Teto global compartilhado com WhatsApp</span>
+        </div>
+      </header>
+
+      <nav class="toc" aria-label="Índice">
+        <strong>Nesta página</strong>
+        <ul>
+          <li><a href="#como-funciona">Como funciona</a></li>
+          <li><a href="#passo-a-passo">Passo a passo</a></li>
+          <li><a href="#regras-envio">Regras de envio e limites</a></li>
+          <li><a href="#formatos">Formatos de mensagem</a></li>
+          <li><a href="#erros">Erros e reconexão</a></li>
+          <li><a href="#privacidade">Privacidade e permissões</a></li>
+          <li><a href="#seguranca">Segurança</a></li>
+          <li><a href="#checklist">Checklist</a></li>
+        </ul>
+      </nav>
+
+      <section class="card" id="como-funciona">
+        <h2><span class="num">1</span> Como funciona</h2>
+        <p class="lead">
+          O Telegram é um módulo independente do WhatsApp: usa coleções e provedor próprios, mas compartilha o teto
+          global diário de envios do usuário e respeita o plano/assinatura.
+        </p>
+        <div class="grid">
+          <div class="mini">
+            <h4>Bot API oficial</h4>
+            <p>
+              Todas as chamadas vão para <code>https://api.telegram.org/bot&lt;token&gt;/&lt;método&gt;</code>, sem SDK
+              extra e sem automação de conta pessoal (MTProto fica fora do escopo por enquanto).
+            </p>
+          </div>
+          <div class="mini">
+            <h4>Um bot por administrador (BYO)</h4>
+            <p>
+              O administrador cria o próprio bot no <strong>@BotFather</strong> e conecta o token na tela
+              <em>Administração → Telegram</em>. O mesmo bot não pode ficar ativo em duas contas. Na Fase 2, cada
+              cliente conectará o próprio bot: um bot único da plataforma concentraria os limites oficiais (1 msg/s por
+              chat, 20/min por grupo) e a reputação de todos, batendo no teto rapidamente.
+            </p>
+          </div>
+          <div class="mini">
+            <h4>Grupos e canais</h4>
+            <p>
+              O bot publica em grupos, supergrupos e canais onde foi adicionado. Em canais e grupos com restrição de
+              envio, o bot precisa ser <strong>administrador</strong>.
+            </p>
+          </div>
+          <div class="mini">
+            <h4>Ligado às plataformas ativas</h4>
+            <p>
+              O envio pode informar a plataforma da oferta (<code>marketplace</code>). Se ela não estiver incluída no
+              plano e ativa no catálogo, o servidor recusa o envio.
+            </p>
+          </div>
+        </div>
+        <div class="note">
+          <strong>Visibilidade</strong>
+          O módulo inteiro é administrativo na Fase 1: rotas <code>/api/v1/telegram</code> exigem administrador
+          autenticado (validado no banco) e o recurso não é anunciado para usuários comuns (inclusive em
+          <code>/api/v1/plan-limits</code>).
+        </div>
+      </section>
+
+      <section class="card" id="passo-a-passo">
+        <h2><span class="num">2</span> Passo a passo para conectar</h2>
+        <ol class="steps">
+          <li>
+            <strong>Crie o bot no Telegram</strong>
+            <span>
+              Acesse o <strong>@BotFather</strong>:
+              <a href="https://web.telegram.org/k/#@BotFather" target="_blank" rel="noopener noreferrer">Telegram Web</a>
+              (<code>https://web.telegram.org/k/#@BotFather</code> · alternativa
+              <a href="https://web.telegram.org/a/" target="_blank" rel="noopener noreferrer">https://web.telegram.org/a/</a>),
+              <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">https://t.me/BotFather</a>,
+              <a href="https://desktop.telegram.org/" target="_blank" rel="noopener noreferrer">Desktop</a>
+              (<code>https://desktop.telegram.org/</code>),
+              <a href="https://play.google.com/store/apps/details?id=org.telegram.messenger" target="_blank" rel="noopener noreferrer">Android</a>
+              ou
+              <a href="https://apps.apple.com/app/telegram-messenger/id686449807" target="_blank" rel="noopener noreferrer">iPhone</a>.
+              Envie <code>/newbot</code>, escolha nome e um @username terminado em <code>bot</code>. Guarde o token no
+              formato <code>123456789:AAH...</code>. Comandos úteis: <code>/mybots</code>, <code>/token</code>,
+              <code>/setprivacy</code> e <code>/setjoingroups</code>.
+            </span>
+          </li>
+          <li>
+            <strong>Conecte o bot na Vupia</strong>
+            <span>
+              Em <em>Administração → Telegram</em>, clique em <strong>Conectar bot</strong>, cole o token e informe um
+              nome de exibição (opcional). O token é validado via <code>getMe</code>, cifrado no banco e nunca é
+              exibido de volta.
+            </span>
+          </li>
+          <li>
+            <strong>Registre o webhook</strong>
+            <span>
+              Clique em <strong>Webhook</strong> no card do bot. O servidor chama <code>setWebhook</code> com a URL
+              pública <code>https://&lt;PUBLIC_API_URL&gt;/api/v1/webhooks/telegram?account=&lt;telegramAccountId&gt;</code>
+              e um segredo exclusivo do bot.
+            </span>
+          </li>
+          <li>
+            <strong>Adicione o bot ao chat</strong>
+            <span>
+              Coloque o bot no grupo/supergrupo/canal. Para publicar em canais e em grupos com restrição, promova o bot
+              a administrador. Sem estar no chat, o Telegram não permite o envio.
+            </span>
+          </li>
+          <li>
+            <strong>Vincule os chats</strong>
+            <span>
+              O bot descobre chats automaticamente pelos updates do webhook (<code>my_chat_member</code> e mensagens),
+              ou você pode cadastrar manualmente por <code>@username</code>, link público
+              <code>https://t.me/&lt;username&gt;</code> ou <code>chat_id</code> numérico (ex.: <code>-1001234567890</code>).
+              O servidor confirma o tipo e os dados via <code>getChat</code>.
+            </span>
+          </li>
+          <li>
+            <strong>Ative e envie</strong>
+            <span>
+              Na lista de chats, ative <strong>Receber ofertas</strong> nos destinos desejados. Use o painel de
+              <strong>Envios</strong> para <em>Verificar limites</em> e fazer o envio manual.
+            </span>
+          </li>
+        </ol>
+        <div class="warn">
+          <strong>Requisitos de infraestrutura</strong>
+          O webhook só é aceito pelo Telegram em URL pública <strong>HTTPS</strong>. Configure
+          <code>PUBLIC_API_URL</code> com <code>https://</code> e libere <code>TELEGRAM_ENABLED=true</code>,
+          <code>TELEGRAM_PROVIDER=botapi</code> na API.
+        </div>
+      </section>
+
+      <section class="card" id="regras-envio">
+        <h2><span class="num">3</span> Regras de envio e limites</h2>
+        <p class="lead">
+          O módulo replica as travas anti-spam do WhatsApp e soma os limites técnicos oficiais da Bot API. O incidente
+          em um limite não quebra os demais chats do lote: cada destino recebe seu próprio resultado
+          (<span class="badge ok">enviado</span>, <span class="badge warn">bloqueado</span>,
+          <span class="badge danger">falhou</span>).
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Regra</th>
+                <th>Limite padrão</th>
+                <th>Onde é aplicada</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Ritmo por chat</strong></td>
+                <td>1 mensagem por segundo por chat (hard cap oficial)</td>
+                <td>Provedor / execução</td>
+              </tr>
+              <tr>
+                <td><strong>Rajada por grupo</strong></td>
+                <td>20 mensagens por minuto por grupo (hard cap oficial)</td>
+                <td>Provedor / execução</td>
+              </tr>
+              <tr>
+                <td><strong>Cota diária por chat</strong></td>
+                <td>Definida pelo plano (<code>dailyPerGroup</code>); contada por chat e por bot</td>
+                <td>Guard do Telegram (<code>tb_telegramSendCounters</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Envios por hora do bot</strong></td>
+                <td><code>messagesPerHour</code> do plano; reserva atômica por bot</td>
+                <td>Guard do Telegram (<code>tb_telegramThrottle</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Teto global diário do usuário</strong></td>
+                <td><code>dailyUserTotal</code> do plano; <strong>compartilhado</strong> entre WhatsApp e Telegram</td>
+                <td><code>tb_userSendCounters</code> (fonte <code>telegramManual</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Intervalo mínimo entre envios</strong></td>
+                <td><code>minSendGapMinutes</code> do plano (padrão 30 min) por chat</td>
+                <td>CAS atômico <code>tb_telegramSendGates</code></td>
+              </tr>
+              <tr>
+                <td><strong>Grupos por envio</strong></td>
+                <td><code>groupsPerSend</code> do plano (0 = todos)</td>
+                <td>Serviço, antes de reservar</td>
+              </tr>
+              <tr>
+                <td><strong>Assinatura ativa</strong></td>
+                <td>Sem assinatura ativa → envio recusado (403 <code>PAYMENT_REQUIRED</code>)</td>
+                <td><code>SubscriptionControlService.canDispatch</code></td>
+              </tr>
+              <tr>
+                <td><strong>Plataformas do plano</strong></td>
+                <td>Se a oferta cita <code>marketplace</code>, precisa estar no plano ∩ catálogo ativo</td>
+                <td><code>resolvePlanPlatforms</code> / <code>isMarketplaceInPlan</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Como a reserva funciona (fail-closed)</h3>
+        <p>
+          Antes de disparar, o servidor verifica cota diária de cada chat, reserva o throttle horário do bot, reserva a
+          cota do chat e o teto global do usuário. Se o envio não acontecer (bloqueio por intervalo, falha do provedor
+          etc.), as reservas daquele chat são liberadas. Se nenhuma mensagem do lote sair, o throttle horário também é
+          devolvido. Nunca há envio sem reserva.
+        </p>
+        <div class="info">
+          <strong>Administrador e limites</strong>
+          O nível <code>admin</code> usa os limites ilimitados do plano do dono; ainda assim valem os hard caps técnicos
+          oficiais do Telegram (1 msg/s por chat e 20/min por grupo), que são impostos pelo próprio Telegram.
+        </div>
+      </section>
+
+      <section class="card" id="formatos">
+        <h2><span class="num">4</span> Formatos de mensagem e mídia</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Formato</th>
+                <th>Quando usar</th>
+                <th>Observações</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Link preview</strong> <span class="badge info">padrão</span></td>
+                <td>Ofertas em geral</td>
+                <td>
+                  Envia texto (<code>sendMessage</code>) com prévia de link do Telegram. Pode ser desativada no envio
+                  (<code>disableLinkPreview</code>).
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Imagem</strong> <span class="badge warn">somente manual</span></td>
+                <td>Quando o operador informa uma URL pública de imagem</td>
+                <td>
+                  Envia <code>sendPhoto</code> com <code>photo</code> = URL e <code>caption</code> = texto. A
+                  <strong>imagem não é armazenada no banco</strong>: apenas a URL é usada no disparo.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Tamanhos e formatação</h3>
+        <ul>
+          <li>Texto: até <strong>4.096</strong> caracteres; legenda de foto: até <strong>1.024</strong> caracteres. O servidor trunca com “…” quando necessário.</li>
+          <li>Formatação opcional: <code>HTML</code>, <code>MarkdownV2</code> ou texto simples.</li>
+          <li>URL de imagem deve ser pública e segura (https, sem hosts internos/privados); é validada antes do envio.</li>
+          <li>É possível enviar silenciosamente (<code>disableNotification</code>).</li>
+        </ul>
+      </section>
+
+      <section class="card" id="erros">
+        <h2><span class="num">5</span> Erros, retry e reconexão</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Situação</th>
+                <th>Classificação</th>
+                <th>Comportamento</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>429 Too Many Requests</code></td>
+                <td><span class="badge warn">transitória</span></td>
+                <td>Respeita <code>parameters.retry_after</code> e tenta novamente com backoff.</td>
+              </tr>
+              <tr>
+                <td>HTTP 5xx, timeout, erro de rede</td>
+                <td><span class="badge warn">transitória</span></td>
+                <td>Retry com backoff exponencial e circuit breaker do provedor.</td>
+              </tr>
+              <tr>
+                <td>HTTP 401 (token inválido/revogado)</td>
+                <td><span class="badge danger">conta</span></td>
+                <td>Não repete. O bot fica com status <strong>Erro</strong>; gere novo token no @BotFather e reconecte.</td>
+              </tr>
+              <tr>
+                <td>
+                  400/403 de chat (bot removido, sem permissão, chat inexistente, canal privado, bloqueado pelo usuário)
+                </td>
+                <td><span class="badge danger">chat/regra</span></td>
+                <td>
+                  Não repete. O chat é marcado como ausente/inativo. No sync, duas ausências consecutivas marcam o chat
+                  como <strong>Removido</strong> e desligam o recebimento de ofertas.
+                </td>
+              </tr>
+              <tr>
+                <td>Conteúdo inválido (400)</td>
+                <td><span class="badge danger">permanente</span></td>
+                <td>Não repete; retorna o motivo ao painel para correção.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Falhas transitórias registram o breaker por provedor+host; após sucessivas falhas, o provedor é marcado como
+          temporariamente indisponível e o envio retorna erro acionável sem bombardear o Telegram. O botão
+          <strong>Sincronizar</strong> consulta <code>getChat</code>/<code>getChatMemberCount</code> de cada chat
+          conhecido para confirmar disponibilidade, contagem de membros e recuperar chats que voltaram.
+        </p>
+      </section>
+
+      <section class="card" id="privacidade">
+        <h2><span class="num">6</span> Privacidade (Privacy Mode) e permissões</h2>
+        <p>
+          Ao criar um bot, o <strong>@BotFather</strong> ativa por padrão o <em>Privacy Mode</em>: em grupos o bot só
+          recebe mensagens que o mencionam ou comandos. Isso afeta apenas o <strong>recebimento de mensagens</strong> —
+          não impede o bot de publicar nos chats onde foi adicionado.
+        </p>
+        <ul>
+          <li>
+            <strong>Descobrir chats automaticamente:</strong> eventos <code>my_chat_member</code> (bot adicionado,
+            removido ou promovido a admin) chegam mesmo com o Privacy Mode ativado. Mensagens de grupo só chegam se o
+            bot for mencionado/comando ou se o Privacy Mode for desativado (<code>/setprivacy</code> no @BotFather).
+          </li>
+          <li>
+            <strong>Cadastro manual:</strong> sempre disponível por <code>@username</code>, link público
+            <code>t.me/...</code> ou <code>chat_id</code>, usando <code>getChat</code>. O servidor recusa chats que não
+            sejam grupo, supergrupo ou canal e exige que o bot consiga acessar o chat.
+          </li>
+          <li>
+            <strong>Canais e grupos restritos:</strong> para publicar, o bot precisa ser <strong>administrador</strong>
+            com permissão de postar. O painel mostra a coluna <em>Bot admin</em> como Sim/Não/Desconhecido.
+          </li>
+        </ul>
+      </section>
+
+      <section class="card" id="seguranca">
+        <h2><span class="num">7</span> Segurança e confiabilidade do webhook</h2>
+        <ul>
+          <li>O <strong>token do bot</strong> e o <strong>segredo do webhook</strong> ficam cifrados em repouso (AES-256-GCM, chave <code>CREDENTIALS_ENC_KEY</code>) e nunca retornam pela API.</li>
+          <li>O webhook valida o header <code>X-Telegram-Bot-Api-Secret-Token</code> em tempo constante contra o segredo exclusivo do bot (com fallback opcional de <code>TELEGRAM_WEBHOOK_SECRET</code>). Sem segredo configurado, responde <code>503</code> (fail-closed).</li>
+          <li>Entregas repetidas do Telegram são ignoradas por idempotência de <code>update_id</code> (<code>tb_telegramWebhookEvents</code>, retenção de 5 dias). Reentrega responde 200 sem efeito.</li>
+          <li>Rotas administrativas têm rate limit próprio para operações de escrita, envio e sincronização.</li>
+          <li>A feature flag <code>TELEGRAM_ENABLED=false</code> desliga o módulo inteiro: rotas e webhook respondem <code>404</code>.</li>
+        </ul>
+        <div class="note">
+          <strong>Nunca faça</strong>
+          Não compartilhe o token fora do painel, não use conta pessoal do Telegram, não tente contornar limites com
+          múltiplos bots no mesmo chat e não envie imagens com dados sensíveis.
+        </div>
+      </section>
+
+      <section class="card" id="checklist">
+        <h2><span class="num">8</span> Checklist rápido</h2>
+        <ul class="checklist">
+          <li>Bot criado no @BotFather e token em mãos (formato <code>números:letras</code>).</li>
+          <li><code>TELEGRAM_ENABLED=true</code>, <code>TELEGRAM_PROVIDER=botapi</code> e <code>CREDENTIALS_ENC_KEY</code> configurada na API.</li>
+          <li><code>PUBLIC_API_URL</code> pública com <code>https://</code> apontando para a API.</li>
+          <li>Bot conectado no painel admin e webhook registrado com sucesso.</li>
+          <li>Bot adicionado ao grupo/canal (administrador em canais e grupos restritos).</li>
+          <li>Chats vinculados automaticamente pelos updates ou manualmente por @username/<code>chat_id</code>.</li>
+          <li>Plano com assinatura ativa, limite de conexões Telegram e plataforma da oferta liberada.</li>
+          <li><strong>Verificar limites</strong> antes de disparar; acompanhar o resultado por chat.</li>
+        </ul>
+      </section>
+
+      <footer>
+        Vupia · Documentação interna do módulo Telegram (Fase 1 admin-only). Em caso de dúvida, consulte
+        <code>docs/INTEGRACAO_TELEGRAM.md</code> no repositório da API.
+      </footer>
+    </div>
+  </body>
+</html>
