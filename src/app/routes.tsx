@@ -130,6 +130,10 @@ export default function AppRoutes() {
             <Route path="/coupons" element={<CouponsPage />} />
             <Route path="/segments" element={<SegmentsPage />} />
             <Route path="/whatsapp" element={<WhatsAppPage />} />
+            {/* Telegram: já no menu do usuário (Conexões), mas ainda admin-only na Fase 1 */}
+            <Route element={<AdminRoute />}>
+              <Route path="/telegram" element={<TelegramPage />} />
+            </Route>
             <Route path="/sending-groups" element={<SendingGroupsPage />} />
             <Route
               path="/monitoring-groups"
@@ -164,7 +168,8 @@ export default function AppRoutes() {
                 <Route path="auditoria" element={<AdminLogsPage />} />
                 <Route path="emails" element={<AdminSendEmailPage />} />
                 <Route path="whatsapp" element={<WhatsAppBroadcastPage />} />
-                <Route path="telegram" element={<TelegramPage />} />
+                {/* Link antigo do painel admin → nova rota no menu do usuário */}
+                <Route path="telegram" element={<Navigate to="/telegram" replace />} />
               </Route>
             </Route>
           </Route>

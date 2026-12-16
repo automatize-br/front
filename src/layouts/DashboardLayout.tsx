@@ -5,6 +5,7 @@ import { NavLink } from 'react-router-dom'
 import {
   BarChart3,
   BookmarkCheck,
+  Bot,
   CalendarClock,
   Download,
   FileText,
@@ -51,6 +52,8 @@ interface NavItem {
   comingSoon?: boolean
   /** Selo "Beta" ao lado do rótulo (letras menores/finas). */
   beta?: boolean
+  /** Visível somente para administradores (ex.: Telegram na Fase 1 admin-only). */
+  adminOnly?: boolean
   /** Link externo → abre em nova aba (<a target="_blank">) em vez de NavLink. */
   externalUrl?: string
   /** Recurso do plano: quando o plano diz `false`, vira item bloqueado (CTA planos). */
@@ -77,6 +80,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     label: 'Conexões',
     items: [
       { label: 'WhatsApp', icon: Send, to: '/whatsapp' },
+      { label: 'Telegram', icon: Bot, to: '/telegram', adminOnly: true },
       { label: 'Meus grupos', icon: Users, to: '/sending-groups' },
       { label: 'Plataformas', icon: Link2, to: '/settings/platforms' },
     ],
@@ -158,6 +162,7 @@ function NavList({
           </p>
           <ul className="space-y-0.5">
             {section.items.map((item) => {
+              if (item.adminOnly && user?.level !== 'admin') return null
               const Icon = item.icon
               // Recurso fora do plano que não deve nem aparecer no menu.
               if (item.hideWhenLocked && item.feature && planLimits?.features?.[item.feature] === false) return null
