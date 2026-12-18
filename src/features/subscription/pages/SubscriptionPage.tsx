@@ -30,7 +30,7 @@ import { useSubscriptionCheckout } from '../../../hooks/useSubscriptionCheckout.
 // ============================================================================
 
 // Suporte via WhatsApp
-const SUPPORT_WHATSAPP = '5571984631170'
+const SUPPORT_WHATSAPP = '5571993567104'
 
 type StatusVariant = 'success' | 'danger' | 'warning' | 'info' | 'neutral'
 
@@ -298,7 +298,7 @@ export default function SubscriptionPage() {
               <span className="flex size-8 items-center justify-center rounded-lg bg-whatsapp/10 text-whatsapp">
                 <CreditCard className="size-4" aria-hidden />
               </span>
-              WhatsApp: (71) 98463-1170
+              WhatsApp: (71) 99356-7104
             </li>
             <li className="flex items-center gap-2">
               <span className="flex size-8 items-center justify-center rounded-lg bg-info text-primary">

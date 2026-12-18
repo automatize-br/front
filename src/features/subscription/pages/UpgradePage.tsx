@@ -97,7 +97,7 @@ export default function UpgradePage() {
           Fale com o suporte e podemos liberar um plano sob medida ou ajustar a sua assinatura.
         </p>
         <a
-          href="https://wa.me/5571984631170"
+          href="https://wa.me/5571993567104"
           target="_blank"
           rel="noopener noreferrer"
           className="mt-3 inline-block"
