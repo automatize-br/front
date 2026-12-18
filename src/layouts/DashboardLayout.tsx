@@ -123,7 +123,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
   },
 ]
 
-const SUPPORT_WHATSAPP_URL = 'https://api.whatsapp.com/send/?phone=5571984631170'
+const SUPPORT_WHATSAPP_URL = 'https://api.whatsapp.com/send/?phone=5571993567104'
 
 const SUPPORT_SECTION: { label: string; items: NavItem[] } = {
   label: 'Suporte',
