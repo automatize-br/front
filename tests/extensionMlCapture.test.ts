@@ -26,9 +26,11 @@ type MessageListener = (
 interface ExtractedOffer {
   title: string
   price: number
+  originalPrice: number | null
   permalink: string
   image: string | null
   productId: string | null
+  section: string | null
 }
 
 function loadContentScript(): MessageListener {
@@ -98,9 +100,11 @@ describe('content.js — extração da listagem do Mercado Livre', () => {
     expect(offers[0]).toEqual({
       title: 'Celular Teste 128GB',
       price: 129990,
+      originalPrice: null,
       permalink: 'https://produto.mercadolivre.com.br/MLB-1234567890-celular-_JM',
       image: 'https://http2.mlstatic.com/D_Q_NP_2X_1-MLB1-1.webp',
       productId: 'MLB1234567890',
+      section: null,
     })
   })
 
